@@ -10,7 +10,6 @@ using namespace ddr5_structs;
 class EXPO_Profile {
  public:
   EXPO_Profile(ddr5_structs::EXPO_ProfileStruct &);
-  EXPO_Profile();
 
   // Voltages
   const unsigned short getVPP();

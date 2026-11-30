@@ -465,6 +465,16 @@ void DDR5SPD::fixCRC() {
   setCRC(calculateJedecCRC());
 }
 
+void DDR5SPD::fixAllCRCs() {
+  fixCRC();
+  if (isXMPPresent()) {
+    xmpBundle.fixCRCs();
+  }
+  if (isEXPOPresent()) {
+    expoBundle.fixCRC();
+  }
+}
+
 const bool DDR5SPD::isXMPPresent() {
   return xmpBundle.isMagicPresent();
 }

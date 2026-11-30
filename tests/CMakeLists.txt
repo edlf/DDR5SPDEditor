@@ -1,5 +1,6 @@
 add_executable(ddr5spd_tests
         le16_test.cpp
+        profile_files_and_crc_test.cpp
         spd_load_test.cpp
         spd_spec_fields_test.cpp
         spd_struct_test.cpp

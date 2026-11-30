@@ -4,13 +4,7 @@
 
 #include "utilities.h"
 
-// TODO: Remove hack
-XMP_ProfileStruct dummyXMPProfile;
-
 XMP3_Profile::XMP3_Profile(XMP_ProfileStruct &rawXmpProfileIn) : xmpProfileStruct(rawXmpProfileIn) {
-}
-
-XMP3_Profile::XMP3_Profile() : xmpProfileStruct(dummyXMPProfile) {
 }
 
 const unsigned short XMP3_Profile::getVPP() {

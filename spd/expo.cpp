@@ -4,12 +4,7 @@
 
 #include "utilities.h"
 
-EXPO_ProfileStruct dummy;
-
 EXPO_Profile::EXPO_Profile(EXPO_ProfileStruct &rawExpoProfileIn) : expoProfileStruct(rawExpoProfileIn) {
-}
-
-EXPO_Profile::EXPO_Profile() : expoProfileStruct(dummy) {
 }
 
 const unsigned short EXPO_Profile::getVPP() {

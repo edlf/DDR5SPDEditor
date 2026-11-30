@@ -71,7 +71,8 @@ void MainWindow::reloadEXPOTab(const EXPOTab &tab) {
   // Without an EXPO block, show an empty profile. (With signals live, those
   // zeros would be written into the EXPO region, which holds XMP profile 3
   // and user profile 1 in that case.)
-  EXPO_Profile empty;
+  EXPO_ProfileStruct emptyBytes{};
+  EXPO_Profile empty(emptyBytes);
   findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked(false);
   reloadProfile(tab.form, empty);
 }
@@ -81,7 +82,11 @@ void MainWindow::importEXPOProfile(const EXPOTab &tab) {
     return;
   }
 
-  expoProfile(tab).import(readEXPOProfileFile());
+  const std::optional<EXPO_ProfileStruct> profile = readEXPOProfileFile();
+  if (!profile) {
+    return;
+  }
+  expoProfile(tab).import(*profile);
   reloadEXPOTab(tab);
 }
 

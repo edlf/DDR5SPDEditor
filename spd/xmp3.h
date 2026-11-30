@@ -10,7 +10,6 @@ using namespace ddr5_structs;
 class XMP3_Profile {
  public:
   XMP3_Profile(ddr5_structs::XMP_ProfileStruct &);
-  XMP3_Profile();
 
   // Voltages
   const unsigned short getVPP();

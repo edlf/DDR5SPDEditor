@@ -1,9 +1,41 @@
 #include "mainwindow.h"
 
+#include <stdexcept>
+
 #include "./ui_mainwindow.h"
 #include "ddr5spd_structs.h"
+#include "profilebytes.h"
 #include "profiletab.h"
 #include "timingedit.h"
+
+namespace {
+
+const QString spdFileFilter = "SPD files (*.spd *.bin);;All files (*.*)";
+const QString xmpProfileFileFilter = "XMP profiles (*.xmp *.bin);;All files (*.*)";
+const QString expoProfileFileFilter = "EXPO profiles (*.expo *.bin);;All files (*.*)";
+
+// Throws std::runtime_error naming the file and the reason.
+QByteArray readFileBytes(const QString &fileName) {
+  QFile file(fileName);
+  if (!file.open(QIODevice::ReadOnly)) {
+    throw std::runtime_error(QString("Can't open %1: %2").arg(fileName, file.errorString()).toStdString());
+  }
+  return file.readAll();
+}
+
+// Throws std::runtime_error naming the file and the reason, including a
+// partial write.
+void writeFileBytes(const QString &fileName, const QByteArray &bytes) {
+  QFile file(fileName);
+  if (!file.open(QIODevice::WriteOnly)) {
+    throw std::runtime_error(QString("Can't open %1 for writing: %2").arg(fileName, file.errorString()).toStdString());
+  }
+  if (file.write(bytes) != bytes.size() || !file.flush()) {
+    throw std::runtime_error(QString("Couldn't write all of %1: %2").arg(fileName, file.errorString()).toStdString());
+  }
+}
+
+}  // namespace
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
@@ -47,16 +79,10 @@ void MainWindow::exit() {
 }
 
 void MainWindow::openFile() {
-  QString fileName = QFileDialog::getOpenFileName(this, "Open File", QDir::currentPath(), "SPD Files (*.spd *.bin);;All Files (*.*)");
-  if (!fileName.isEmpty()) {
-    QFile file(fileName);
-    if (!file.open(QIODevice::ReadOnly)) {
-      QMessageBox::critical(this, appName, tr("Failed to load file."));
-      return;
-    }
-
+  const std::optional<QByteArray> bytes = readChosenFile(tr("Open SPD"), spdFileFilter);
+  if (bytes) {
     SPDLoadError error;
-    std::unique_ptr<DDR5SPD> loaded = DDR5SPD::fromBytes(file.readAll(), error);
+    std::unique_ptr<DDR5SPD> loaded = DDR5SPD::fromBytes(*bytes, error);
     switch (error) {
       case SPDLoadError::None:
         break;
@@ -102,35 +128,15 @@ void MainWindow::openFile() {
 }
 
 void MainWindow::saveFile() {
-  if (spd != nullptr) {
-    // Fix Checksums
-    spd->fixCRC();
-    if (spd->isXMPPresent()) {
-      spd->xmpBundle.fixCRCs();
-    }
-    if (spd->isEXPOPresent()) {
-      spd->expoBundle.fixCRC();
-    }
-
-    // Actually save
-    QString fileName = QFileDialog::getSaveFileName(this, "Save File", QDir::currentPath(), "SPD Files (*.spd *.bin);;All Files (*.*)");
-    if (!fileName.isEmpty()) {
-      // save contents to the selected file
-      QFile file(fileName);
-
-      if (!file.open(QIODevice::WriteOnly)) {
-        QMessageBox::critical(this, appName, tr("Failed to save file."));
-      }
-
-      if (file.isWritable()) {
-        QByteArray bytes = spd->getBytes();
-        file.write(bytes, bytes.length());
-        file.close();
-      } else {
-        QMessageBox::critical(this, appName, tr("Failed to save file (read only?)."));
-      }
-    }
+  if (spd == nullptr) {
+    return;
   }
+  const QString fileName = QFileDialog::getSaveFileName(this, tr("Save SPD"), QDir::currentPath(), spdFileFilter);
+  if (fileName.isEmpty()) {
+    return;
+  }
+  spd->fixAllCRCs();
+  writeFileReportingErrors(fileName, spd->getBytes());
 }
 
 void MainWindow::closeFile() {
@@ -168,102 +174,74 @@ void MainWindow::wipeEXPO() {
   reloadUI();
 }
 
-EXPO_ProfileStruct MainWindow::readEXPOProfileFile() {
-  QString fileName = QFileDialog::getOpenFileName(this, "Open File", QDir::currentPath(), "EXPO Files (*.expo *.bin);;All Files (*.*)");
 
-  if (!fileName.isEmpty()) {
-    // do something with the selected file
-    QFile file(fileName);
-    if (!file.open(QIODevice::ReadOnly)) {
-      QMessageBox::critical(this, appName, tr("Failed to load file."));
-    }
 
-    if (file.size() != EXPOProfileSize) {
-      QMessageBox::critical(this, appName, tr("Invalid EXPO profile file size."));
-    }
 
-    QByteArray contents = file.readAll();
 
-    if (contents.length() != EXPOProfileSize) {
-      QMessageBox::critical(this, appName, tr("Invalid EXPO profile file size."));
-    } else {
-      EXPO_ProfileStruct readProfile = *reinterpret_cast<EXPO_ProfileStruct *>(contents.data());
-      return readProfile;
-    }
+std::optional<XMP_ProfileStruct> MainWindow::readXMPProfileFile() {
+  const std::optional<QByteArray> bytes = readChosenFile(tr("Import XMP profile"), xmpProfileFileFilter);
+  if (!bytes) {
+    return std::nullopt;
   }
-
-  EXPO_ProfileStruct empty{};
-  return empty;
-}
-
-void MainWindow::writeEXPOProfileFile(const EXPO_ProfileStruct &expoProfile) {
-  // Actually save
-  QString fileName = QFileDialog::getSaveFileName(this, "Save EXPO File", QDir::currentPath(), "EXPO Files (*.expo *.bin);;All Files (*.*)");
-
-  if (!fileName.isEmpty()) {
-    // save contents to the selected file
-    QFile file(fileName);
-
-    if (!file.open(QIODevice::WriteOnly)) {
-      QMessageBox::critical(this, appName, tr("Failed to save file."));
-    }
-
-    if (file.isWritable()) {
-      file.write(reinterpret_cast<const char *>(&expoProfile), EXPOProfileSize);
-      file.close();
-    } else {
-      QMessageBox::critical(this, appName, tr("Failed to save file (read only?)."));
-    }
+  try {
+    return xmpProfileFromBytes(*bytes);
+  } catch (const std::invalid_argument &error) {
+    showError(tr("This file isn't an XMP 3.0 profile."), error);
+    return std::nullopt;
   }
 }
 
-void MainWindow::writeXMPProfileFile(const XMP_ProfileStruct &xmpProfile) {
-  // Actually save
-  QString fileName = QFileDialog::getSaveFileName(this, "Save XMP File", QDir::currentPath(), "XMP Files (*.xmp *.bin);;All Files (*.*)");
+void MainWindow::writeXMPProfileFile(const XMP_ProfileStruct &profile) {
+  writeChosenFile(tr("Export XMP profile"), xmpProfileFileFilter, toBytes(profile));
+}
 
-  if (!fileName.isEmpty()) {
-    // save contents to the selected file
-    QFile file(fileName);
-
-    if (!file.open(QIODevice::WriteOnly)) {
-      QMessageBox::critical(this, appName, tr("Failed to save file."));
-    }
-
-    if (file.isWritable()) {
-      file.write(reinterpret_cast<const char *>(&xmpProfile), XMPProfileSize);
-      file.close();
-    } else {
-      QMessageBox::critical(this, appName, tr("Failed to save file (read only?)."));
-    }
+std::optional<EXPO_ProfileStruct> MainWindow::readEXPOProfileFile() {
+  const std::optional<QByteArray> bytes = readChosenFile(tr("Import EXPO profile"), expoProfileFileFilter);
+  if (!bytes) {
+    return std::nullopt;
+  }
+  try {
+    return expoProfileFromBytes(*bytes);
+  } catch (const std::invalid_argument &error) {
+    showError(tr("This file isn't an EXPO profile."), error);
+    return std::nullopt;
   }
 }
 
-XMP_ProfileStruct MainWindow::readXMPProfileFile() {
-  QString fileName = QFileDialog::getOpenFileName(this, "Open File", QDir::currentPath(), "XMP Profile Files (*.xmp *.bin);;All Files (*.*)");
+void MainWindow::writeEXPOProfileFile(const EXPO_ProfileStruct &profile) {
+  writeChosenFile(tr("Export EXPO profile"), expoProfileFileFilter, toBytes(profile));
+}
 
-  if (!fileName.isEmpty()) {
-    // do something with the selected file
-    QFile file(fileName);
-    if (!file.open(QIODevice::ReadOnly)) {
-      QMessageBox::critical(this, appName, tr("Failed to load file."));
-    }
-
-    if (file.size() != XMPProfileSize) {
-      QMessageBox::critical(this, appName, tr("Invalid XMP 3.0 profile file size."));
-    }
-
-    QByteArray contents = file.readAll();
-
-    if (contents.length() != XMPProfileSize) {
-      QMessageBox::critical(this, appName, tr("Invalid XMP 3.0 profile file size."));
-    } else {
-      XMP_ProfileStruct readProfile = *reinterpret_cast<XMP_ProfileStruct *>(contents.data());
-      return readProfile;
-    }
+std::optional<QByteArray> MainWindow::readChosenFile(const QString &caption, const QString &filter) {
+  const QString fileName = QFileDialog::getOpenFileName(this, caption, QDir::currentPath(), filter);
+  if (fileName.isEmpty()) {
+    return std::nullopt;
   }
+  try {
+    return readFileBytes(fileName);
+  } catch (const std::runtime_error &error) {
+    showError(tr("Couldn't read the file."), error);
+    return std::nullopt;
+  }
+}
 
-  XMP_ProfileStruct empty{};
-  return empty;
+void MainWindow::writeChosenFile(const QString &caption, const QString &filter, const QByteArray &bytes) {
+  const QString fileName = QFileDialog::getSaveFileName(this, caption, QDir::currentPath(), filter);
+  if (!fileName.isEmpty()) {
+    writeFileReportingErrors(fileName, bytes);
+  }
+}
+
+void MainWindow::writeFileReportingErrors(const QString &fileName, const QByteArray &bytes) {
+  try {
+    writeFileBytes(fileName, bytes);
+  } catch (const std::runtime_error &error) {
+    showError(tr("Couldn't save the file."), error);
+  }
+}
+
+void MainWindow::showError(const QString &what, const std::exception &error) {
+  QMessageBox::critical(this, appName, what + "\n\n" + QString::fromStdString(error.what()));
 }
 
 void MainWindow::enableXMPMagicBits() {

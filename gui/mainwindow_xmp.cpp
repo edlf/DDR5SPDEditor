@@ -155,7 +155,11 @@ void MainWindow::importXMPProfile(const XMPTab &tab) {
     return;
   }
 
-  xmpProfile(tab).import(readXMPProfileFile());
+  const std::optional<XMP_ProfileStruct> profile = readXMPProfileFile();
+  if (!profile) {
+    return;
+  }
+  xmpProfile(tab).import(*profile);
   reloadXMPTab(tab);
 }
 

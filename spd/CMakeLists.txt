@@ -6,6 +6,7 @@ add_library(ddr5spd STATIC
         ddr5spd.h ddr5spd.cpp
         ddr5spd_structs.h
         expo.h expo.cpp
+        profilebytes.h profilebytes.cpp
         speedbins.h speedbins.cpp speedbins_data.cpp
         utilities.h utilities.cpp
         xmp3.h xmp3.cpp

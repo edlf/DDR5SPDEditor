@@ -4,6 +4,8 @@
 #include <QFileDialog>
 #include <QMainWindow>
 #include <QMessageBox>
+#include <exception>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -103,7 +105,8 @@ class MainWindow : public QMainWindow {
   void loadSampleXMPProfile(const XMPTab &);
   void importXMPProfile(const XMPTab &);
   void exportXMPProfile(const XMPTab &);
-  XMP_ProfileStruct readXMPProfileFile();
+  // Ask for a file; nothing if cancelled or unreadable (after telling the user).
+  std::optional<XMP_ProfileStruct> readXMPProfileFile();
   void writeXMPProfileFile(const XMP_ProfileStruct &);
 
   void reloadEXPOTab(const EXPOTab &);
@@ -111,8 +114,12 @@ class MainWindow : public QMainWindow {
   void importEXPOProfile(const EXPOTab &);
   void exportEXPOProfile(const EXPOTab &);
   void copyXMPToEXPO(const EXPOTab &, XMP3_Profile XMP3_Bundle::*, const bool (XMP3_Bundle::*isAvailable)());
-  EXPO_ProfileStruct readEXPOProfileFile();
+  std::optional<EXPO_ProfileStruct> readEXPOProfileFile();
   void writeEXPOProfileFile(const EXPO_ProfileStruct &);
+  std::optional<QByteArray> readChosenFile(const QString &caption, const QString &filter);
+  void writeChosenFile(const QString &caption, const QString &filter, const QByteArray &bytes);
+  void writeFileReportingErrors(const QString &fileName, const QByteArray &bytes);
+  void showError(const QString &what, const std::exception &error);
 
   void clearUI();
   void disableUI();

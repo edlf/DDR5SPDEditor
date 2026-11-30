@@ -208,6 +208,8 @@ class DDR5SPD {
   const unsigned short getCRC();
   void setCRC(const unsigned short);
   void fixCRC();
+  // Fixes the base CRC and, when present, the XMP and EXPO checksums.
+  void fixAllCRCs();
 
   const bool isXMPPresent();
   const bool isEXPOPresent();
@@ -301,6 +303,10 @@ class DDR5SPD {
 
   DDR5SPD(SPD_Struct);
   DDR5SPD(SPD_Struct, QByteArray);
+  // The XMP and EXPO bundles refer to this object's own bytes; a copy would
+  // keep editing the original's.
+  DDR5SPD(const DDR5SPD &) = delete;
+  DDR5SPD &operator=(const DDR5SPD &) = delete;
 
   XMP3_Bundle xmpBundle;
   EXPO_Bundle expoBundle;
