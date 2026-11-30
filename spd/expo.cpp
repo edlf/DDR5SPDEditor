@@ -41,8 +41,7 @@ void EXPO_Profile::setMinCycleTime(const unsigned short value) {
 }
 
 unsigned int EXPO_Profile::getFrequency() const {
-  unsigned int frequency = static_cast<unsigned int>(1.0 / (getMinCycleTime() / utilities::S10E6));
-  return utilities::round_frequency(frequency);
+  return utilities::CycleTimeToFrequencyDDR5(getMinCycleTime());
 }
 
 unsigned int EXPO_Profile::getMT() const {
@@ -220,9 +219,10 @@ void EXPO_Profile::copyFromXMP(const XMP_ProfileStruct& xmpProfile) {
   wipeProfile();
 
   // Copy fields over
-  setVPP(xmpProfile.vpp);
-  setVDD(xmpProfile.vdd);
-  setVDDQ(xmpProfile.vddq);
+  // Both formats encode voltages the same way: copy the bytes as they are.
+  expoProfileStruct.vpp = xmpProfile.vpp;
+  expoProfileStruct.vdd = xmpProfile.vdd;
+  expoProfileStruct.vddq = xmpProfile.vddq;
   setMinCycleTime(xmpProfile.minCycleTime);
   settAA(xmpProfile.tAA);
   settRCD(xmpProfile.tRCD);
@@ -277,7 +277,7 @@ void EXPO_Bundle::clearMagic() {
 
 bool EXPO_Bundle::isMagicPresent() const {
   return (expoStruct.header.magic[0] == EXPOHeaderMagic[0] && expoStruct.header.magic[1] == EXPOHeaderMagic[1] &&
-          expoStruct.header.magic[2] == EXPOHeaderMagic[2] && expoStruct.header.magic[3] == EXPOHeaderMagic[3] && expoStruct.header.revision == EXPORevision);
+          expoStruct.header.magic[2] == EXPOHeaderMagic[2] && expoStruct.header.magic[3] == EXPOHeaderMagic[3]);
 }
 
 bool EXPO_Bundle::isEXPO1Enabled() const {

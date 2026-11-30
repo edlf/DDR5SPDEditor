@@ -128,15 +128,16 @@ class MainWindow : public QMainWindow {
   std::optional<QByteArray>                       readChosenFile(const QString& caption, const QString& filter);
   void                                            writeChosenFile(const QString& caption, const QString& filter, const QByteArray& bytes);
   void                                            writeFileReportingErrors(const QString& fileName, const QByteArray& bytes);
-  void                                            showError(const QString& what, const std::exception& error);
+  // Shows an error and returns false when the SPD has no EXPO block.
+  bool checkEXPOPresent();
+  void showError(const QString& what, const std::exception& error);
 
   void clearUI();
   void disableUI();
   void enableUI();
   void toggleUI(const bool);
-  void toggleXMPUI(const bool, const bool);
+  void toggleXMPUI(const bool xmpPresent, const bool expoPresent);
   void toggleEXPOUI(const bool);
-  void reloadSPD();
   void reloadXMP_EXPO();
 
   std::vector<XMPTab>  xmpTabs;

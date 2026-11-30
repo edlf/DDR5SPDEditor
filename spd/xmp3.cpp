@@ -49,8 +49,7 @@ void XMP3_Profile::setMinCycleTime(const unsigned short value) {
 }
 
 unsigned int XMP3_Profile::getFrequency() const {
-  unsigned int frequency = static_cast<unsigned int>(1.0 / (getMinCycleTime() / utilities::S10E6));
-  return utilities::round_frequency(frequency);
+  return utilities::CycleTimeToFrequencyDDR5(getMinCycleTime());
 }
 
 unsigned int XMP3_Profile::getMT() const {
@@ -150,7 +149,7 @@ unsigned short XMP3_Profile::gettRRD_L_lowerLimit() const {
 }
 
 void XMP3_Profile::settRRD_L_lowerLimit(const unsigned short value) {
-  xmpProfileStruct.tRRD_L_lowerLimit = value;
+  xmpProfileStruct.tRRD_L_lowerLimit = utilities::CheckedByte(value, "tRRD_L lower limit");
 }
 
 unsigned short XMP3_Profile::gettCCD_L_WR() const {
@@ -166,7 +165,7 @@ unsigned short XMP3_Profile::gettCCD_L_WR_lowerLimit() const {
 }
 
 void XMP3_Profile::settCCD_L_WR_lowerLimit(const unsigned short value) {
-  xmpProfileStruct.tCCD_L_WR_lowerLimit = value;
+  xmpProfileStruct.tCCD_L_WR_lowerLimit = utilities::CheckedByte(value, "tCCD_L_WR lower limit");
 }
 
 unsigned short XMP3_Profile::gettCCD_L_WR2() const {
@@ -182,7 +181,7 @@ unsigned short XMP3_Profile::gettCCD_L_WR2_lowerLimit() const {
 }
 
 void XMP3_Profile::settCCD_L_WR2_lowerLimit(const unsigned short value) {
-  xmpProfileStruct.tCCD_L_WR2_lowerLimit = value;
+  xmpProfileStruct.tCCD_L_WR2_lowerLimit = utilities::CheckedByte(value, "tCCD_L_WR2 lower limit");
 }
 
 unsigned short XMP3_Profile::gettCCD_L_WTR() const {
@@ -198,7 +197,7 @@ unsigned short XMP3_Profile::gettCCD_L_WTR_lowerLimit() const {
 }
 
 void XMP3_Profile::settCCD_L_WTR_lowerLimit(const unsigned short value) {
-  xmpProfileStruct.tCCD_L_WTR_lowerLimit = value;
+  xmpProfileStruct.tCCD_L_WTR_lowerLimit = utilities::CheckedByte(value, "tCCD_L_WTR lower limit");
 }
 
 unsigned short XMP3_Profile::gettCCD_S_WTR() const {
@@ -214,7 +213,7 @@ unsigned short XMP3_Profile::gettCCD_S_WTR_lowerLimit() const {
 }
 
 void XMP3_Profile::settCCD_S_WTR_lowerLimit(const unsigned short value) {
-  xmpProfileStruct.tCCD_S_WTR_lowerLimit = value;
+  xmpProfileStruct.tCCD_S_WTR_lowerLimit = utilities::CheckedByte(value, "tCCD_S_WTR lower limit");
 }
 
 unsigned short XMP3_Profile::gettCCD_L() const {
@@ -230,7 +229,7 @@ unsigned short XMP3_Profile::gettCCD_L_lowerLimit() const {
 }
 
 void XMP3_Profile::settCCD_L_lowerLimit(const unsigned short value) {
-  xmpProfileStruct.tCCD_L_lowerLimit = value;
+  xmpProfileStruct.tCCD_L_lowerLimit = utilities::CheckedByte(value, "tCCD_L lower limit");
 }
 
 unsigned short XMP3_Profile::gettRTP() const {
@@ -246,7 +245,7 @@ unsigned short XMP3_Profile::gettRTP_lowerLimit() const {
 }
 
 void XMP3_Profile::settRTP_lowerLimit(const unsigned short value) {
-  xmpProfileStruct.tRTP_lowerLimit = value;
+  xmpProfileStruct.tRTP_lowerLimit = utilities::CheckedByte(value, "tRTP lower limit");
 }
 
 unsigned short XMP3_Profile::gettFAW() const {
@@ -262,7 +261,7 @@ unsigned short XMP3_Profile::gettFAW_lowerLimit() const {
 }
 
 void XMP3_Profile::settFAW_lowerLimit(const unsigned short value) {
-  xmpProfileStruct.tFAW_lowerLimit = value;
+  xmpProfileStruct.tFAW_lowerLimit = utilities::CheckedByte(value, "tFAW lower limit");
 }
 
 bool XMP3_Profile::getIntelDynamicMemoryBoost() const {
@@ -415,23 +414,18 @@ void XMP3_Profile::import(const XMP_ProfileStruct in) {
 }
 
 // XMP Bundle methods
-XMP3_Bundle::XMP3_Bundle(XMP_Struct& xmpBlockRef)
+XMP3_Bundle::XMP3_Bundle(XMP_Struct& xmpBlockRef, const EXPO_Bundle& expoBundle)
     : profile1(xmpBlockRef.profile1),
       profile2(xmpBlockRef.profile2),
       profile3(xmpBlockRef.profile3),
       profileUser1(xmpBlockRef.user_profile1),
       profileUser2(xmpBlockRef.user_profile2),
       xmpStruct(xmpBlockRef),
-      expoCoexistence(false) {}
+      expo(expoBundle) {}
 
-XMP3_Bundle::XMP3_Bundle(XMP_Struct& xmpBlockRef, bool expo)
-    : profile1(xmpBlockRef.profile1),
-      profile2(xmpBlockRef.profile2),
-      profile3(xmpBlockRef.profile3),
-      profileUser1(xmpBlockRef.user_profile1),
-      profileUser2(xmpBlockRef.user_profile2),
-      xmpStruct(xmpBlockRef),
-      expoCoexistence(expo) {}
+bool XMP3_Bundle::expoOwnsSharedProfiles() const {
+  return expo.isMagicPresent();
+}
 
 bool XMP3_Bundle::isXMP1Enabled() const {
   return utilities::GetBit(xmpStruct.header.profileEnBits, xmpProfile1EnableBit);
@@ -450,19 +444,15 @@ void XMP3_Bundle::setXMP2Enabled(const bool value) {
 }
 
 bool XMP3_Bundle::isXMP3Enabled() const {
-  return utilities::GetBit(xmpStruct.header.profileEnBits, xmpProfile3EnableBit);
+  return !expoOwnsSharedProfiles() && utilities::GetBit(xmpStruct.header.profileEnBits, xmpProfile3EnableBit);
 }
 
 void XMP3_Bundle::setXMP3Enabled(const bool value) {
-  if (expoCoexistence) {
-    utilities::SetBit(xmpStruct.header.profileEnBits, xmpProfile3EnableBit, false);
-  } else {
-    utilities::SetBit(xmpStruct.header.profileEnBits, xmpProfile3EnableBit, value);
-  }
+  utilities::SetBit(xmpStruct.header.profileEnBits, xmpProfile3EnableBit, value && !expoOwnsSharedProfiles());
 }
 
 bool XMP3_Bundle::isXMPUser1Present() const {
-  if (expoCoexistence) {
+  if (expoOwnsSharedProfiles()) {
     return false;
   }
 
@@ -474,8 +464,7 @@ bool XMP3_Bundle::isXMPUser2Present() const {
 }
 
 std::string XMP3_Bundle::getXMP1ProfileName() const {
-  char* profileName = &(xmpStruct.header.profileName1[0]);
-  return std::string(profileName);
+  return utilities::GetCString(xmpStruct.header.profileName1, maxXmpProfileName);
 }
 
 void XMP3_Bundle::setXMP1ProfileName(const std::string value) {
@@ -483,8 +472,7 @@ void XMP3_Bundle::setXMP1ProfileName(const std::string value) {
 }
 
 std::string XMP3_Bundle::getXMP2ProfileName() const {
-  char* profileName = &(xmpStruct.header.profileName2[0]);
-  return std::string(profileName);
+  return utilities::GetCString(xmpStruct.header.profileName2, maxXmpProfileName);
 }
 
 void XMP3_Bundle::setXMP2ProfileName(const std::string value) {
@@ -492,16 +480,15 @@ void XMP3_Bundle::setXMP2ProfileName(const std::string value) {
 }
 
 std::string XMP3_Bundle::getXMP3ProfileName() const {
-  if (expoCoexistence) {
+  if (expoOwnsSharedProfiles()) {
     return std::string("EXPO");
   } else {
-    char* profileName = &(xmpStruct.header.profileName3[0]);
-    return std::string(profileName);
+    return utilities::GetCString(xmpStruct.header.profileName3, maxXmpProfileName);
   }
 }
 
 void XMP3_Bundle::setXMP3ProfileName(const std::string value) {
-  if (!expoCoexistence) {
+  if (!expoOwnsSharedProfiles()) {
     utilities::SetCString(value, maxXmpProfileName, &(xmpStruct.header.profileName3[0]));
   }
 }
@@ -552,7 +539,7 @@ void XMP3_Bundle::fixCRCs() {
   }
 
   // With EXPO present, profile 3 and user profile 1 hold EXPO bytes instead.
-  if (!expoCoexistence) {
+  if (!expoOwnsSharedProfiles()) {
     if (isXMP3Enabled()) {
       profile3.fixCRC();
     }
@@ -568,7 +555,7 @@ void XMP3_Bundle::fixCRCs() {
 }
 
 void XMP3_Bundle::wipe() {
-  if (expoCoexistence) {
+  if (expoOwnsSharedProfiles()) {
     std::memset(&xmpStruct.header, 0x0, sizeof(XMP_HeaderStruct));
     std::memset(&xmpStruct.profile1, 0x0, sizeof(XMP_ProfileStruct));
     std::memset(&xmpStruct.profile2, 0x0, sizeof(XMP_ProfileStruct));

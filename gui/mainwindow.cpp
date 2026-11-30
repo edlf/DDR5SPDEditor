@@ -73,6 +73,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 }
 
 MainWindow::~MainWindow() {
+  // Qt would delete the widgets after spd is gone, and a focused box reports
+  // its edit as finished while being deleted: delete them while spd exists.
+  delete centralWidget();
   delete ui;
 }
 
@@ -142,6 +145,9 @@ void MainWindow::saveFile() {
 
 void MainWindow::closeFile() {
   disableUI();
+  // Show an empty SPD so no tab keeps the closed file's values.
+  spd = std::make_unique<DDR5SPD>(SPD_Struct{});
+  reloadUI();
   clearUI();
 
   spd.reset();
@@ -149,28 +155,24 @@ void MainWindow::closeFile() {
 
 void MainWindow::createXMPBlock() {
   spd->xmpBundle.resetXMPtoSample();
-  reloadSPD();
   reloadUI();
 }
 
 void MainWindow::wipeXMP() {
   spd->xmpBundle.wipe();
-
-  reloadSPD();
-  reloadXMPTabs();
-
-  toggleXMPUI(true, spd->isEXPOPresent());
+  reloadUI();
 }
 
 void MainWindow::createEXPOBlock() {
-  spd->expoBundle.resetAndCreateSample();
-  reloadSPD();
+  spd->createEXPOBlock();
   reloadUI();
 }
 
 void MainWindow::wipeEXPO() {
+  if (!checkEXPOPresent()) {
+    return;
+  }
   spd->expoBundle.wipe();
-  reloadSPD();
   reloadUI();
 }
 
@@ -236,19 +238,25 @@ void MainWindow::writeFileReportingErrors(const QString& fileName, const QByteAr
   }
 }
 
+bool MainWindow::checkEXPOPresent() {
+  if (!spd->isEXPOPresent()) {
+    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
+    return false;
+  }
+  return true;
+}
+
 void MainWindow::showError(const QString& what, const std::exception& error) {
   QMessageBox::critical(this, appName, what + "\n\n" + QString::fromStdString(error.what()));
 }
 
 void MainWindow::enableXMPMagicBits() {
   spd->xmpBundle.enableMagic();
-  reloadSPD();
   reloadUI();
 }
 
 void MainWindow::disableXMPMagicBits() {
   spd->xmpBundle.clearMagic();
-  reloadSPD();
   reloadUI();
 }
 
@@ -277,19 +285,13 @@ void MainWindow::toggleUI(const bool status) {
   ui->actionEnableXMPmagic->setDisabled(disabled);
   ui->actionDisableXMPmagic->setDisabled(disabled);
   ui->actionWipeXMPregion->setDisabled(disabled);
-  ui->actionWipeEXPOregion->setDisabled(disabled);
   ui->actionCreate_XMP_Block->setDisabled(disabled);
 }
 
-void MainWindow::toggleXMPUI(const bool status, const bool expoPresent) {
-  bool disabled = !status;
-
+void MainWindow::toggleXMPUI(const bool xmpPresent, const bool expoPresent) {
   for (const XMPTab& tab : xmpTabs) {
-    // Leave tabs that overlap the EXPO block alone while EXPO is present.
-    if (expoPresent && tab.overlapsEXPO) {
-      continue;
-    }
-
+    // Tabs that overlap the EXPO block are off while EXPO owns those bytes.
+    const bool disabled = !xmpPresent || (expoPresent && tab.overlapsEXPO);
     tab.tab->setDisabled(disabled);
     for (QAction* action : {tab.actions.wipe, tab.actions.loadSample, tab.actions.exportProfile, tab.actions.importProfile}) {
       action->setDisabled(disabled);
@@ -335,27 +337,13 @@ void MainWindow::enableUI() {
   ui->tabJEDEC->activateWindow();
 }
 
-void MainWindow::reloadSPD() {
-  if (spd == nullptr) {
-    return;
-  }
-
-  // Rebuild the bundles, which decide at construction whether XMP/EXPO exist.
-  spd = std::make_unique<DDR5SPD>(spd->spdStruct, spd->extraBytes);
-}
-
 void MainWindow::reloadXMP_EXPO() {
   if (spd == nullptr) {
     return;
   }
 
-  if (spd->isXMPPresent()) {
-    toggleXMPUI(true, spd->isEXPOPresent());
-  }
-
-  if (spd->isEXPOPresent()) {
-    toggleEXPOUI(true);
-  }
+  toggleXMPUI(spd->isXMPPresent(), spd->isEXPOPresent());
+  toggleEXPOUI(spd->isEXPOPresent());
 }
 
 void MainWindow::clearUI() {

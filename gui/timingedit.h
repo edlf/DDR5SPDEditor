@@ -39,6 +39,9 @@ class TimingEdit : public QWidget {
   void setTime(int);
   int  ticks() const;
   void setTicks(int);
+  // Ticks are only meaningful with a cycle time; without one the box is
+  // disabled and says so.
+  void setTicksEditable(bool);
   int  lowerLimit() const;
   void setLowerLimit(int);
 
@@ -65,8 +68,8 @@ class TimingEdit : public QWidget {
   QSpinBox* ticksBox;
 };
 
-// Column titles for a stack of TimingEdit rows ("Name  Value  [Lower Tick
-// Limit]  Ticks"), sized to line up with them.
+// Column titles for a stack of TimingEdit rows ("Name  Value  Ticks  [Lower
+// Limit]"), sized to line up with them.
 class TimingHeader : public QWidget {
   Q_OBJECT
   Q_PROPERTY(bool lowerLimitVisible READ isLowerLimitVisible WRITE setLowerLimitVisible)

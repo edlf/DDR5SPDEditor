@@ -14,6 +14,12 @@ constexpr int defaultTicksMaximum = 200;
 // Widest tick count any row allows (XMP/EXPO tRFC*), so every ticks column is the same width.
 constexpr int widestTicksMaximum = 4000;
 
+// Column headings; each column is at least as wide as its heading.
+constexpr const char* nameHeading = "Name";
+constexpr const char* timeHeading = "Value";
+constexpr const char* ticksHeading = "Ticks";
+constexpr const char* lowerLimitHeading = "Lower Limit";
+
 struct ColumnWidths {
   int name;
   int time;
@@ -39,10 +45,10 @@ ColumnWidths columnWidths(const QWidget* widget) {
   const QFontMetrics bold(boldFont(widget->font()));
   constexpr int      padding = 8;
   return {
-      std::max({80, plain.horizontalAdvance("tCCD_L_WR2") + padding, bold.horizontalAdvance("Name") + padding}),
-      std::max(spinBoxWidth(timeMaximum), bold.horizontalAdvance("Value") + padding),
-      std::max(spinBoxWidth(lowerLimitMaximum), bold.horizontalAdvance("Lower Tick Limit") + padding),
-      std::max(spinBoxWidth(widestTicksMaximum), bold.horizontalAdvance("Ticks") + padding),
+      std::max({80, plain.horizontalAdvance("tCCD_L_WR2") + padding, bold.horizontalAdvance(nameHeading) + padding}),
+      std::max(spinBoxWidth(timeMaximum), bold.horizontalAdvance(timeHeading) + padding),
+      std::max(spinBoxWidth(lowerLimitMaximum), bold.horizontalAdvance(lowerLimitHeading) + padding),
+      std::max(spinBoxWidth(widestTicksMaximum), bold.horizontalAdvance(ticksHeading) + padding),
   };
 }
 
@@ -86,8 +92,8 @@ TimingEdit::TimingEdit(QWidget* parent) : QWidget(parent) {
   QHBoxLayout* layout = rowLayout(this);
   layout->addWidget(nameLabel);
   layout->addWidget(timeBox);
-  layout->addWidget(lowerLimitColumn);
   layout->addWidget(ticksBox);
+  layout->addWidget(lowerLimitColumn);
   layout->addStretch();
 
   connect(timeBox, &QSpinBox::valueChanged, this, &TimingEdit::timeChanged);
@@ -141,6 +147,11 @@ void TimingEdit::setTicks(int value) {
   ticksBox->setValue(value);
 }
 
+void TimingEdit::setTicksEditable(bool editable) {
+  ticksBox->setEnabled(editable);
+  ticksBox->setToolTip(editable ? QString() : tr("Set the minimum cycle time to edit ticks."));
+}
+
 int TimingEdit::lowerLimit() const {
   return lowerLimitBox->value();
 }
@@ -168,12 +179,12 @@ TimingHeader::TimingHeader(QWidget* parent) : QWidget(parent) {
   };
 
   QHBoxLayout* layout = rowLayout(this);
-  layout->addWidget(title("Name", widths.name, Qt::AlignLeft));
-  layout->addWidget(title("Value", widths.time, Qt::AlignHCenter));
-  lowerLimitTitle = title("Lower Tick Limit", widths.lowerLimit, Qt::AlignLeft);
+  layout->addWidget(title(nameHeading, widths.name, Qt::AlignLeft));
+  layout->addWidget(title(timeHeading, widths.time, Qt::AlignHCenter));
+  layout->addWidget(title(ticksHeading, widths.ticks, Qt::AlignHCenter));
+  lowerLimitTitle = title(lowerLimitHeading, widths.lowerLimit, Qt::AlignLeft);
   lowerLimitTitle->hide();
   layout->addWidget(lowerLimitTitle);
-  layout->addWidget(title("Ticks", widths.ticks, Qt::AlignHCenter));
   layout->addStretch();
 }
 

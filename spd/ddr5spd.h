@@ -11,8 +11,11 @@
 #include "xmp3.h"
 
 // SPD revision values for JESD400-5D (Release 1.4).
-constexpr unsigned char latestBaseRevision = 0x14;              // byte 1
-constexpr unsigned char latestUnbufferedModuleRevision = 0x12;  // byte 192, Annex A.2
+// Years are 2000-2099 (stored as 0-99); ISO years have up to 53 weeks.
+constexpr unsigned short maxManufacturingYear = 99;
+constexpr unsigned short maxManufacturingWeek = 53;
+constexpr unsigned char  latestBaseRevision = 0x14;              // byte 1
+constexpr unsigned char  latestUnbufferedModuleRevision = 0x12;  // byte 192, Annex A.2
 
 // "1.4" for 0x14; revisions are coded as major.minor nibbles.
 std::string revisionToString(unsigned char revision);
@@ -133,10 +136,10 @@ class DDR5SPD {
   void                     setRowAddresses(const unsigned short);
   unsigned short           getDeviceWidth() const;
   void                     setDeviceWidth(const unsigned short);
-  char                     getManufacturingYear() const;
-  void                     setManufacturingYear(const char);
-  char                     getManufacturingWeek() const;
-  void                     setManufacturingWeek(const char);
+  unsigned char            getManufacturingYear() const;
+  void                     setManufacturingYear(const unsigned short);
+  unsigned char            getManufacturingWeek() const;
+  void                     setManufacturingWeek(const unsigned short);
   std::string              getPartNumber() const;
   void                     setPartNumber(const std::string);
   ddr5_structs::FormFactor getFormFactor() const;
@@ -165,6 +168,9 @@ class DDR5SPD {
 
   bool isXMPPresent() const;
   bool isEXPOPresent() const;
+  // Creates a sample EXPO block. It takes over the bytes of XMP profile 3 and
+  // user profile 1, so XMP's profile 3 is disabled and unnamed first.
+  void createEXPOBlock();
   bool isCRCValid() const;
 
   // Byte 0: SPD device size in bytes (0 if undefined) and beta level.
@@ -243,8 +249,6 @@ class DDR5SPD {
   // which XMP and EXPO also use. Returns the byte offset of each valid log.
   std::vector<size_t> findErrorLogs() const;
 
-  static bool isEXPOPresentStatic(const ddr5_structs::SPD_Struct&);
-
   QByteArray getBytes() const;
 
   // Reads a 1 KB SPD dump, or a 2 KB one whose second kilobyte is kept as
@@ -258,8 +262,9 @@ class DDR5SPD {
   DDR5SPD(const DDR5SPD&) = delete;
   DDR5SPD& operator=(const DDR5SPD&) = delete;
 
-  XMP3_Bundle xmpBundle;
+  // Declared first: xmpBundle asks it who owns the shared profile bytes.
   EXPO_Bundle expoBundle;
+  XMP3_Bundle xmpBundle;
 
   QByteArray extraBytes;
 };

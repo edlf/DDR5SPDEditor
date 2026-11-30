@@ -80,7 +80,7 @@ void MainWindow::reloadEXPOTab(const EXPOTab& tab) {
 }
 
 void MainWindow::importEXPOProfile(const EXPOTab& tab) {
-  if (spd == nullptr) {
+  if (spd == nullptr || !checkEXPOPresent()) {
     return;
   }
 
@@ -103,8 +103,7 @@ void MainWindow::copyXMPToEXPO(const EXPOTab& tab, XMP3_Profile XMP3_Bundle::*xm
     return;
   }
 
-  if (!spd->isEXPOPresent()) {
-    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
+  if (!checkEXPOPresent()) {
     return;
   }
 
@@ -112,6 +111,5 @@ void MainWindow::copyXMPToEXPO(const EXPOTab& tab, XMP3_Profile XMP3_Bundle::*xm
     expoProfile(tab).copyFromXMP((spd->xmpBundle.*xmp).getCopy());
   }
 
-  reloadSPD();
   reloadUI();
 }

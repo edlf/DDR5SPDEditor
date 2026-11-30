@@ -4,6 +4,7 @@
 #include <string>
 
 #include "ddr5spd_structs.h"
+#include "expo.h"
 
 class XMP3_Profile {
  public:
@@ -18,8 +19,6 @@ class XMP3_Profile {
 
   unsigned short getVDDQ() const;
   void           setVDDQ(const unsigned short);
-
-  // Unkown byte 03 (0x00)
 
   unsigned short getVMEMCtrl() const;
   void           setVMEMCtrl(const unsigned short);
@@ -101,11 +100,6 @@ class XMP3_Profile {
   unsigned short gettFAW_lowerLimit() const;
   void           settFAW_lowerLimit(const unsigned short);
 
-  // Unkown byte 07 (0x00)
-  // Unkown byte 08 (0x00)
-  // Unkown byte 09 (0x00)
-  // Unkown byte 0A (0x00)
-
   bool getIntelDynamicMemoryBoost() const;
   void setIntelDynamicMemoryBoost(const bool);
 
@@ -136,8 +130,9 @@ class XMP3_Profile {
 
 class XMP3_Bundle {
  public:
-  XMP3_Bundle(ddr5_structs::XMP_Struct&);
-  XMP3_Bundle(ddr5_structs::XMP_Struct&, bool);
+  // XMP profile 3 and user profile 1 share their bytes with the EXPO block:
+  // while `expo` is present, they belong to it.
+  XMP3_Bundle(ddr5_structs::XMP_Struct&, const EXPO_Bundle& expo);
 
   bool isXMP1Enabled() const;
   void setXMP1Enabled(const bool);
@@ -181,8 +176,10 @@ class XMP3_Bundle {
   XMP3_Profile profileUser2;
 
  private:
+  bool expoOwnsSharedProfiles() const;
+
   ddr5_structs::XMP_Struct& xmpStruct;
-  bool                      expoCoexistence;
+  const EXPO_Bundle&        expo;
 };
 
 // Builds an XMP profile from an EXPO profile: voltages, cycle time and

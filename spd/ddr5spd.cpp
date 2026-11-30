@@ -25,12 +25,12 @@ int encodeField(const std::array<unsigned short, N>& values, unsigned short valu
 }  // namespace
 
 DDR5SPD::DDR5SPD(SPD_Struct value)
-    : spdStruct(value), xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, isEXPOPresentStatic(value)), expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct) {}
+    : spdStruct(value), expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct), xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, expoBundle) {}
 
 DDR5SPD::DDR5SPD(SPD_Struct value, QByteArray extraBytesIn)
     : spdStruct(value),
-      xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, isEXPOPresentStatic(value)),
       expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct),
+      xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, expoBundle),
       extraBytes(extraBytesIn) {}
 
 unsigned short DDR5SPD::getMinCycleTime() const {
@@ -50,8 +50,7 @@ void DDR5SPD::setMaxCycleTime(const unsigned short value) {
 }
 
 unsigned int DDR5SPD::getFrequency() const {
-  unsigned int frequency = static_cast<unsigned int>(1.0 / (getMinCycleTime() / utilities::S10E6));
-  return utilities::round_frequency(frequency);
+  return utilities::CycleTimeToFrequencyDDR5(getMinCycleTime());
 }
 
 unsigned int DDR5SPD::getMT() const {
@@ -175,7 +174,7 @@ unsigned short DDR5SPD::gettRRD_L_lowerLimit() const {
 }
 
 void DDR5SPD::settRRD_L_lowerLimit(const unsigned short value) {
-  spdStruct.tRRD_L_lowerLimit = value;
+  spdStruct.tRRD_L_lowerLimit = utilities::CheckedByte(value, "tRRD_L lower limit");
 }
 
 unsigned short DDR5SPD::gettCCD_L() const {
@@ -191,7 +190,7 @@ unsigned short DDR5SPD::gettCCD_L_lowerLimit() const {
 }
 
 void DDR5SPD::settCCD_L_lowerLimit(const unsigned short value) {
-  spdStruct.tCCD_L_lowerLimit = value;
+  spdStruct.tCCD_L_lowerLimit = utilities::CheckedByte(value, "tCCD_L lower limit");
 }
 
 unsigned short DDR5SPD::gettCCD_L_WR() const {
@@ -207,7 +206,7 @@ unsigned short DDR5SPD::gettCCD_L_WR_lowerLimit() const {
 }
 
 void DDR5SPD::settCCD_L_WR_lowerLimit(const unsigned short value) {
-  spdStruct.tCCD_L_WR_lowerLimit = value;
+  spdStruct.tCCD_L_WR_lowerLimit = utilities::CheckedByte(value, "tCCD_L_WR lower limit");
 }
 
 unsigned short DDR5SPD::gettCCD_L_WR2() const {
@@ -223,7 +222,7 @@ unsigned short DDR5SPD::gettCCD_L_WR2_lowerLimit() const {
 }
 
 void DDR5SPD::settCCD_L_WR2_lowerLimit(const unsigned short value) {
-  spdStruct.tCCD_L_WR2_lowerLimit = value;
+  spdStruct.tCCD_L_WR2_lowerLimit = utilities::CheckedByte(value, "tCCD_L_WR2 lower limit");
 }
 
 unsigned short DDR5SPD::gettFAW() const {
@@ -239,7 +238,7 @@ unsigned short DDR5SPD::gettFAW_lowerLimit() const {
 }
 
 void DDR5SPD::settFAW_lowerLimit(const unsigned short value) {
-  spdStruct.tFAW_lowerLimit = value;
+  spdStruct.tFAW_lowerLimit = utilities::CheckedByte(value, "tFAW lower limit");
 }
 
 unsigned short DDR5SPD::gettCCD_L_WTR() const {
@@ -255,7 +254,7 @@ unsigned short DDR5SPD::gettCCD_L_WTR_lowerLimit() const {
 }
 
 void DDR5SPD::settCCD_L_WTR_lowerLimit(const unsigned short value) {
-  spdStruct.tCCD_L_WTR_lowerLimit = value;
+  spdStruct.tCCD_L_WTR_lowerLimit = utilities::CheckedByte(value, "tCCD_L_WTR lower limit");
 }
 
 unsigned short DDR5SPD::gettCCD_S_WTR() const {
@@ -271,7 +270,7 @@ unsigned short DDR5SPD::gettCCD_S_WTR_lowerLimit() const {
 }
 
 void DDR5SPD::settCCD_S_WTR_lowerLimit(const unsigned short value) {
-  spdStruct.tCCD_S_WTR_lowerLimit = value;
+  spdStruct.tCCD_S_WTR_lowerLimit = utilities::CheckedByte(value, "tCCD_S_WTR lower limit");
 }
 
 unsigned short DDR5SPD::gettRTP() const {
@@ -287,7 +286,7 @@ unsigned short DDR5SPD::gettRTP_lowerLimit() const {
 }
 
 void DDR5SPD::settRTP_lowerLimit(const unsigned short value) {
-  spdStruct.tRTP_lowerLimit = value;
+  spdStruct.tRTP_lowerLimit = utilities::CheckedByte(value, "tRTP lower limit");
 }
 
 unsigned short DDR5SPD::gettCCD_M() const {
@@ -303,7 +302,7 @@ unsigned short DDR5SPD::gettCCD_M_lowerLimit() const {
 }
 
 void DDR5SPD::settCCD_M_lowerLimit(const unsigned short value) {
-  spdStruct.tCCD_M_lowerLimit = value;
+  spdStruct.tCCD_M_lowerLimit = utilities::CheckedByte(value, "tCCD_M lower limit");
 }
 
 unsigned short DDR5SPD::gettCCD_M_WR() const {
@@ -319,7 +318,7 @@ unsigned short DDR5SPD::gettCCD_M_WR_lowerLimit() const {
 }
 
 void DDR5SPD::settCCD_M_WR_lowerLimit(const unsigned short value) {
-  spdStruct.tCCD_M_WR_lowerLimit = value;
+  spdStruct.tCCD_M_WR_lowerLimit = utilities::CheckedByte(value, "tCCD_M_WR lower limit");
 }
 
 unsigned short DDR5SPD::gettCCD_M_WTR() const {
@@ -335,7 +334,7 @@ unsigned short DDR5SPD::gettCCD_M_WTR_lowerLimit() const {
 }
 
 void DDR5SPD::settCCD_M_WTR_lowerLimit(const unsigned short value) {
-  spdStruct.tCCD_M_WTR_lowerLimit = value;
+  spdStruct.tCCD_M_WTR_lowerLimit = utilities::CheckedByte(value, "tCCD_M_WTR lower limit");
 }
 
 // Byte 5: bits 7-5 column address bits, bits 4-0 row address bits.
@@ -397,36 +396,25 @@ void DDR5SPD::setDeviceWidth(const unsigned short value) {
   }
 }
 
-char DDR5SPD::getManufacturingYear() const {
-  // Year is represented in hex e.g. 0x22 = 2022
+unsigned char DDR5SPD::getManufacturingYear() const {
+  // BCD, e.g. 0x22 = 2022
   return utilities::convert_date_byte(spdStruct.manufactureDate[0]);
 }
 
-void DDR5SPD::setManufacturingYear(const char value) {
-  if (value > 99) {
-    spdStruct.manufactureDate[0] = utilities::convert_to_date_byte(99);
-  } else {
-    spdStruct.manufactureDate[0] = utilities::convert_to_date_byte(value);
-  }
+void DDR5SPD::setManufacturingYear(const unsigned short value) {
+  spdStruct.manufactureDate[0] = utilities::convert_to_date_byte(std::min<unsigned short>(value, maxManufacturingYear));
 }
 
-char DDR5SPD::getManufacturingWeek() const {
+unsigned char DDR5SPD::getManufacturingWeek() const {
   return utilities::convert_date_byte(spdStruct.manufactureDate[1]);
 }
 
-void DDR5SPD::setManufacturingWeek(const char value) {
-  // 52 weeks in a year
-  if (value > 52) {
-    spdStruct.manufactureDate[1] = utilities::convert_to_date_byte(52);
-  } else {
-    spdStruct.manufactureDate[1] = utilities::convert_to_date_byte(value);
-  }
+void DDR5SPD::setManufacturingWeek(const unsigned short value) {
+  spdStruct.manufactureDate[1] = utilities::convert_to_date_byte(std::min<unsigned short>(value, maxManufacturingWeek));
 }
 
 std::string DDR5SPD::getPartNumber() const {
-  // The field is 30 bytes and only NUL-terminated when shorter than that.
-  const char* begin = spdStruct.modulePartnumber;
-  return std::string(begin, std::find(begin, begin + partNumberSize, '\0'));
+  return utilities::GetCString(spdStruct.modulePartnumber, partNumberSize);
 }
 
 void DDR5SPD::setPartNumber(const std::string partNumber) {
@@ -466,6 +454,12 @@ bool DDR5SPD::isXMPPresent() const {
 
 bool DDR5SPD::isEXPOPresent() const {
   return expoBundle.isMagicPresent();
+}
+
+void DDR5SPD::createEXPOBlock() {
+  xmpBundle.setXMP3Enabled(false);
+  xmpBundle.setXMP3ProfileName("");
+  expoBundle.resetAndCreateSample();
 }
 
 bool DDR5SPD::isCRCValid() const {
@@ -575,12 +569,6 @@ void DDR5SPD::setStandardTimings(const bool val) {
   } else {
     spdStruct.sdramTimming = 0x1;
   }
-}
-
-bool DDR5SPD::isEXPOPresentStatic(const SPD_Struct& spd) {
-  return (
-      spd.xmpExpoBlock.hybrid.expo_struct.header.magic[0] == EXPOHeaderMagic[0] && spd.xmpExpoBlock.hybrid.expo_struct.header.magic[1] == EXPOHeaderMagic[1] &&
-      spd.xmpExpoBlock.hybrid.expo_struct.header.magic[2] == EXPOHeaderMagic[2] && spd.xmpExpoBlock.hybrid.expo_struct.header.magic[3] == EXPOHeaderMagic[3]);
 }
 
 // ---------------------------------------------------------------------------

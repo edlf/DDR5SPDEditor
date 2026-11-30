@@ -499,8 +499,8 @@ TEST(SPDAccessors, ManufacturingDateIsBCD)
   EXPECT_EQ(spd->getManufacturingYear(), 24);
   EXPECT_EQ(spd->getManufacturingWeek(), 9);
 
-  spd->setManufacturingWeek(60);  // clamps to week 52
-  EXPECT_EQ(spd->getManufacturingWeek(), 52);
+  spd->setManufacturingWeek(60);  // clamps to week 53, the last ISO week
+  EXPECT_EQ(spd->getManufacturingWeek(), 53);
 }
 
 TEST(SPDAccessors, EveryDateValueRoundTrips)
@@ -561,7 +561,7 @@ TEST(XMPWithEXPO, FixingXMPChecksumsLeavesEXPOBytesAlone)
   bytes[offsetof(SPD_Struct, xmpExpoBlock) + offsetof(XMP_HeaderStruct, profileEnBits)] |= 1 << xmpProfile3EnableBit;
   auto spd = loadSPD(bytes);
   ASSERT_TRUE(spd->isEXPOPresent());
-  ASSERT_TRUE(spd->xmpBundle.isXMP3Enabled());
+  ASSERT_TRUE(spd->spdStruct.xmpExpoBlock.xmpOnly.header.profileEnBits & (1 << xmpProfile3EnableBit));
 
   const size_t expoStart = offsetof(SPD_Struct, xmpExpoBlock) + offsetof(XMP_EXPO_Hybrid_Struct, expo_struct);
   spd->xmpBundle.fixCRCs();

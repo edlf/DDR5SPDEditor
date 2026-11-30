@@ -1,6 +1,7 @@
 #include "utilities.h"
 
 #include <algorithm>
+#include <stdexcept>
 #include <string>
 
 namespace utilities {
@@ -153,6 +154,13 @@ bool IsCLSupportedDDR5(const ddr5_structs::CAS& clSupported, unsigned short cl) 
   return false;
 }
 
+unsigned char CheckedByte(const unsigned short value, const char* field) {
+  if (value > 0xFF) {
+    throw std::out_of_range(std::string(field) + " must fit in one byte (0-255), got " + std::to_string(value));
+  }
+  return static_cast<unsigned char>(value);
+}
+
 unsigned short ConvertByteToVoltageDDR5(const unsigned char val) {
   unsigned short ones = (val >> 5);
   unsigned short hundredths = (val & 0x1F);
@@ -161,10 +169,12 @@ unsigned short ConvertByteToVoltageDDR5(const unsigned char val) {
 }
 
 unsigned char ConvertVoltageToByteDDR5(const unsigned short voltage) {
-  unsigned short ones = (voltage / 100);
-  unsigned short hundredths = (voltage % 100);
-
-  return ((ones << 5) + (hundredths / 5));
+  if (voltage > maxVoltageDDR5) {
+    throw std::out_of_range("A DDR5 voltage can be at most " + std::to_string(maxVoltageDDR5) + " (hundredths of a volt), got " + std::to_string(voltage));
+  }
+  // Bits 7-5 are whole volts, bits 4-0 the rest in 0.05 V steps (0-19).
+  const unsigned short steps = (voltage + 2) / 5;
+  return static_cast<unsigned char>(((steps / 20) << 5) | (steps % 20));
 }
 
 void SetBit(unsigned char& bits, const unsigned short bitNumber, const bool value) {
@@ -177,6 +187,10 @@ void SetBit(unsigned char& bits, const unsigned short bitNumber, const bool valu
 
 bool GetBit(unsigned char bits, unsigned short bitNumber) {
   return ((bits & (1 << bitNumber)) != 0);
+}
+
+std::string GetCString(const char* source, const size_t maxLength) {
+  return std::string(source, std::find(source, source + maxLength, '\0'));
 }
 
 void SetCString(const std::string value, const size_t maxLength, char* destination) {
@@ -205,8 +219,13 @@ unsigned char convert_to_date_byte(const unsigned short value) {
   return static_cast<unsigned char>(((clamped / 10) << 4) | (clamped % 10));
 }
 
-unsigned int round_frequency(const unsigned int frequency) {
-  return frequency - (frequency % 100);
+unsigned int CycleTimeToFrequencyDDR5(const unsigned int minCycleTime) {
+  if (minCycleTime == 0) {
+    return 0;
+  }
+  constexpr unsigned int picosecondsPerMicrosecond = 1000000;
+  constexpr unsigned int step = 100;
+  return (picosecondsPerMicrosecond + step / 2 * minCycleTime) / (step * minCycleTime) * step;
 }
 
 }  // namespace utilities

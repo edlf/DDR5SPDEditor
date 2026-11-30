@@ -11,7 +11,6 @@ namespace utilities {
 constexpr unsigned int correctionFactor = 3;
 
 constexpr double S10E6 = 1000000.0;
-constexpr double S10E9 = 1000000000.0;
 
 unsigned short Crc16(const unsigned char bytes[], unsigned int length);
 
@@ -32,19 +31,30 @@ bool IsCLSupportedDDR5(const ddr5_structs::CAS&, unsigned short cl);
 
 unsigned short ConvertByteToVoltageDDR5(const unsigned char val);
 
-unsigned char ConvertVoltageToByteDDR5(const unsigned short voltage);
+// value as one SPD byte; throws std::out_of_range, naming the field, above 255.
+unsigned char CheckedByte(const unsigned short value, const char* field);
+
+// Voltages are in hundredths of a volt, stored in 0.05 V steps: rounds to the
+// nearest step and throws std::out_of_range above maxVoltageDDR5 (7.95 V).
+constexpr unsigned short maxVoltageDDR5 = 795;
+unsigned char            ConvertVoltageToByteDDR5(const unsigned short voltage);
 
 void SetBit(unsigned char& bits, const unsigned short bitNumber, const bool value);
 
 bool GetBit(unsigned char bits, unsigned short bitNumber);
 
-void SetCString(const std::string value, const size_t maxLength, char* destination);
+// Fixed-size text fields: NUL-terminated only when shorter than maxLength.
+std::string GetCString(const char* source, const size_t maxLength);
+void        SetCString(const std::string value, const size_t maxLength, char* destination);
 
 unsigned short convert_date_byte(const unsigned char);
 
 unsigned char convert_to_date_byte(const unsigned short);
 
-unsigned int round_frequency(const unsigned int frequency);
+// Clock frequency in MHz for a cycle time in ps, rounded to the nearest
+// 100 MHz: cycle times are stored rounded, e.g. 278 ps for DDR5-7200 (3600 MHz).
+// 0 ps (no cycle time) gives 0.
+unsigned int CycleTimeToFrequencyDDR5(const unsigned int minCycleTime);
 
 }  // namespace utilities
 

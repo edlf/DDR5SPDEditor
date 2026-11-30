@@ -478,10 +478,10 @@
      <item row="0" column="5">
       <widget class="QSpinBox" name="sbVPP">
        <property name="minimum">
-        <number>110</number>
+        <number>0</number>
        </property>
        <property name="maximum">
-        <number>200</number>
+        <number>795</number>
        </property>
        <property name="singleStep">
         <number>5</number>
@@ -491,10 +491,10 @@
      <item row="0" column="3">
       <widget class="QSpinBox" name="sbVDDQ">
        <property name="minimum">
-        <number>110</number>
+        <number>0</number>
        </property>
        <property name="maximum">
-        <number>200</number>
+        <number>795</number>
        </property>
        <property name="singleStep">
         <number>5</number>
@@ -504,10 +504,10 @@
      <item row="0" column="1">
       <widget class="QSpinBox" name="sbVDD">
        <property name="minimum">
-        <number>110</number>
+        <number>0</number>
        </property>
        <property name="maximum">
-        <number>200</number>
+        <number>795</number>
        </property>
        <property name="singleStep">
         <number>5</number>
@@ -524,10 +524,10 @@
      <item row="0" column="7">
       <widget class="QSpinBox" name="sbVmemctrl">
        <property name="minimum">
-        <number>110</number>
+        <number>0</number>
        </property>
        <property name="maximum">
-        <number>200</number>
+        <number>795</number>
        </property>
        <property name="singleStep">
         <number>5</number>

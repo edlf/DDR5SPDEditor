@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <stdexcept>
+
 #include "utilities.h"
 
 namespace {
@@ -34,5 +36,39 @@ TEST(TicksToNanosecondsDDR5, ZeroCycleTimeGivesZero)
 
 TEST(TimeToTicksDDR5, SaturatesInsteadOfWrapping)
 { EXPECT_EQ(utilities::TimeToTicksDDR5(4000000000u, 1), 65535); }
+
+TEST(CycleTimeToFrequencyDDR5, RoundsToTheNearest100MHz)
+{
+  EXPECT_EQ(utilities::CycleTimeToFrequencyDDR5(278), 3600u);  // DDR5-7200
+  EXPECT_EQ(utilities::CycleTimeToFrequencyDDR5(313), 3200u);  // DDR5-6400
+  EXPECT_EQ(utilities::CycleTimeToFrequencyDDR5(312), 3200u);
+  EXPECT_EQ(utilities::CycleTimeToFrequencyDDR5(357), 2800u);  // DDR5-5600
+  EXPECT_EQ(utilities::CycleTimeToFrequencyDDR5(417), 2400u);  // DDR5-4800
+}
+
+TEST(CycleTimeToFrequencyDDR5, ZeroCycleTimeGivesZero)
+{ EXPECT_EQ(utilities::CycleTimeToFrequencyDDR5(0), 0u); }
+
+TEST(ConvertVoltageToByteDDR5, RoundsToTheNearestStep)
+{
+  EXPECT_EQ(utilities::ConvertByteToVoltageDDR5(utilities::ConvertVoltageToByteDDR5(113)), 115);
+  EXPECT_EQ(utilities::ConvertByteToVoltageDDR5(utilities::ConvertVoltageToByteDDR5(112)), 110);
+}
+
+TEST(ConvertVoltageToByteDDR5, EncodesTheWholeRange)
+{
+  for (unsigned short voltage = 0; voltage <= utilities::maxVoltageDDR5; voltage += 5) {
+    ASSERT_EQ(utilities::ConvertByteToVoltageDDR5(utilities::ConvertVoltageToByteDDR5(voltage)), voltage);
+  }
+}
+
+TEST(ConvertVoltageToByteDDR5, ThrowsAboveTheMaximum)
+{ EXPECT_THROW(utilities::ConvertVoltageToByteDDR5(utilities::maxVoltageDDR5 + 1), std::out_of_range); }
+
+TEST(CheckedByte, KeepsValuesThatFit)
+{ EXPECT_EQ(utilities::CheckedByte(255, "field"), 255); }
+
+TEST(CheckedByte, ThrowsForValuesThatDont)
+{ EXPECT_THROW(utilities::CheckedByte(300, "field"), std::out_of_range); }
 
 }  // namespace

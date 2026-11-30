@@ -242,7 +242,9 @@ TimingEdit* timingEdit(QObject* root, const Timing<P>& timing) {
 template <class P>
 void reloadTicks(QObject* root, P& profile) {
   for (const auto& timing : timings<P>()) {
-    timingEdit(root, timing)->setTicks(ticksOf(profile, timing.time));
+    TimingEdit* edit = timingEdit(root, timing);
+    edit->setTicks(ticksOf(profile, timing.time));
+    edit->setTicksEditable(profile.getMinCycleTime() != 0);
   }
 }
 
@@ -261,7 +263,7 @@ void connectTimings(QObject* root, Accessor<P> profile) {
       if (value == ticksOf(profile(), timing.time)) {
         return;
       }
-      // Ticks mean nothing without a cycle time; don't zero the timing.
+      // The box is disabled without a cycle time; never turn ticks into 0 ps.
       if (profile().getMinCycleTime() == 0) {
         showTicks();
         return;

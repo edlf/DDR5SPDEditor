@@ -36,7 +36,7 @@ constexpr char         EXPOHeaderMagic[] = {0x45, 0x58, 0x50, 0x4F};
 constexpr char         EXPORevision = 0x10;
 constexpr unsigned int expoProfile1EnableBit = 0;
 constexpr unsigned int expoProfile2EnableBit = 4;
-// Unkown bits, always seem enabled when the respective profile is enabled
+// Unknown bits, always seem enabled when the respective profile is enabled
 constexpr unsigned int expoProfile1UnkBit = 1;
 constexpr unsigned int expoProfile2UnkBit = 5;
 
@@ -199,7 +199,7 @@ struct XMP_ProfileStruct {
   unsigned char vmemctrl;
   le16          minCycleTime;
   CAS           clSupported;
-  unsigned char unkown_0A;
+  unsigned char unknown_0C;
   le16          tAA;
   le16          tRCD;
   le16          tRP;
@@ -225,10 +225,10 @@ struct XMP_ProfileStruct {
   unsigned char tRTP_lowerLimit;
   le16          tFAW;
   unsigned char tFAW_lowerLimit;
-  unsigned char unknown_07;
-  unsigned char unknown_08;
-  unsigned char unknown_09;
-  unsigned char unknown_0A;
+  unsigned char unknown_37;
+  unsigned char unknown_38;
+  unsigned char unknown_39;
+  unsigned char unknown_3A;
   unsigned char memory_boost_realtime_training;
   unsigned char commandRate;
   unsigned char unknown_3D;

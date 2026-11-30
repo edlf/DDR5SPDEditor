@@ -7,6 +7,7 @@ add_executable(ddr5spd_tests
         speedbins_test.cpp
         timingticks_test.cpp
         utilities_test.cpp
+        xmp_expo_shared_bytes_test.cpp
 )
 target_link_libraries(ddr5spd_tests PRIVATE ddr5spd GTest::gtest_main)
 # Tests read the sample dumps in "SPD examples/".
