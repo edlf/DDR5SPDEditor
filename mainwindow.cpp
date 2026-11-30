@@ -2,11 +2,11 @@
 
 #include "./ui_mainwindow.h"
 #include "ddr5spd_structs.h"
+#include "profiletab.h"
 #include "utilities.h"
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
-  disableUI();
   clearUI();
   ui->statusbar->showMessage("Welcome", 0);
 
@@ -24,43 +24,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
   connect(ui->actionDisableXMPmagic, &QAction::triggered, this, &MainWindow::disableXMPMagicBits);
   connect(ui->actionWipeXMPregion, &QAction::triggered, this, &MainWindow::wipeXMP);
 
-  connect(ui->actionWipeProfile1, &QAction::triggered, this, &MainWindow::wipeXMPProfile1);
-  connect(ui->actionWipeProfile2, &QAction::triggered, this, &MainWindow::wipeXMPProfile2);
-  connect(ui->actionWipeProfile3, &QAction::triggered, this, &MainWindow::wipeXMPProfile3);
-  connect(ui->actionWipeProfileU1, &QAction::triggered, this, &MainWindow::wipeXMPProfileU1);
-  connect(ui->actionWipeProfileU2, &QAction::triggered, this, &MainWindow::wipeXMPProfileU2);
-
-  connect(ui->actionLoadSampleProfile1, &QAction::triggered, this, &MainWindow::loadSampleXMPProfile1);
-  connect(ui->actionLoadSampleProfile2, &QAction::triggered, this, &MainWindow::loadSampleXMPProfile2);
-  connect(ui->actionLoadSampleProfile3, &QAction::triggered, this, &MainWindow::loadSampleXMPProfile3);
-  connect(ui->actionLoadSampleProfileU1, &QAction::triggered, this, &MainWindow::loadSampleXMPProfileU1);
-  connect(ui->actionLoadSampleProfileU2, &QAction::triggered, this, &MainWindow::loadSampleXMPProfileU2);
-
-  connect(ui->actionExportProfile1, &QAction::triggered, this, &MainWindow::exportXMPProfile1);
-  connect(ui->actionExportProfile2, &QAction::triggered, this, &MainWindow::exportXMPProfile2);
-  connect(ui->actionExportProfile3, &QAction::triggered, this, &MainWindow::exportXMPProfile3);
-  connect(ui->actionExportUserProfile1, &QAction::triggered, this, &MainWindow::exportXMPProfileU1);
-  connect(ui->actionExportUserProfile2, &QAction::triggered, this, &MainWindow::exportXMPProfileU2);
-
-  connect(ui->actionImportProfile1, &QAction::triggered, this, &MainWindow::importXMPProfile1);
-  connect(ui->actionImportProfile2, &QAction::triggered, this, &MainWindow::importXMPProfile2);
-  connect(ui->actionImportProfile3, &QAction::triggered, this, &MainWindow::importXMPProfile3);
-  connect(ui->actionImportUserProfile1, &QAction::triggered, this, &MainWindow::importXMPProfileU1);
-  connect(ui->actionImportUserProfile2, &QAction::triggered, this, &MainWindow::importXMPProfileU2);
-
   // EXPO menu
   connect(ui->actionWipeEXPOregion, &QAction::triggered, this, &MainWindow::wipeEXPO);
-  connect(ui->actionExportEXPOProfile1, &QAction::triggered, this, &MainWindow::exportEXPOProfile1);
-  connect(ui->actionExportEXPOProfile2, &QAction::triggered, this, &MainWindow::exportEXPOProfile2);
-  connect(ui->actionImportEXPOProfile1, &QAction::triggered, this, &MainWindow::importEXPOProfile1);
-  connect(ui->actionImportEXPOProfile2, &QAction::triggered, this, &MainWindow::importEXPOProfile2);
   connect(ui->actionCreate_EXPO_block, &QAction::triggered, this, &MainWindow::createEXPOBlock);
-  connect(ui->actionCopyXMP1ToExpo1, &QAction::triggered, this, &MainWindow::importEXPOProfile1FromXMP1);
-  connect(ui->actionCopyXMP2ToExpo1, &QAction::triggered, this, &MainWindow::importEXPOProfile1FromXMP2);
-  connect(ui->actionCopyXMPU2ToExpo1, &QAction::triggered, this, &MainWindow::importEXPOProfile1FromXMPU2);
-  connect(ui->actionCopyXMP1ToExpo2, &QAction::triggered, this, &MainWindow::importEXPOProfile2FromXMP1);
-  connect(ui->actionCopyXMP2ToExpo2, &QAction::triggered, this, &MainWindow::importEXPOProfile2FromXMP2);
-  connect(ui->actionCopyXMPU2ToExpo2, &QAction::triggered, this, &MainWindow::importEXPOProfile2FromXMPU2);
+
+  // Per-tab widgets and actions. Connected after clearUI() so that clearing
+  // the widgets doesn't call into a not-yet-loaded SPD.
+  setupJEDECTab();
+  setupXMPTabs();
+  setupEXPOTabs();
+
+  disableUI();
 }
 
 MainWindow::~MainWindow() {
@@ -98,10 +72,6 @@ void MainWindow::openFile() {
 
     QByteArray contents = file.readAll();
 
-    if (spd != nullptr) {
-      delete (spd);
-    }
-
     if (contents.length() != expectedBytes) {
       QMessageBox::critical(this, appName, tr("Failed to fully load file."));
       return;
@@ -124,17 +94,21 @@ void MainWindow::openFile() {
         break;
 
       case 0x05:  // ModuleType::CUDIMM
-        QMessageBox::warning(this, appName, tr("CUDIMM detected. High change this will mangle your SPD!"));
+        QMessageBox::warning(this, appName, tr("CUDIMM detected. High chance this will mangle your SPD!"));
         break;
 
       default:
         QMessageBox::warning(this, appName,
                              tr("Untested module type, only UDIMM or SODIMM memory has been "
-                                "tested.\nHigh change this will mangle your SPD!"));
+                                "tested.\nHigh chance this will mangle your SPD!"));
         break;
     }
 
     QByteArray extraData;
+
+    // Only drop the previous file once the new one has passed validation.
+    delete spd;
+    spd = nullptr;
 
     switch (expectedBytes) {
       // Regular 1K eeprom size
@@ -196,9 +170,8 @@ void MainWindow::closeFile() {
   disableUI();
   clearUI();
 
-  if (spd != nullptr) {
-    delete (spd);
-  }
+  delete spd;
+  spd = nullptr;
 }
 
 void MainWindow::createXMPBlock() {
@@ -210,14 +183,8 @@ void MainWindow::createXMPBlock() {
 void MainWindow::wipeXMP() {
   spd->xmpBundle.wipe();
 
-  // Reload SPD
-  spd = new DDR5SPD(spd->spdStruct);
-
-  reloadXMP1Tab();
-  reloadXMP2Tab();
-  reloadXMP3Tab();
-  reloadXMPU1Tab();
-  reloadXMPU2Tab();
+  reloadSPD();
+  reloadXMPTabs();
 
   toggleXMPUI(true, spd->isEXPOPresent());
 }
@@ -234,7 +201,7 @@ void MainWindow::wipeEXPO() {
   reloadUI();
 }
 
-EXPO_ProfileStruct MainWindow::importEXPOProfile() {
+EXPO_ProfileStruct MainWindow::readEXPOProfileFile() {
   QString fileName = QFileDialog::getOpenFileName(this, "Open File", QDir::currentPath(), "EXPO Files (*.expo *.bin);;All Files (*.*)");
 
   if (!fileName.isEmpty()) {
@@ -262,7 +229,7 @@ EXPO_ProfileStruct MainWindow::importEXPOProfile() {
   return empty;
 }
 
-void MainWindow::exportEXPOProfile(const EXPO_ProfileStruct &expoProfile) {
+void MainWindow::writeEXPOProfileFile(const EXPO_ProfileStruct &expoProfile) {
   // Actually save
   QString fileName = QFileDialog::getSaveFileName(this, "Save EXPO File", QDir::currentPath(), "EXPO Files (*.expo *.bin);;All Files (*.*)");
 
@@ -283,115 +250,7 @@ void MainWindow::exportEXPOProfile(const EXPO_ProfileStruct &expoProfile) {
   }
 }
 
-void MainWindow::importEXPOProfile1FromXMP1() {
-  if (spd == nullptr) {
-    return;
-  }
-
-  if (!spd->isEXPOPresent()) {
-    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
-    return;
-  }
-
-  if (spd->xmpBundle.isXMP1Enabled()) {
-    spd->expoBundle.profile1.copyFromXMP(spd->xmpBundle.profile1.getCopy());
-  }
-
-  reloadSPD();
-  reloadUI();
-}
-
-void MainWindow::importEXPOProfile1FromXMP2() {
-  if (spd == nullptr) {
-    return;
-  }
-
-  if (!spd->isEXPOPresent()) {
-    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
-    return;
-  }
-
-  if (spd->xmpBundle.isXMP2Enabled()) {
-    spd->expoBundle.profile1.copyFromXMP(spd->xmpBundle.profile2.getCopy());
-  }
-
-  reloadSPD();
-  reloadUI();
-}
-
-void MainWindow::importEXPOProfile1FromXMPU2() {
-  if (spd == nullptr) {
-    return;
-  }
-
-  if (!spd->isEXPOPresent()) {
-    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
-    return;
-  }
-
-  if (spd->xmpBundle.isXMPUser2Present()) {
-    spd->expoBundle.profile1.copyFromXMP(spd->xmpBundle.profileUser2.getCopy());
-  }
-
-  reloadSPD();
-  reloadUI();
-}
-
-void MainWindow::importEXPOProfile2FromXMP1() {
-  if (spd == nullptr) {
-    return;
-  }
-
-  if (!spd->isEXPOPresent()) {
-    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
-    return;
-  }
-
-  if (spd->xmpBundle.isXMP1Enabled()) {
-    spd->expoBundle.profile1.copyFromXMP(spd->xmpBundle.profile1.getCopy());
-  }
-
-  reloadSPD();
-  reloadUI();
-}
-
-void MainWindow::importEXPOProfile2FromXMP2() {
-  if (spd == nullptr) {
-    return;
-  }
-
-  if (!spd->isEXPOPresent()) {
-    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
-    return;
-  }
-
-  if (spd->xmpBundle.isXMP2Enabled()) {
-    spd->expoBundle.profile1.copyFromXMP(spd->xmpBundle.profile2.getCopy());
-  }
-
-  reloadSPD();
-  reloadUI();
-}
-
-void MainWindow::importEXPOProfile2FromXMPU2() {
-  if (spd == nullptr) {
-    return;
-  }
-
-  if (!spd->isEXPOPresent()) {
-    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
-    return;
-  }
-
-  if (spd->xmpBundle.isXMPUser2Present()) {
-    spd->expoBundle.profile1.copyFromXMP(spd->xmpBundle.profileUser2.getCopy());
-  }
-
-  reloadSPD();
-  reloadUI();
-}
-
-void MainWindow::exportXMPProfile(const XMP_ProfileStruct &xmpProfile) {
+void MainWindow::writeXMPProfileFile(const XMP_ProfileStruct &xmpProfile) {
   // Actually save
   QString fileName = QFileDialog::getSaveFileName(this, "Save XMP File", QDir::currentPath(), "XMP Files (*.xmp *.bin);;All Files (*.*)");
 
@@ -412,7 +271,7 @@ void MainWindow::exportXMPProfile(const XMP_ProfileStruct &xmpProfile) {
   }
 }
 
-XMP_ProfileStruct MainWindow::importXMPProfile() {
+XMP_ProfileStruct MainWindow::readXMPProfileFile() {
   QString fileName = QFileDialog::getOpenFileName(this, "Open File", QDir::currentPath(), "XMP Profile Files (*.xmp *.bin);;All Files (*.*)");
 
   if (!fileName.isEmpty()) {
@@ -478,50 +337,29 @@ void MainWindow::toggleUI(const bool status) {
 void MainWindow::toggleXMPUI(const bool status, const bool expoPresent) {
   bool disabled = !status;
 
-  ui->actionWipeProfile1->setDisabled(disabled);
-  ui->actionLoadSampleProfile1->setDisabled(disabled);
-  ui->actionExportProfile1->setDisabled(disabled);
-  ui->actionImportProfile1->setDisabled(disabled);
-  ui->tabXMPP1->setDisabled(disabled);
+  for (const XMPTab &tab : xmpTabs) {
+    // Leave tabs that overlap the EXPO block alone while EXPO is present.
+    if (expoPresent && tab.overlapsEXPO) {
+      continue;
+    }
 
-  ui->actionWipeProfile2->setDisabled(disabled);
-  ui->actionLoadSampleProfile2->setDisabled(disabled);
-  ui->actionExportProfile2->setDisabled(disabled);
-  ui->actionImportProfile2->setDisabled(disabled);
-  ui->tabXMPP2->setDisabled(disabled);
-
-  if (!expoPresent) {
-    ui->actionWipeProfile3->setDisabled(disabled);
-    ui->actionLoadSampleProfile3->setDisabled(disabled);
-    ui->actionExportProfile3->setDisabled(disabled);
-    ui->actionImportProfile3->setDisabled(disabled);
-    ui->tabXMPP3->setDisabled(disabled);
-
-    ui->actionWipeProfileU1->setDisabled(disabled);
-    ui->actionLoadSampleProfileU1->setDisabled(disabled);
-    ui->actionExportUserProfile1->setDisabled(disabled);
-    ui->actionImportUserProfile1->setDisabled(disabled);
-    ui->tabXMPU1->setDisabled(disabled);
+    tab.tab->setDisabled(disabled);
+    for (QAction *action : {tab.wipe, tab.loadSample, tab.exportProfile, tab.importProfile}) {
+      action->setDisabled(disabled);
+    }
   }
-
-  ui->actionWipeProfileU2->setDisabled(disabled);
-  ui->actionLoadSampleProfileU2->setDisabled(disabled);
-  ui->actionExportUserProfile2->setDisabled(disabled);
-  ui->actionImportUserProfile2->setDisabled(disabled);
-  ui->tabXMPU2->setDisabled(disabled);
 }
 
 void MainWindow::toggleEXPOUI(const bool status) {
   bool disabled = !status;
 
-  ui->tabEXPO1->setDisabled(disabled);
-  ui->tabEXPO2->setDisabled(disabled);
   ui->actionWipeEXPOregion->setDisabled(disabled);
 
-  ui->actionExportEXPOProfile1->setDisabled(disabled);
-  ui->actionImportEXPOProfile1->setDisabled(disabled);
-  ui->actionExportEXPOProfile2->setDisabled(disabled);
-  ui->actionImportEXPOProfile2->setDisabled(disabled);
+  for (const EXPOTab &tab : expoTabs) {
+    tab.tab->setDisabled(disabled);
+    tab.exportProfile->setDisabled(disabled);
+    tab.importProfile->setDisabled(disabled);
+  }
 
   ui->actionCopyXMP1ToExpo1->setDisabled(disabled);
   ui->actionCopyXMP2ToExpo1->setDisabled(disabled);
@@ -557,8 +395,10 @@ void MainWindow::reloadSPD() {
     return;
   }
 
-  // Reload SPD
-  spd = new DDR5SPD(spd->spdStruct);
+  // Rebuild the bundles, which decide at construction whether XMP/EXPO exist.
+  DDR5SPD *old = spd;
+  spd = new DDR5SPD(old->spdStruct, old->extraBytes);
+  delete old;
 }
 
 void MainWindow::reloadXMP_EXPO() {
@@ -585,46 +425,9 @@ void MainWindow::clearUI() {
   ui->labelMTValue->setText(emptyValue);
 
   // CAS
-  ui->cbCL20->setChecked(spd->getCLSupported(false));
-  ui->cbCL22->setChecked(spd->getCLSupported(false));
-  ui->cbCL24->setChecked(spd->getCLSupported(false));
-  ui->cbCL26->setChecked(spd->getCLSupported(false));
-  ui->cbCL28->setChecked(spd->getCLSupported(false));
-  ui->cbCL30->setChecked(spd->getCLSupported(false));
-  ui->cbCL32->setChecked(spd->getCLSupported(false));
-  ui->cbCL34->setChecked(spd->getCLSupported(false));
-  ui->cbCL36->setChecked(spd->getCLSupported(false));
-  ui->cbCL38->setChecked(spd->getCLSupported(false));
-  ui->cbCL40->setChecked(spd->getCLSupported(false));
-  ui->cbCL42->setChecked(spd->getCLSupported(false));
-  ui->cbCL44->setChecked(spd->getCLSupported(false));
-  ui->cbCL46->setChecked(spd->getCLSupported(false));
-  ui->cbCL48->setChecked(spd->getCLSupported(false));
-  ui->cbCL50->setChecked(spd->getCLSupported(false));
-  ui->cbCL52->setChecked(spd->getCLSupported(false));
-  ui->cbCL54->setChecked(spd->getCLSupported(false));
-  ui->cbCL56->setChecked(spd->getCLSupported(false));
-  ui->cbCL58->setChecked(spd->getCLSupported(false));
-  ui->cbCL60->setChecked(spd->getCLSupported(false));
-  ui->cbCL62->setChecked(spd->getCLSupported(false));
-  ui->cbCL64->setChecked(spd->getCLSupported(false));
-  ui->cbCL66->setChecked(spd->getCLSupported(false));
-  ui->cbCL68->setChecked(spd->getCLSupported(false));
-  ui->cbCL70->setChecked(spd->getCLSupported(false));
-  ui->cbCL72->setChecked(spd->getCLSupported(false));
-  ui->cbCL74->setChecked(spd->getCLSupported(false));
-  ui->cbCL76->setChecked(spd->getCLSupported(false));
-  ui->cbCL78->setChecked(spd->getCLSupported(false));
-  ui->cbCL80->setChecked(spd->getCLSupported(false));
-  ui->cbCL82->setChecked(spd->getCLSupported(false));
-  ui->cbCL84->setChecked(spd->getCLSupported(false));
-  ui->cbCL86->setChecked(spd->getCLSupported(false));
-  ui->cbCL88->setChecked(spd->getCLSupported(false));
-  ui->cbCL90->setChecked(spd->getCLSupported(false));
-  ui->cbCL92->setChecked(spd->getCLSupported(false));
-  ui->cbCL94->setChecked(spd->getCLSupported(false));
-  ui->cbCL96->setChecked(spd->getCLSupported(false));
-  ui->cbCL98->setChecked(spd->getCLSupported(false));
+  for (int cl = profiletab::minCL; cl <= profiletab::maxCL; cl += 2) {
+    profiletab::findWidget<QCheckBox>(this, QString("cbCL%1").arg(cl), "")->setChecked(false);
+  }
 
   ui->spinBoxtAA->setValue(0);
   ui->spinBoxtAA_Ticks->setValue(0);
@@ -678,13 +481,8 @@ void MainWindow::reloadUI() {
   reloadXMP_EXPO();
 
   reloadJEDECTab();
-  reloadXMP1Tab();
-  reloadXMP2Tab();
-  reloadXMP3Tab();
-  reloadXMPU1Tab();
-  reloadXMPU2Tab();
-  reloadEXPO1Tab();
-  reloadEXPO2Tab();
+  reloadXMPTabs();
+  reloadEXPOTabs();
   reloadMiscTab();
 }
 
