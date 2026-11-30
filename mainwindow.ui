@@ -301,7 +301,7 @@
                <string notr="true">tRFC1</string>
               </property>
               <property name="ticksMaximum">
-               <number>2000</number>
+               <number>4000</number>
               </property>
              </widget>
             </item>
@@ -311,7 +311,7 @@
                <string notr="true">tRFC2</string>
               </property>
               <property name="ticksMaximum">
-               <number>2000</number>
+               <number>4000</number>
               </property>
              </widget>
             </item>
@@ -321,7 +321,7 @@
                <string notr="true">tRFC</string>
               </property>
               <property name="ticksMaximum">
-               <number>2000</number>
+               <number>4000</number>
               </property>
              </widget>
             </item>

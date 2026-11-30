@@ -10,8 +10,7 @@ using namespace profiletab;
 namespace {
 
 // Accessors behind one TimingEdit row (named timing_<name> in mainwindow.ui).
-// Unlike the XMP and EXPO tabs, ticks are editable here. setTick is null for
-// the refresh timings, whose tick count can't be edited yet.
+// The refresh timings are the single-rank (slr) values, stored in whole ns.
 struct JEDECTiming {
   const char *name;
   const unsigned short (DDR5SPD::*get)();
@@ -35,9 +34,9 @@ const std::vector<JEDECTiming> jedecTimings = {
     JEDEC_TIMING(tRAS),
     JEDEC_TIMING(tRC),
     JEDEC_TIMING(tWR),
-    {"tRFC1", &S::gettRFC1_slr, &S::settRFC1_slr, &S::gettRFC1_slr_tick, nullptr},
-    {"tRFC2", &S::gettRFC2_slr, &S::settRFC2_slr, &S::gettRFC2_slr_tick, nullptr},
-    {"tRFC", &S::gettRFCsb_slr, &S::settRFCsb_slr, &S::gettRFCsb_slr_tick, nullptr},
+    {"tRFC1", &S::gettRFC1_slr, &S::settRFC1_slr, &S::gettRFC1_slr_tick, &S::settRFC1_slr_tick},
+    {"tRFC2", &S::gettRFC2_slr, &S::settRFC2_slr, &S::gettRFC2_slr_tick, &S::settRFC2_slr_tick},
+    {"tRFC", &S::gettRFCsb_slr, &S::settRFCsb_slr, &S::gettRFCsb_slr_tick, &S::settRFCsb_slr_tick},
     JEDEC_TIMING_LCLK(tRRD_L),
     JEDEC_TIMING_LCLK(tCCD_L),
     JEDEC_TIMING_LCLK(tCCD_L_WR),
@@ -76,12 +75,19 @@ void MainWindow::setupJEDECTab() {
       edit->setTicks((spd->*t.getTick)());
     });
     connect(edit, &TimingEdit::ticksChanged, this, [this, t, edit](int v) {
-      // Also fires when the time change above updates the ticks; ignore that echo.
-      if (t.setTick == nullptr || v == (spd->*t.getTick)()) {
+      // Nothing to do if the entered count is what the SPD already holds.
+      if (v == (spd->*t.getTick)()) {
+        return;
+      }
+      // Ticks mean nothing without a cycle time; don't zero the timing.
+      if (spd->getMinCycleTime() == 0) {
+        edit->setTicks((spd->*t.getTick)());
         return;
       }
       (spd->*t.setTick)(v);
       edit->setTime((spd->*t.get)());
+      // tRFC is stored in whole ns, so the result can round up a tick.
+      edit->setTicks((spd->*t.getTick)());
     });
     connect(edit, &TimingEdit::timeEditingFinished, this, restore);
     connect(edit, &TimingEdit::ticksEditingFinished, this, restore);

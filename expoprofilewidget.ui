@@ -269,18 +269,12 @@
        <property name="label">
         <string notr="true">tAA</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
-       </property>
       </widget>
      </item>
      <item row="2" column="0">
       <widget class="TimingEdit" name="timing_tRCD">
        <property name="label">
         <string notr="true">tRCD</string>
-       </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
        </property>
       </widget>
      </item>
@@ -289,18 +283,12 @@
        <property name="label">
         <string notr="true">tRP</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
-       </property>
       </widget>
      </item>
      <item row="4" column="0">
       <widget class="TimingEdit" name="timing_tRAS">
        <property name="label">
         <string notr="true">tRAS</string>
-       </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
        </property>
       </widget>
      </item>
@@ -309,18 +297,12 @@
        <property name="label">
         <string notr="true">tRC</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
-       </property>
       </widget>
      </item>
      <item row="6" column="0">
       <widget class="TimingEdit" name="timing_tWR">
        <property name="label">
         <string notr="true">tWR</string>
-       </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
        </property>
       </widget>
      </item>
@@ -329,8 +311,8 @@
        <property name="label">
         <string notr="true">tRFC1</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
+       <property name="ticksMaximum">
+        <number>4000</number>
        </property>
       </widget>
      </item>
@@ -339,8 +321,8 @@
        <property name="label">
         <string notr="true">tRFC2</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
+       <property name="ticksMaximum">
+        <number>4000</number>
        </property>
       </widget>
      </item>
@@ -349,8 +331,8 @@
        <property name="label">
         <string notr="true">tRFC</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
+       <property name="ticksMaximum">
+        <number>4000</number>
        </property>
       </widget>
      </item>
@@ -359,18 +341,12 @@
        <property name="label">
         <string notr="true">tRRD_L</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
-       </property>
       </widget>
      </item>
      <item row="2" column="1">
       <widget class="TimingEdit" name="timing_tCCD_L">
        <property name="label">
         <string notr="true">tCCD_L</string>
-       </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
        </property>
       </widget>
      </item>
@@ -379,18 +355,12 @@
        <property name="label">
         <string notr="true">tCCD_L_WR</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
-       </property>
       </widget>
      </item>
      <item row="4" column="1">
       <widget class="TimingEdit" name="timing_tCCD_L_WR2">
        <property name="label">
         <string notr="true">tCCD_L_WR2</string>
-       </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
        </property>
       </widget>
      </item>
@@ -399,18 +369,12 @@
        <property name="label">
         <string notr="true">tFAW</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
-       </property>
       </widget>
      </item>
      <item row="6" column="1">
       <widget class="TimingEdit" name="timing_tCCD_L_WTR">
        <property name="label">
         <string notr="true">tCCD_L_WTR</string>
-       </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
        </property>
       </widget>
      </item>
@@ -419,18 +383,12 @@
        <property name="label">
         <string notr="true">tCCD_S_WTR</string>
        </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
-       </property>
       </widget>
      </item>
      <item row="8" column="1">
       <widget class="TimingEdit" name="timing_tRTP">
        <property name="label">
         <string notr="true">tRTP</string>
-       </property>
-       <property name="ticksEditable">
-        <bool>false</bool>
        </property>
       </widget>
      </item>

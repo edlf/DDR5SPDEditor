@@ -2,6 +2,7 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <algorithm>
 
@@ -10,8 +11,8 @@ namespace {
 constexpr int timeMaximum = 65535;
 constexpr int lowerLimitMaximum = 99;
 constexpr int defaultTicksMaximum = 200;
-// Widest tick count any row allows (tRFC*), so every ticks column is the same width.
-constexpr int widestTicksMaximum = 2000;
+// Widest tick count any row allows (XMP/EXPO tRFC*), so every ticks column is the same width.
+constexpr int widestTicksMaximum = 4000;
 
 struct ColumnWidths {
   int name;
@@ -72,12 +73,7 @@ TimingEdit::TimingEdit(QWidget *parent) : QWidget(parent) {
   timeBox = makeSpinBox(this, "time", timeMaximum, widths.time);
   ticksBox = makeSpinBox(this, "ticks", defaultTicksMaximum, widths.ticks);
   ticksBox->setAlignment(Qt::AlignCenter);
-
-  ticksLabel = new QLabel("0", this);
-  ticksLabel->setObjectName("ticksLabel");
-  ticksLabel->setFixedWidth(widths.ticks);
-  ticksLabel->setAlignment(Qt::AlignCenter);
-  ticksLabel->hide();
+  ticksBox->setKeyboardTracking(false);
 
   lowerLimitColumn = new QWidget(this);
   lowerLimitColumn->setFixedWidth(widths.lowerLimit);
@@ -92,7 +88,6 @@ TimingEdit::TimingEdit(QWidget *parent) : QWidget(parent) {
   layout->addWidget(timeBox);
   layout->addWidget(lowerLimitColumn);
   layout->addWidget(ticksBox);
-  layout->addWidget(ticksLabel);
   layout->addStretch();
 
   connect(timeBox, &QSpinBox::valueChanged, this, &TimingEdit::timeChanged);
@@ -119,18 +114,6 @@ void TimingEdit::setLowerLimitVisible(bool visible) {
   lowerLimitColumn->setVisible(visible);
 }
 
-bool TimingEdit::areTicksEditable() const {
-  return !ticksBox->isHidden();
-}
-
-void TimingEdit::setTicksEditable(bool editable) {
-  if (editable) {
-    ticksBox->setValue(ticksLabel->text().toInt());
-  }
-  ticksBox->setVisible(editable);
-  ticksLabel->setVisible(!editable);
-}
-
 int TimingEdit::ticksMaximum() const {
   return ticksBox->maximum();
 }
@@ -148,15 +131,14 @@ void TimingEdit::setTime(int value) {
 }
 
 int TimingEdit::ticks() const {
-  return areTicksEditable() ? ticksBox->value() : ticksLabel->text().toInt();
+  return ticksBox->value();
 }
 
 void TimingEdit::setTicks(int value) {
-  // The label shows the value as given; the spin box clamps to ticksMaximum.
-  ticksLabel->setText(QString::number(value));
-  if (areTicksEditable()) {
-    ticksBox->setValue(value);
-  }
+  // Showing ticks is not an edit: the box clamps to ticksMaximum, and a
+  // clamped value must not be written back to the profile as if typed.
+  const QSignalBlocker blocker(ticksBox);
+  ticksBox->setValue(value);
 }
 
 int TimingEdit::lowerLimit() const {

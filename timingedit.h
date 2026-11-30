@@ -7,9 +7,8 @@ class QLabel;
 class QSpinBox;
 
 // One editable memory timing: its name, the time in picoseconds, an optional
-// lower limit in clock cycles, and the equivalent number of ticks. Ticks are
-// a spin box (JEDEC tab) or, with ticksEditable off, a read-only label (XMP
-// and EXPO tabs).
+// lower limit in clock cycles, and the equivalent number of ticks. Editing
+// either the time or the ticks lets the caller update the other.
 //
 //   tRRD_L  [ 5000 ]  [ 8 ]  [ 14 ]
 //   name     time      lower  ticks
@@ -22,7 +21,6 @@ class TimingEdit : public QWidget {
   Q_OBJECT
   Q_PROPERTY(QString label READ label WRITE setLabel)
   Q_PROPERTY(bool lowerLimitVisible READ isLowerLimitVisible WRITE setLowerLimitVisible)
-  Q_PROPERTY(bool ticksEditable READ areTicksEditable WRITE setTicksEditable)
   Q_PROPERTY(int ticksMaximum READ ticksMaximum WRITE setTicksMaximum)
 
  public:
@@ -33,9 +31,6 @@ class TimingEdit : public QWidget {
 
   bool isLowerLimitVisible() const;
   void setLowerLimitVisible(bool);
-
-  bool areTicksEditable() const;
-  void setTicksEditable(bool);
 
   int ticksMaximum() const;
   void setTicksMaximum(int);
@@ -51,8 +46,10 @@ class TimingEdit : public QWidget {
   void clear();
 
  signals:
-  // Forwarded from the spin boxes, so they also fire on programmatic changes.
-  // The ticks signals only come from the editable ticks spin box.
+  // Forwarded from the spin boxes. timeChanged and lowerLimitChanged also fire
+  // for setTime()/setLowerLimit(); ticksChanged only fires for user edits
+  // (not setTicks()), and typing only emits it on Enter, arrow keys or focus
+  // loss, because callers may round the ticks to a value the profile can store.
   void timeChanged(int);
   void ticksChanged(int);
   void lowerLimitChanged(int);
@@ -66,7 +63,6 @@ class TimingEdit : public QWidget {
   QSpinBox *lowerLimitBox;
   QWidget *lowerLimitColumn;  // as wide as its title, with the narrower box left-aligned
   QSpinBox *ticksBox;
-  QLabel *ticksLabel;
 };
 
 // Column titles for a stack of TimingEdit rows ("Name  Value  [Lower Tick

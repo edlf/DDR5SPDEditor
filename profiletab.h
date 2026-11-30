@@ -63,6 +63,7 @@ struct Timing {
   const unsigned short (P::*get)();
   void (P::*set)(const unsigned short);
   const unsigned short (P::*tick)();
+  void (P::*setTick)(const unsigned short);
   const unsigned short (P::*getLowerLimit)() = nullptr;
   void (P::*setLowerLimit)(const unsigned short) = nullptr;
 };
@@ -73,8 +74,9 @@ const std::vector<Voltage<P>> &voltages();
 template <class P>
 const std::vector<Timing<P>> &timings();
 
-#define PROFILETAB_TIMING(t) {#t, &P::get##t, &P::set##t, &P::get##t##_tick}
-#define PROFILETAB_TIMING_LCLK(t) {#t, &P::get##t, &P::set##t, &P::get##t##_tick, &P::get##t##_lowerLimit, &P::set##t##_lowerLimit}
+#define PROFILETAB_TIMING(t) {#t, &P::get##t, &P::set##t, &P::get##t##_tick, &P::set##t##_tick}
+#define PROFILETAB_TIMING_LCLK(t) \
+  {#t, &P::get##t, &P::set##t, &P::get##t##_tick, &P::set##t##_tick, &P::get##t##_lowerLimit, &P::set##t##_lowerLimit}
 
 template <>
 inline const std::vector<Voltage<XMP3_Profile>> &voltages<XMP3_Profile>() {
@@ -225,10 +227,27 @@ void connectTimings(QObject *root, Accessor<P> profile) {
       (profile().*t.set)(v);
       showTicks();
     });
-    QObject::connect(edit, &TimingEdit::timeEditingFinished, root, [=] {
+    QObject::connect(edit, &TimingEdit::ticksChanged, root, [=](int v) {
+      // Nothing to do if the entered count is what the profile already holds.
+      if (v == (profile().*t.tick)()) {
+        return;
+      }
+      // Ticks mean nothing without a cycle time; don't zero the timing.
+      if (profile().getMinCycleTime() == 0) {
+        showTicks();
+        return;
+      }
+      (profile().*t.setTick)(v);
       edit->setTime((profile().*t.get)());
+      // tRFC is stored in whole ns, so the result can round up a tick.
       showTicks();
     });
+    auto restore = [=] {
+      edit->setTime((profile().*t.get)());
+      showTicks();
+    };
+    QObject::connect(edit, &TimingEdit::timeEditingFinished, root, restore);
+    QObject::connect(edit, &TimingEdit::ticksEditingFinished, root, restore);
 
     if (t.getLowerLimit != nullptr) {
       QObject::connect(edit, &TimingEdit::lowerLimitChanged, root, [=](int v) { (profile().*t.setLowerLimit)(v); });
