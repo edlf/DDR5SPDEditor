@@ -1,0 +1,112 @@
+#include <QSignalBlocker>
+#include <vector>
+
+#include "./ui_mainwindow.h"
+#include "mainwindow.h"
+#include "profiletab.h"
+
+using namespace profiletab;
+
+void MainWindow::setupEXPOTabs() {
+  using B = EXPO_Bundle;
+  expoTabs = {
+      {"EXPO1", &B::profile1, &B::isEXPO1Enabled, &B::setEXPO1Enabled, ui->tabEXPO1, ui->actionExportEXPOProfile1, ui->actionImportEXPOProfile1},
+      {"EXPO2", &B::profile2, &B::isEXPO2Enabled, &B::setEXPO2Enabled, ui->tabEXPO2, ui->actionExportEXPOProfile2, ui->actionImportEXPOProfile2},
+  };
+
+  for (size_t i = 0; i < expoTabs.size(); i++) {
+    const EXPOTab &tab = expoTabs[i];
+    Accessor<EXPO_Profile> profile = [this, i]() -> EXPO_Profile & { return expoProfile(expoTabs[i]); };
+
+    connect(tab.exportProfile, &QAction::triggered, this, [this, i] { exportEXPOProfile(expoTabs[i]); });
+    connect(tab.importProfile, &QAction::triggered, this, [this, i] { importEXPOProfile(expoTabs[i]); });
+
+    connect(findWidget<QCheckBox>(this, "cbEnabled", tab.suffix), &QCheckBox::toggled, this,
+            [this, i](bool value) { (spd->expoBundle.*expoTabs[i].setEnabled)(value); });
+
+    connectProfile(this, tab.suffix, profile);
+  }
+
+  // "Copy XMP profile to EXPO profile" actions
+  using X = XMP3_Bundle;
+  const struct {
+    QAction *action;
+    size_t expo;
+    XMP3_Profile X::*xmp;
+    const bool (X::*isAvailable)();
+  } copyActions[] = {
+      {ui->actionCopyXMP1ToExpo1, 0, &X::profile1, &X::isXMP1Enabled},
+      {ui->actionCopyXMP2ToExpo1, 0, &X::profile2, &X::isXMP2Enabled},
+      {ui->actionCopyXMPU2ToExpo1, 0, &X::profileUser2, &X::isXMPUser2Present},
+      {ui->actionCopyXMP1ToExpo2, 1, &X::profile1, &X::isXMP1Enabled},
+      {ui->actionCopyXMP2ToExpo2, 1, &X::profile2, &X::isXMP2Enabled},
+      {ui->actionCopyXMPU2ToExpo2, 1, &X::profileUser2, &X::isXMPUser2Present},
+  };
+
+  for (const auto &copy : copyActions) {
+    connect(copy.action, &QAction::triggered, this, [this, copy] { copyXMPToEXPO(expoTabs[copy.expo], copy.xmp, copy.isAvailable); });
+  }
+}
+
+EXPO_Profile &MainWindow::expoProfile(const EXPOTab &tab) {
+  return spd->expoBundle.*tab.profile;
+}
+
+void MainWindow::reloadEXPOTabs() {
+  for (const EXPOTab &tab : expoTabs) {
+    reloadEXPOTab(tab);
+  }
+}
+
+void MainWindow::reloadEXPOTab(const EXPOTab &tab) {
+  if (spd->isEXPOPresent()) {
+    findWidget<QCheckBox>(this, "cbEnabled", tab.suffix)->setChecked((spd->expoBundle.*tab.isEnabled)());
+    reloadProfile(this, tab.suffix, expoProfile(tab));
+    return;
+  }
+
+  // Without an EXPO block, show an empty profile. Signals stay blocked so the
+  // handlers don't write those zeros into the EXPO region, which holds XMP
+  // profile 3 and user profile 1 in that case.
+  std::vector<QSignalBlocker> blockers;
+  for (QObject *child : tab.tab->findChildren<QObject *>()) {
+    blockers.emplace_back(child);
+  }
+
+  EXPO_Profile empty;
+  findWidget<QCheckBox>(this, "cbEnabled", tab.suffix)->setChecked(false);
+  reloadProfile(this, tab.suffix, empty);
+}
+
+void MainWindow::importEXPOProfile(const EXPOTab &tab) {
+  if (spd == nullptr) {
+    return;
+  }
+
+  expoProfile(tab).import(readEXPOProfileFile());
+  reloadEXPOTab(tab);
+}
+
+void MainWindow::exportEXPOProfile(const EXPOTab &tab) {
+  if (spd != nullptr) {
+    writeEXPOProfileFile(expoProfile(tab).getCopy());
+  }
+}
+
+void MainWindow::copyXMPToEXPO(const EXPOTab &tab, XMP3_Profile XMP3_Bundle::*xmp, const bool (XMP3_Bundle::*isAvailable)()) {
+  if (spd == nullptr) {
+    return;
+  }
+
+  if (!spd->isEXPOPresent()) {
+    QMessageBox::critical(this, appName, tr("EXPO is not present, please create EXPO block first."));
+    return;
+  }
+
+  if ((spd->xmpBundle.*isAvailable)()) {
+    expoProfile(tab).copyFromXMP((spd->xmpBundle.*xmp).getCopy());
+  }
+
+  reloadSPD();
+  reloadUI();
+}
