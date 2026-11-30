@@ -13,7 +13,7 @@ constexpr unsigned int correctionFactor = 3;
 constexpr double S10E6 = 1000000.0;
 constexpr double S10E9 = 1000000000.0;
 
-unsigned short Crc16(unsigned char bytes[], unsigned int length);
+unsigned short Crc16(const unsigned char bytes[], unsigned int length);
 
 unsigned short TimeToTicksDDR5(const unsigned int ticks, const unsigned int minCycleTime);
 
@@ -27,8 +27,6 @@ unsigned short TicksToTimeDDR5(const unsigned int ticks, const unsigned int minC
 // `ticks` clock cycles. At 1 ns resolution not every tick count exists, so
 // the result can round up to the next one.
 unsigned short TicksToNanosecondsDDR5(const unsigned int ticks, const unsigned int minCycleTime);
-
-unsigned short TicksToTimeDDR5Middle(const unsigned int ticks, const unsigned int minCycleTime);
 
 void SetCLSupportedDDR5(ddr5_structs::CAS &, unsigned short cl, bool supported);
 

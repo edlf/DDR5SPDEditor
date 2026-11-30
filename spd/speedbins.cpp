@@ -1,5 +1,7 @@
 #include "speedbins.h"
 
+using namespace ddr5_structs;
+
 namespace ddr5_speedbins {
 
 const LowerLimitTimings *findLowerLimitTimings(unsigned short grade, SpeedBinPackage package) {

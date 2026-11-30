@@ -62,7 +62,7 @@ const LowerLimitTimings *findLowerLimitTimings(unsigned short grade, SpeedBinPac
 const RefreshTimings *findRefreshTimings(unsigned short densityGb, SpeedBinPackage package);
 
 // Die density in Gb from byte 4, or 0 if none/reserved.
-unsigned short densityGb(Density density);
+unsigned short densityGb(ddr5_structs::Density density);
 
 struct SpeedBinResult {
   bool refreshTimingsSet;  // false: the SPD's density has no tRFC entry (only 8-32 Gb do)

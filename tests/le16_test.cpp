@@ -6,14 +6,13 @@
 
 #include <cstddef>
 #include <cstring>
-#include <fstream>
-#include <iterator>
-#include <string>
 #include <vector>
 
 #include "ddr5spd_structs.h"
+#include "test_helpers.h"
 
 using namespace ddr5_structs;
+using namespace test_helpers;
 
 namespace {
 
@@ -83,11 +82,11 @@ TEST(Le16, WritingAFieldTouchesOnlyItsTwoBytes) {
   SPD_Struct spd;
   std::memset(&spd, 0xA5, sizeof(spd));
   spd.tAA = 0x1234;
-  const auto *b = reinterpret_cast<const unsigned char *>(&spd);
-  EXPECT_EQ(b[29], 0xA5);
-  EXPECT_EQ(b[30], 0x34);
-  EXPECT_EQ(b[31], 0x12);
-  EXPECT_EQ(b[32], 0xA5);
+  const auto *bytes = reinterpret_cast<const unsigned char *>(&spd);
+  EXPECT_EQ(bytes[29], 0xA5);
+  EXPECT_EQ(bytes[30], 0x34);
+  EXPECT_EQ(bytes[31], 0x12);
+  EXPECT_EQ(bytes[32], 0xA5);
 }
 
 TEST(Le16, ZeroInitialisedStructsAreZero) {
@@ -101,8 +100,7 @@ TEST(Le16, ZeroInitialisedStructsAreZero) {
 // Every 16-bit field of the SPD struct must decode to the value of its two
 // bytes in the file, read by hand as low byte + 256 * high byte.
 TEST(Le16, SampleFieldsMatchTheirBytes) {
-  std::ifstream file(std::string(SPD_EXAMPLES_DIR) + "/DDR5 XMP+EXPO.spd", std::ios::binary);
-  const std::vector<unsigned char> bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+  const std::vector<unsigned char> bytes = sampleBytes("DDR5 XMP+EXPO.spd");
   ASSERT_EQ(bytes.size(), eepromBaseSize);
   SPD_Struct spd;
   std::memcpy(&spd, bytes.data(), sizeof(spd));
@@ -131,8 +129,8 @@ TEST(Le16, SampleFieldsMatchTheirBytes) {
        offsetof(SPD_Struct, xmpExpoBlock) + offsetof(XMP_EXPO_Hybrid_Struct, expo_struct) + offsetof(EXPO_Struct, profile1) + offsetof(EXPO_ProfileStruct, tAA),
        spd.xmpExpoBlock.hybrid.expo_struct.profile1.tAA},
   };
-  for (const auto &f : fields) {
-    EXPECT_EQ(f.value, at(f.offset)) << f.name;
+  for (const auto &field : fields) {
+    EXPECT_EQ(field.value, at(field.offset)) << field.name;
   }
   // Spot-check known values so a decode that's wrong in both places fails too.
   EXPECT_EQ(spd.minCycleTime, 416);       // bytes 20-21 = A0 01

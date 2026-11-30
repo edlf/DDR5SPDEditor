@@ -5,165 +5,161 @@
 
 #include "ddr5spd_structs.h"
 
-using namespace ddr5_structs;
-
 class EXPO_Profile {
  public:
   EXPO_Profile(ddr5_structs::EXPO_ProfileStruct &);
 
   // Voltages
-  const unsigned short getVPP();
+  unsigned short getVPP() const;
   void setVPP(const unsigned short);
 
-  const unsigned short getVDD();
+  unsigned short getVDD() const;
   void setVDD(const unsigned short);
 
-  const unsigned short getVDDQ();
+  unsigned short getVDDQ() const;
   void setVDDQ(const unsigned short);
 
   // Cycle + CAS
-  const unsigned short getMinCycleTime();
+  unsigned short getMinCycleTime() const;
   void setMinCycleTime(const unsigned short);
-  const unsigned int getFrequency();
-  const unsigned int getMT();
+  unsigned int getFrequency() const;
+  unsigned int getMT() const;
 
   // Timings
-  const unsigned short gettAA();
+  unsigned short gettAA() const;
   void settAA(const unsigned short);
 
-  const unsigned short gettRCD();
+  unsigned short gettRCD() const;
   void settRCD(const unsigned short);
 
-  const unsigned short gettRP();
+  unsigned short gettRP() const;
   void settRP(const unsigned short);
 
-  const unsigned short gettRAS();
+  unsigned short gettRAS() const;
   void settRAS(const unsigned short);
 
-  const unsigned short gettRC();
+  unsigned short gettRC() const;
   void settRC(const unsigned short);
 
-  const unsigned short gettWR();
+  unsigned short gettWR() const;
   void settWR(const unsigned short);
 
-  const unsigned short gettRFC1();
+  unsigned short gettRFC1() const;
   void settRFC1(const unsigned short);
 
-  const unsigned short gettRFC2();
+  unsigned short gettRFC2() const;
   void settRFC2(const unsigned short);
 
-  const unsigned short gettRFC();
+  unsigned short gettRFC() const;
   void settRFC(const unsigned short);
 
-  const unsigned short gettRRD_L();
+  unsigned short gettRRD_L() const;
   void settRRD_L(const unsigned short);
 
-  const unsigned short gettCCD_L_WR();
+  unsigned short gettCCD_L_WR() const;
   void settCCD_L_WR(const unsigned short);
 
-  const unsigned short gettCCD_L_WR2();
+  unsigned short gettCCD_L_WR2() const;
   void settCCD_L_WR2(const unsigned short);
 
-  const unsigned short gettCCD_L_WTR();
+  unsigned short gettCCD_L_WTR() const;
   void settCCD_L_WTR(const unsigned short);
 
-  const unsigned short gettCCD_S_WTR();
+  unsigned short gettCCD_S_WTR() const;
   void settCCD_S_WTR(const unsigned short);
 
-  const unsigned short gettCCD_L();
+  unsigned short gettCCD_L() const;
   void settCCD_L(const unsigned short);
 
-  const unsigned short gettRTP();
+  unsigned short gettRTP() const;
   void settRTP(const unsigned short);
 
-  const unsigned short gettFAW();
+  unsigned short gettFAW() const;
   void settFAW(const unsigned short);
 
-  const unsigned short gettAA_tick();
+  unsigned short gettAA_tick() const;
   void settAA_tick(const unsigned short);
 
-  const unsigned short gettRCD_tick();
+  unsigned short gettRCD_tick() const;
   void settRCD_tick(const unsigned short);
 
-  const unsigned short gettRP_tick();
+  unsigned short gettRP_tick() const;
   void settRP_tick(const unsigned short);
 
-  const unsigned short gettRAS_tick();
+  unsigned short gettRAS_tick() const;
   void settRAS_tick(const unsigned short);
 
-  const unsigned short gettRC_tick();
+  unsigned short gettRC_tick() const;
   void settRC_tick(const unsigned short);
 
-  const unsigned short gettWR_tick();
+  unsigned short gettWR_tick() const;
   void settWR_tick(const unsigned short);
 
-  const unsigned short gettRFC1_tick();
+  unsigned short gettRFC1_tick() const;
   void settRFC1_tick(const unsigned short);
 
-  const unsigned short gettRFC2_tick();
+  unsigned short gettRFC2_tick() const;
   void settRFC2_tick(const unsigned short);
 
-  const unsigned short gettRFC_tick();
+  unsigned short gettRFC_tick() const;
   void settRFC_tick(const unsigned short);
 
-  const unsigned short gettRRD_L_tick();
+  unsigned short gettRRD_L_tick() const;
   void settRRD_L_tick(const unsigned short);
 
-  const unsigned short gettCCD_L_WR_tick();
+  unsigned short gettCCD_L_WR_tick() const;
   void settCCD_L_WR_tick(const unsigned short);
 
-  const unsigned short gettCCD_L_WR2_tick();
+  unsigned short gettCCD_L_WR2_tick() const;
   void settCCD_L_WR2_tick(const unsigned short);
 
-  const unsigned short gettCCD_L_WTR_tick();
+  unsigned short gettCCD_L_WTR_tick() const;
   void settCCD_L_WTR_tick(const unsigned short);
 
-  const unsigned short gettCCD_S_WTR_tick();
+  unsigned short gettCCD_S_WTR_tick() const;
   void settCCD_S_WTR_tick(const unsigned short);
 
-  const unsigned short gettCCD_L_tick();
+  unsigned short gettCCD_L_tick() const;
   void settCCD_L_tick(const unsigned short);
 
-  const unsigned short gettRTP_tick();
+  unsigned short gettRTP_tick() const;
   void settRTP_tick(const unsigned short);
 
-  const unsigned short gettFAW_tick();
+  unsigned short gettFAW_tick() const;
   void settFAW_tick(const unsigned short);
 
-  const unsigned short getDimmsChannel();
-  void setDimmsChannel(const unsigned short);
 
-  const unsigned short getCRC();
+  unsigned short getCRC() const;
   void setCRC(const unsigned short);
 
   void wipeProfile();
   void resetProfile();
-  void copyFromXMP(const XMP_ProfileStruct &xmpProfile);
+  void copyFromXMP(const ddr5_structs::XMP_ProfileStruct &xmpProfile);
 
-  const bool hasData();
+  bool hasData() const;
 
-  EXPO_ProfileStruct getCopy();
-  void import(const EXPO_ProfileStruct);
+  ddr5_structs::EXPO_ProfileStruct getCopy() const;
+  void import(const ddr5_structs::EXPO_ProfileStruct);
 
  private:
-  EXPO_ProfileStruct &expoProfileStruct;
+  ddr5_structs::EXPO_ProfileStruct &expoProfileStruct;
 };
 
 class EXPO_Bundle {
  public:
-  EXPO_Bundle(EXPO_Struct &);
+  EXPO_Bundle(ddr5_structs::EXPO_Struct &);
 
   void enableMagic();
   void clearMagic();
-  bool isMagicPresent();
+  bool isMagicPresent() const;
 
-  const bool isEXPO1Enabled();
+  bool isEXPO1Enabled() const;
   void setEXPO1Enabled(const bool);
 
-  const bool isEXPO2Enabled();
+  bool isEXPO2Enabled() const;
   void setEXPO2Enabled(const bool);
 
-  const unsigned short getCRC();
+  unsigned short getCRC() const;
   void setCRC(const unsigned short);
 
   void fixCRC();
@@ -175,7 +171,7 @@ class EXPO_Bundle {
   EXPO_Profile profile2;
 
  private:
-  EXPO_Struct &expoStruct;
+  ddr5_structs::EXPO_Struct &expoStruct;
 };
 
 #endif  // EXPO_H

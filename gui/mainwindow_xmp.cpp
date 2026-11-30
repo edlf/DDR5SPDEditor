@@ -7,6 +7,8 @@
 #include "mainwindow.h"
 #include "profiletab.h"
 
+using namespace ddr5_structs;
+
 using namespace profiletab;
 
 namespace {
@@ -56,17 +58,17 @@ void MainWindow::setupXMPTabs() {
        ui->tabXMPU2, ui->actionWipeProfileU2, ui->actionLoadSampleProfileU2, ui->actionExportUserProfile2, ui->actionImportUserProfile2},
   };
 
-  for (size_t i = 0; i < xmpTabs.size(); i++) {
-    XMPTab &tab = xmpTabs[i];
+  for (size_t tabIndex = 0; tabIndex < xmpTabs.size(); tabIndex++) {
+    XMPTab &tab = xmpTabs[tabIndex];
     tab.form = addProfileForm<Ui::XMPProfileWidget>(tab.tab);
     QWidget *form = tab.form;
-    Accessor<XMP3_Profile> profile = [this, i]() -> XMP3_Profile & { return xmpProfile(xmpTabs[i]); };
+    Accessor<XMP3_Profile> profile = [this, tabIndex]() -> XMP3_Profile & { return xmpProfile(xmpTabs[tabIndex]); };
 
     // Menu actions
-    connect(tab.wipe, &QAction::triggered, this, [this, i] { wipeXMPProfile(xmpTabs[i]); });
-    connect(tab.loadSample, &QAction::triggered, this, [this, i] { loadSampleXMPProfile(xmpTabs[i]); });
-    connect(tab.exportProfile, &QAction::triggered, this, [this, i] { exportXMPProfile(xmpTabs[i]); });
-    connect(tab.importProfile, &QAction::triggered, this, [this, i] { importXMPProfile(xmpTabs[i]); });
+    connect(tab.wipe, &QAction::triggered, this, [this, tabIndex] { wipeXMPProfile(xmpTabs[tabIndex]); });
+    connect(tab.loadSample, &QAction::triggered, this, [this, tabIndex] { loadSampleXMPProfile(xmpTabs[tabIndex]); });
+    connect(tab.exportProfile, &QAction::triggered, this, [this, tabIndex] { exportXMPProfile(xmpTabs[tabIndex]); });
+    connect(tab.importProfile, &QAction::triggered, this, [this, tabIndex] { importXMPProfile(xmpTabs[tabIndex]); });
 
     // Header: profiles 1-3 have an editable name and an enable bit, user
     // profiles have neither.
@@ -81,10 +83,10 @@ void MainWindow::setupXMPTabs() {
       name->setText(tab.fixedName);
     } else {
       auto *enabled = findWidget<QCheckBox>(form, "cbEnabled");
-      connect(enabled, &QCheckBox::toggled, this, [this, i](bool value) { (spd->xmpBundle.*xmpTabs[i].setEnabled)(value); });
+      connect(enabled, &QCheckBox::toggled, this, [this, tabIndex](bool value) { (spd->xmpBundle.*xmpTabs[tabIndex].setEnabled)(value); });
 
       auto *name = findWidget<QLineEdit>(form, "leProfileName");
-      connect(name, &QLineEdit::editingFinished, this, [this, i, name] { (spd->xmpBundle.*xmpTabs[i].setName)(name->text().toStdString()); });
+      connect(name, &QLineEdit::editingFinished, this, [this, tabIndex, name] { (spd->xmpBundle.*xmpTabs[tabIndex].setName)(name->text().toStdString()); });
     }
 
     // Profile
@@ -118,13 +120,11 @@ void MainWindow::reloadXMPTab(const XMPTab &tab) {
   QWidget *form = tab.form;
   const auto blocked = blockSignalsIn(form);
 
-  // XMP Header
   if (tab.isEnabled != nullptr) {
     findWidget<QLineEdit>(form, "leProfileName")->setText(QString::fromStdString((spd->xmpBundle.*tab.getName)()));
     findWidget<QCheckBox>(form, "cbEnabled")->setChecked((spd->xmpBundle.*tab.isEnabled)());
   }
 
-  // XMP Profile
   XMP3_Profile &profile = xmpProfile(tab);
   reloadProfile(form, profile);
   reloadCASLatencies(form, profile);

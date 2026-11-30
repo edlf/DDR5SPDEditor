@@ -5,12 +5,12 @@
 
 namespace utilities {
 
-unsigned short Crc16(unsigned char bytes[], unsigned int length) {
+unsigned short Crc16(const unsigned char bytes[], unsigned int length) {
   unsigned int crc = 0;
 
-  for (unsigned int i = 0; i < length; i++) {
-    crc ^= bytes[i] << 8;
-    for (unsigned int j = 0; j < 8; j++) {
+  for (unsigned int byteIndex = 0; byteIndex < length; byteIndex++) {
+    crc ^= bytes[byteIndex] << 8;
+    for (unsigned int bit = 0; bit < 8; bit++) {
       if ((crc & 0x8000) == 0x8000) {
         crc = (crc << 1) ^ 0x1021;
       } else {
@@ -87,23 +87,6 @@ unsigned short TicksToNanosecondsDDR5(const unsigned int ticks, const unsigned i
     ns--;
   }
   return static_cast<unsigned short>(ns);
-}
-
-unsigned short TicksToTimeDDR5Middle(const unsigned int ticks, const unsigned int minCycleTime) {
-  if (minCycleTime == 0) {
-    return 0;
-  }
-
-  double frequency = (1.0 / (minCycleTime));
-  double time1 = (S10E6 * ticks - S10E6) / ((1000 - correctionFactor) * frequency);
-  double time2 = (S10E6 * (ticks + 1) - S10E6) / ((1000 - correctionFactor) * frequency);
-
-  double time = (time1 + time2) / 2.0;
-
-  // Round up
-  time += 1000.0;
-
-  return static_cast<unsigned short>(time / 1000);
 }
 
 void SetCLSupportedDDR5(ddr5_structs::CAS &clSupported, unsigned short cl, bool supported) {
@@ -216,11 +199,11 @@ bool GetBit(unsigned char bits, unsigned short bitNumber) {
 void SetCString(const std::string value, const size_t maxLength, char *destination) {
   std::string str = value.substr(0, std::min(maxLength, value.size()));
 
-  for (int i = 0; i < str.size(); ++i) {
-    destination[i] = str[i];
+  for (int index = 0; index < str.size(); ++index) {
+    destination[index] = str[index];
   }
-  for (int i = str.size(); i < maxLength; ++i) {
-    destination[i] = 0;
+  for (int index = str.size(); index < maxLength; ++index) {
+    destination[index] = 0;
   }
 }
 

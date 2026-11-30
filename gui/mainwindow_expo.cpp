@@ -6,6 +6,8 @@
 #include "mainwindow.h"
 #include "profiletab.h"
 
+using namespace ddr5_structs;
+
 using namespace profiletab;
 
 void MainWindow::setupEXPOTabs() {
@@ -15,16 +17,16 @@ void MainWindow::setupEXPOTabs() {
       {&B::profile2, &B::isEXPO2Enabled, &B::setEXPO2Enabled, ui->tabEXPO2, ui->actionExportEXPOProfile2, ui->actionImportEXPOProfile2},
   };
 
-  for (size_t i = 0; i < expoTabs.size(); i++) {
-    EXPOTab &tab = expoTabs[i];
+  for (size_t tabIndex = 0; tabIndex < expoTabs.size(); tabIndex++) {
+    EXPOTab &tab = expoTabs[tabIndex];
     tab.form = addProfileForm<Ui::EXPOProfileWidget>(tab.tab);
-    Accessor<EXPO_Profile> profile = [this, i]() -> EXPO_Profile & { return expoProfile(expoTabs[i]); };
+    Accessor<EXPO_Profile> profile = [this, tabIndex]() -> EXPO_Profile & { return expoProfile(expoTabs[tabIndex]); };
 
-    connect(tab.exportProfile, &QAction::triggered, this, [this, i] { exportEXPOProfile(expoTabs[i]); });
-    connect(tab.importProfile, &QAction::triggered, this, [this, i] { importEXPOProfile(expoTabs[i]); });
+    connect(tab.exportProfile, &QAction::triggered, this, [this, tabIndex] { exportEXPOProfile(expoTabs[tabIndex]); });
+    connect(tab.importProfile, &QAction::triggered, this, [this, tabIndex] { importEXPOProfile(expoTabs[tabIndex]); });
 
     connect(findWidget<QCheckBox>(tab.form, "cbEnabled"), &QCheckBox::toggled, this,
-            [this, i](bool value) { (spd->expoBundle.*expoTabs[i].setEnabled)(value); });
+            [this, tabIndex](bool value) { (spd->expoBundle.*expoTabs[tabIndex].setEnabled)(value); });
 
     connectProfile(tab.form, profile);
   }
@@ -35,7 +37,7 @@ void MainWindow::setupEXPOTabs() {
     QAction *action;
     size_t expo;
     XMP3_Profile X::*xmp;
-    const bool (X::*isAvailable)();
+    bool (X::*isAvailable)() const;
   } copyActions[] = {
       {ui->actionCopyXMP1ToExpo1, 0, &X::profile1, &X::isXMP1Enabled},
       {ui->actionCopyXMP2ToExpo1, 0, &X::profile2, &X::isXMP2Enabled},
@@ -96,7 +98,7 @@ void MainWindow::exportEXPOProfile(const EXPOTab &tab) {
   }
 }
 
-void MainWindow::copyXMPToEXPO(const EXPOTab &tab, XMP3_Profile XMP3_Bundle::*xmp, const bool (XMP3_Bundle::*isAvailable)()) {
+void MainWindow::copyXMPToEXPO(const EXPOTab &tab, XMP3_Profile XMP3_Bundle::*xmp, bool (XMP3_Bundle::*isAvailable)() const) {
   if (spd == nullptr) {
     return;
   }

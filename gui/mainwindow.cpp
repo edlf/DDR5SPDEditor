@@ -8,6 +8,8 @@
 #include "profiletab.h"
 #include "timingedit.h"
 
+using namespace ddr5_structs;
+
 namespace {
 
 const QString spdFileFilter = "SPD files (*.spd *.bin);;All files (*.*)";
@@ -105,9 +107,8 @@ void MainWindow::openFile() {
                               "tested.\nHigh chance this will mangle your SPD!"));
     }
 
-    // Only drop the previous file once the new one has passed validation.
-    delete spd;
-    spd = loaded.release();
+    // Only replace the previous file once the new one has passed validation.
+    spd = std::move(loaded);
 
     if (!spd->isCRCValid()) {
       QMessageBox::warning(this, appName, tr("JEDEC section checksum error, will be fixed by saving."));
@@ -143,8 +144,7 @@ void MainWindow::closeFile() {
   disableUI();
   clearUI();
 
-  delete spd;
-  spd = nullptr;
+  spd.reset();
 }
 
 void MainWindow::createXMPBlock() {
@@ -332,12 +332,10 @@ void MainWindow::enableUI() {
     return;
   }
 
-  // Menus
   toggleUI(true);
 
   reloadXMP_EXPO();
 
-  // Go to JEDEC tab
   ui->tabJEDEC->activateWindow();
 }
 
@@ -347,9 +345,7 @@ void MainWindow::reloadSPD() {
   }
 
   // Rebuild the bundles, which decide at construction whether XMP/EXPO exist.
-  DDR5SPD *old = spd;
-  spd = new DDR5SPD(old->spdStruct, old->extraBytes);
-  delete old;
+  spd = std::make_unique<DDR5SPD>(spd->spdStruct, spd->extraBytes);
 }
 
 void MainWindow::reloadXMP_EXPO() {
@@ -369,13 +365,11 @@ void MainWindow::reloadXMP_EXPO() {
 void MainWindow::clearUI() {
   QString emptyValue = "-";
 
-  // Frequency
   ui->spinMinCycleTime->clear();
   ui->spinMaxCycleTime->clear();
   ui->labelFrequencyValue->setText(emptyValue);
   ui->labelMTValue->setText(emptyValue);
 
-  // CAS
   ui->casLatencies->clear();
 
   for (auto *timing : ui->tabJEDEC->findChildren<TimingEdit *>()) {

@@ -4,10 +4,12 @@
 
 #include "utilities.h"
 
+using namespace ddr5_structs;
+
 EXPO_Profile::EXPO_Profile(EXPO_ProfileStruct &rawExpoProfileIn) : expoProfileStruct(rawExpoProfileIn) {
 }
 
-const unsigned short EXPO_Profile::getVPP() {
+unsigned short EXPO_Profile::getVPP() const {
   return utilities::ConvertByteToVoltageDDR5(expoProfileStruct.vpp);
 }
 
@@ -15,7 +17,7 @@ void EXPO_Profile::setVPP(const unsigned short vpp) {
   expoProfileStruct.vpp = utilities::ConvertVoltageToByteDDR5(vpp);
 }
 
-const unsigned short EXPO_Profile::getVDD() {
+unsigned short EXPO_Profile::getVDD() const {
   return utilities::ConvertByteToVoltageDDR5(expoProfileStruct.vdd);
 }
 
@@ -23,7 +25,7 @@ void EXPO_Profile::setVDD(const unsigned short vdd) {
   expoProfileStruct.vdd = utilities::ConvertVoltageToByteDDR5(vdd);
 }
 
-const unsigned short EXPO_Profile::getVDDQ() {
+unsigned short EXPO_Profile::getVDDQ() const {
   return utilities::ConvertByteToVoltageDDR5(expoProfileStruct.vddq);
 }
 
@@ -31,7 +33,7 @@ void EXPO_Profile::setVDDQ(const unsigned short vddq) {
   expoProfileStruct.vddq = utilities::ConvertVoltageToByteDDR5(vddq);
 }
 
-const unsigned short EXPO_Profile::getMinCycleTime() {
+unsigned short EXPO_Profile::getMinCycleTime() const {
   return expoProfileStruct.minCycleTime;
 }
 
@@ -39,16 +41,16 @@ void EXPO_Profile::setMinCycleTime(const unsigned short value) {
   expoProfileStruct.minCycleTime = value;
 }
 
-const unsigned int EXPO_Profile::getFrequency() {
+unsigned int EXPO_Profile::getFrequency() const {
   unsigned int frequency = static_cast<unsigned int>(1.0 / (getMinCycleTime() / utilities::S10E6));
   return utilities::round_frequency(frequency);
 }
 
-const unsigned int EXPO_Profile::getMT() {
+unsigned int EXPO_Profile::getMT() const {
   return getFrequency() * 2;
 }
 
-const unsigned short EXPO_Profile::gettAA() {
+unsigned short EXPO_Profile::gettAA() const {
   return expoProfileStruct.tAA;
 }
 
@@ -56,7 +58,7 @@ void EXPO_Profile::settAA(const unsigned short value) {
   expoProfileStruct.tAA = value;
 }
 
-const unsigned short EXPO_Profile::gettRCD() {
+unsigned short EXPO_Profile::gettRCD() const {
   return expoProfileStruct.tRCD;
 }
 
@@ -64,7 +66,7 @@ void EXPO_Profile::settRCD(const unsigned short value) {
   expoProfileStruct.tRCD = value;
 }
 
-const unsigned short EXPO_Profile::gettRP() {
+unsigned short EXPO_Profile::gettRP() const {
   return expoProfileStruct.tRP;
 }
 
@@ -72,7 +74,7 @@ void EXPO_Profile::settRP(const unsigned short value) {
   expoProfileStruct.tRP = value;
 }
 
-const unsigned short EXPO_Profile::gettRAS() {
+unsigned short EXPO_Profile::gettRAS() const {
   return expoProfileStruct.tRAS;
 }
 
@@ -80,7 +82,7 @@ void EXPO_Profile::settRAS(const unsigned short value) {
   expoProfileStruct.tRAS = value;
 }
 
-const unsigned short EXPO_Profile::gettRC() {
+unsigned short EXPO_Profile::gettRC() const {
   return expoProfileStruct.tRC;
 }
 
@@ -88,7 +90,7 @@ void EXPO_Profile::settRC(const unsigned short value) {
   expoProfileStruct.tRC = value;
 }
 
-const unsigned short EXPO_Profile::gettWR() {
+unsigned short EXPO_Profile::gettWR() const {
   return expoProfileStruct.tWR;
 }
 
@@ -96,7 +98,7 @@ void EXPO_Profile::settWR(const unsigned short value) {
   expoProfileStruct.tWR = value;
 }
 
-const unsigned short EXPO_Profile::gettRFC1() {
+unsigned short EXPO_Profile::gettRFC1() const {
   return expoProfileStruct.tRFC1;
 }
 
@@ -104,7 +106,7 @@ void EXPO_Profile::settRFC1(const unsigned short value) {
   expoProfileStruct.tRFC1 = value;
 }
 
-const unsigned short EXPO_Profile::gettRFC2() {
+unsigned short EXPO_Profile::gettRFC2() const {
   return expoProfileStruct.tRFC2;
 }
 
@@ -112,7 +114,7 @@ void EXPO_Profile::settRFC2(const unsigned short value) {
   expoProfileStruct.tRFC2 = value;
 }
 
-const unsigned short EXPO_Profile::gettRFC() {
+unsigned short EXPO_Profile::gettRFC() const {
   return expoProfileStruct.tRFC;
 }
 
@@ -120,7 +122,7 @@ void EXPO_Profile::settRFC(const unsigned short value) {
   expoProfileStruct.tRFC = value;
 }
 
-const unsigned short EXPO_Profile::gettRRD_L() {
+unsigned short EXPO_Profile::gettRRD_L() const {
   return expoProfileStruct.tRRD_L;
 }
 
@@ -128,7 +130,7 @@ void EXPO_Profile::settRRD_L(const unsigned short value) {
   expoProfileStruct.tRRD_L = value;
 }
 
-const unsigned short EXPO_Profile::gettCCD_L_WR() {
+unsigned short EXPO_Profile::gettCCD_L_WR() const {
   return expoProfileStruct.tCCD_L_WR;
 }
 
@@ -136,7 +138,7 @@ void EXPO_Profile::settCCD_L_WR(const unsigned short value) {
   expoProfileStruct.tCCD_L_WR = value;
 }
 
-const unsigned short EXPO_Profile::gettCCD_L_WR2() {
+unsigned short EXPO_Profile::gettCCD_L_WR2() const {
   return expoProfileStruct.tCCD_L_WR2;
 }
 
@@ -144,7 +146,7 @@ void EXPO_Profile::settCCD_L_WR2(const unsigned short value) {
   expoProfileStruct.tCCD_L_WR2 = value;
 }
 
-const unsigned short EXPO_Profile::gettCCD_L_WTR() {
+unsigned short EXPO_Profile::gettCCD_L_WTR() const {
   return expoProfileStruct.tCCD_L_WTR;
 }
 
@@ -152,7 +154,7 @@ void EXPO_Profile::settCCD_L_WTR(const unsigned short value) {
   expoProfileStruct.tCCD_L_WTR = value;
 }
 
-const unsigned short EXPO_Profile::gettCCD_S_WTR() {
+unsigned short EXPO_Profile::gettCCD_S_WTR() const {
   return expoProfileStruct.tCCD_S_WTR;
 }
 
@@ -160,7 +162,7 @@ void EXPO_Profile::settCCD_S_WTR(const unsigned short value) {
   expoProfileStruct.tCCD_S_WTR = value;
 }
 
-const unsigned short EXPO_Profile::gettCCD_L() {
+unsigned short EXPO_Profile::gettCCD_L() const {
   return expoProfileStruct.tCCD_L;
 }
 
@@ -168,7 +170,7 @@ void EXPO_Profile::settCCD_L(const unsigned short value) {
   expoProfileStruct.tCCD_L = value;
 }
 
-const unsigned short EXPO_Profile::gettRTP() {
+unsigned short EXPO_Profile::gettRTP() const {
   return expoProfileStruct.tRTP;
 }
 
@@ -176,7 +178,7 @@ void EXPO_Profile::settRTP(const unsigned short value) {
   expoProfileStruct.tRTP = value;
 }
 
-const unsigned short EXPO_Profile::gettFAW() {
+unsigned short EXPO_Profile::gettFAW() const {
   return expoProfileStruct.tFAW;
 }
 
@@ -184,7 +186,7 @@ void EXPO_Profile::settFAW(const unsigned short value) {
   expoProfileStruct.tFAW = value;
 }
 
-const unsigned short EXPO_Profile::gettAA_tick() {
+unsigned short EXPO_Profile::gettAA_tick() const {
   return utilities::TimeToTicksDDR5(gettAA(), getMinCycleTime());
 }
 
@@ -192,7 +194,7 @@ void EXPO_Profile::settAA_tick(const unsigned short tick) {
   settAA(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettRCD_tick() {
+unsigned short EXPO_Profile::gettRCD_tick() const {
   return utilities::TimeToTicksDDR5(gettRCD(), getMinCycleTime());
 }
 
@@ -200,7 +202,7 @@ void EXPO_Profile::settRCD_tick(const unsigned short tick) {
   settRCD(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettRP_tick() {
+unsigned short EXPO_Profile::gettRP_tick() const {
   return utilities::TimeToTicksDDR5(gettRP(), getMinCycleTime());
 }
 
@@ -208,7 +210,7 @@ void EXPO_Profile::settRP_tick(const unsigned short tick) {
   settRP(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettRAS_tick() {
+unsigned short EXPO_Profile::gettRAS_tick() const {
   return utilities::TimeToTicksDDR5(gettRAS(), getMinCycleTime());
 }
 
@@ -216,51 +218,51 @@ void EXPO_Profile::settRAS_tick(const unsigned short tick) {
   settRAS(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettRC_tick() {
+unsigned short EXPO_Profile::gettRC_tick() const {
   return utilities::TimeToTicksDDR5(gettRC(), getMinCycleTime());
 }
 
 void EXPO_Profile::settRC_tick(const unsigned short tick) {
   settRC(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
-const unsigned short EXPO_Profile::gettWR_tick() {
+unsigned short EXPO_Profile::gettWR_tick() const {
   return utilities::TimeToTicksDDR5(gettWR(), getMinCycleTime());
 }
 void EXPO_Profile::settWR_tick(const unsigned short tick) {
   settWR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
-const unsigned short EXPO_Profile::gettRFC1_tick() {
+unsigned short EXPO_Profile::gettRFC1_tick() const {
   return utilities::TimeToTicksDDR5(gettRFC1() * 1000, getMinCycleTime());
 }
 void EXPO_Profile::settRFC1_tick(const unsigned short tick) {
   settRFC1(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
-const unsigned short EXPO_Profile::gettRFC2_tick() {
+unsigned short EXPO_Profile::gettRFC2_tick() const {
   return utilities::TimeToTicksDDR5(gettRFC2() * 1000, getMinCycleTime());
 }
 void EXPO_Profile::settRFC2_tick(const unsigned short tick) {
   settRFC2(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
-const unsigned short EXPO_Profile::gettRFC_tick() {
+unsigned short EXPO_Profile::gettRFC_tick() const {
   return utilities::TimeToTicksDDR5(gettRFC() * 1000, getMinCycleTime());
 }
 void EXPO_Profile::settRFC_tick(const unsigned short tick) {
   settRFC(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
-const unsigned short EXPO_Profile::gettRRD_L_tick() {
+unsigned short EXPO_Profile::gettRRD_L_tick() const {
   return utilities::TimeToTicksDDR5(gettRRD_L(), getMinCycleTime());
 }
 void EXPO_Profile::settRRD_L_tick(const unsigned short tick) {
   settRRD_L(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
-const unsigned short EXPO_Profile::gettCCD_L_WR_tick() {
+unsigned short EXPO_Profile::gettCCD_L_WR_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_L_WR(), getMinCycleTime());
 }
 void EXPO_Profile::settCCD_L_WR_tick(const unsigned short tick) {
   settCCD_L_WR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettCCD_L_WR2_tick() {
+unsigned short EXPO_Profile::gettCCD_L_WR2_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_L_WR2(), getMinCycleTime());
 }
 
@@ -268,7 +270,7 @@ void EXPO_Profile::settCCD_L_WR2_tick(const unsigned short tick) {
   settCCD_L_WR2(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettCCD_L_WTR_tick() {
+unsigned short EXPO_Profile::gettCCD_L_WTR_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_L_WTR(), getMinCycleTime());
 }
 
@@ -276,7 +278,7 @@ void EXPO_Profile::settCCD_L_WTR_tick(const unsigned short tick) {
   settCCD_L_WTR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettCCD_S_WTR_tick() {
+unsigned short EXPO_Profile::gettCCD_S_WTR_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_S_WTR(), getMinCycleTime());
 }
 
@@ -284,7 +286,7 @@ void EXPO_Profile::settCCD_S_WTR_tick(const unsigned short tick) {
   settCCD_S_WTR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettCCD_L_tick() {
+unsigned short EXPO_Profile::gettCCD_L_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_L(), getMinCycleTime());
 }
 
@@ -292,7 +294,7 @@ void EXPO_Profile::settCCD_L_tick(const unsigned short tick) {
   settCCD_L(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettRTP_tick() {
+unsigned short EXPO_Profile::gettRTP_tick() const {
   return utilities::TimeToTicksDDR5(gettRTP(), getMinCycleTime());
 }
 
@@ -300,21 +302,12 @@ void EXPO_Profile::settRTP_tick(const unsigned short tick) {
   settRTP(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short EXPO_Profile::gettFAW_tick() {
+unsigned short EXPO_Profile::gettFAW_tick() const {
   return utilities::TimeToTicksDDR5(gettFAW(), getMinCycleTime());
 }
 
 void EXPO_Profile::settFAW_tick(const unsigned short tick) {
   settFAW(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-const unsigned short EXPO_Profile::getDimmsChannel() {
-  // TODO
-  return 1;
-}
-
-void EXPO_Profile::setDimmsChannel(const unsigned short value) {
-  // TODO
 }
 
 void EXPO_Profile::wipeProfile() {
@@ -346,7 +339,6 @@ void EXPO_Profile::resetProfile() {
   settCCD_L(5000);
   settRTP(7500);
   settFAW(10666);
-  setDimmsChannel(1);
 }
 
 void EXPO_Profile::copyFromXMP(const XMP_ProfileStruct &xmpProfile) {
@@ -374,15 +366,14 @@ void EXPO_Profile::copyFromXMP(const XMP_ProfileStruct &xmpProfile) {
   settCCD_L(xmpProfile.tCCD_L);
   settRTP(xmpProfile.tRTP);
   settFAW(xmpProfile.tFAW);
-  setDimmsChannel(1);
 }
 
-const bool EXPO_Profile::hasData() {
+bool EXPO_Profile::hasData() const {
   unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char *>(&expoProfileStruct), sizeof(EXPO_ProfileStruct) - 2);
   return crc != 0x0;
 }
 
-EXPO_ProfileStruct EXPO_Profile::getCopy() {
+EXPO_ProfileStruct EXPO_Profile::getCopy() const {
   return expoProfileStruct;
 }
 
@@ -410,12 +401,12 @@ void EXPO_Bundle::clearMagic() {
   expoStruct.header.revision = 0x00;
 }
 
-bool EXPO_Bundle::isMagicPresent() {
+bool EXPO_Bundle::isMagicPresent() const {
   return (expoStruct.header.magic[0] == EXPOHeaderMagic[0] && expoStruct.header.magic[1] == EXPOHeaderMagic[1] &&
           expoStruct.header.magic[2] == EXPOHeaderMagic[2] && expoStruct.header.magic[3] == EXPOHeaderMagic[3] && expoStruct.header.revision == EXPORevision);
 }
 
-const bool EXPO_Bundle::isEXPO1Enabled() {
+bool EXPO_Bundle::isEXPO1Enabled() const {
   return utilities::GetBit(expoStruct.header.profileEnableBits, expoProfile1EnableBit);
 }
 
@@ -425,7 +416,7 @@ void EXPO_Bundle::setEXPO1Enabled(const bool value) {
   utilities::SetBit(expoStruct.header.profileEnableBits2, expoProfile1EnableBit, value);
 }
 
-const bool EXPO_Bundle::isEXPO2Enabled() {
+bool EXPO_Bundle::isEXPO2Enabled() const {
   return utilities::GetBit(expoStruct.header.profileEnableBits, expoProfile2EnableBit);
 }
 
@@ -435,7 +426,7 @@ void EXPO_Bundle::setEXPO2Enabled(const bool value) {
   utilities::SetBit(expoStruct.header.profileEnableBits2, expoProfile2EnableBit, value);
 }
 
-const unsigned short EXPO_Bundle::getCRC() {
+unsigned short EXPO_Bundle::getCRC() const {
   return expoStruct.checksum;
 }
 

@@ -5,6 +5,8 @@
 
 #include "utilities.h"
 
+using namespace ddr5_structs;
+
 namespace {
 
 // Value of a bit-field code, or 0 if the spec reserves that code.
@@ -33,7 +35,7 @@ DDR5SPD::DDR5SPD(SPD_Struct value, QByteArray extraBytesIn)
       extraBytes(extraBytesIn) {
 }
 
-const unsigned short DDR5SPD::getMinCycleTime() {
+unsigned short DDR5SPD::getMinCycleTime() const {
   return spdStruct.minCycleTime;
 }
 
@@ -41,7 +43,7 @@ void DDR5SPD::setMinCycleTime(const unsigned short value) {
   spdStruct.minCycleTime = value;
 }
 
-const unsigned short DDR5SPD::getMaxCycleTime() {
+unsigned short DDR5SPD::getMaxCycleTime() const {
   return spdStruct.maxCycleTime;
 }
 
@@ -49,12 +51,12 @@ void DDR5SPD::setMaxCycleTime(const unsigned short value) {
   spdStruct.maxCycleTime = value;
 }
 
-const unsigned int DDR5SPD::getFrequency() {
+unsigned int DDR5SPD::getFrequency() const {
   unsigned int frequency = static_cast<unsigned int>(1.0 / (getMinCycleTime() / utilities::S10E6));
   return utilities::round_frequency(frequency);
 }
 
-const unsigned int DDR5SPD::getMT() {
+unsigned int DDR5SPD::getMT() const {
   return getFrequency() * 2;
 }
 
@@ -62,11 +64,11 @@ void DDR5SPD::setCLSupported(const int cl, const bool supported) {
   utilities::SetCLSupportedDDR5(spdStruct.clSupported, cl, supported);
 }
 
-const bool DDR5SPD::getCLSupported(const int cl) {
+bool DDR5SPD::getCLSupported(const int cl) const {
   return utilities::IsCLSupportedDDR5(spdStruct.clSupported, cl);
 }
 
-const unsigned short DDR5SPD::gettAA() {
+unsigned short DDR5SPD::gettAA() const {
   return spdStruct.tAA;
 }
 
@@ -74,7 +76,7 @@ void DDR5SPD::settAA(const unsigned short value) {
   spdStruct.tAA = value;
 }
 
-const unsigned short DDR5SPD::gettRCD() {
+unsigned short DDR5SPD::gettRCD() const {
   return spdStruct.tRCD;
 }
 
@@ -82,7 +84,7 @@ void DDR5SPD::settRCD(const unsigned short value) {
   spdStruct.tRCD = value;
 }
 
-const unsigned short DDR5SPD::gettRP() {
+unsigned short DDR5SPD::gettRP() const {
   return spdStruct.tRP;
 }
 
@@ -90,7 +92,7 @@ void DDR5SPD::settRP(const unsigned short value) {
   spdStruct.tRP = value;
 }
 
-const unsigned short DDR5SPD::gettRAS() {
+unsigned short DDR5SPD::gettRAS() const {
   return spdStruct.tRAS;
 }
 
@@ -98,7 +100,7 @@ void DDR5SPD::settRAS(const unsigned short value) {
   spdStruct.tRAS = value;
 }
 
-const unsigned short DDR5SPD::gettRC() {
+unsigned short DDR5SPD::gettRC() const {
   return spdStruct.tRC;
 }
 
@@ -106,7 +108,7 @@ void DDR5SPD::settRC(const unsigned short value) {
   spdStruct.tRC = value;
 }
 
-const unsigned short DDR5SPD::gettWR() {
+unsigned short DDR5SPD::gettWR() const {
   return spdStruct.tWR;
 }
 
@@ -114,7 +116,7 @@ void DDR5SPD::settWR(const unsigned short value) {
   spdStruct.tWR = value;
 }
 
-const unsigned short DDR5SPD::gettRFC1_slr() {
+unsigned short DDR5SPD::gettRFC1_slr() const {
   return spdStruct.tRFC1_slr;
 }
 
@@ -122,7 +124,7 @@ void DDR5SPD::settRFC1_slr(const unsigned short value) {
   spdStruct.tRFC1_slr = value;
 }
 
-const unsigned short DDR5SPD::gettRFC2_slr() {
+unsigned short DDR5SPD::gettRFC2_slr() const {
   return spdStruct.tRFC2_slr;
 }
 
@@ -130,7 +132,7 @@ void DDR5SPD::settRFC2_slr(const unsigned short value) {
   spdStruct.tRFC2_slr = value;
 }
 
-const unsigned short DDR5SPD::gettRFCsb_slr() {
+unsigned short DDR5SPD::gettRFCsb_slr() const {
   return spdStruct.tRFCsb_slr;
 }
 
@@ -138,7 +140,7 @@ void DDR5SPD::settRFCsb_slr(const unsigned short value) {
   spdStruct.tRFCsb_slr = value;
 }
 
-const unsigned short DDR5SPD::gettRFC1_dlr() {
+unsigned short DDR5SPD::gettRFC1_dlr() const {
   return spdStruct.tRFC1_dlr;
 }
 
@@ -146,7 +148,7 @@ void DDR5SPD::settRFC1_dlr(const unsigned short value) {
   spdStruct.tRFC1_dlr = value;
 }
 
-const unsigned short DDR5SPD::gettRFC2_dlr() {
+unsigned short DDR5SPD::gettRFC2_dlr() const {
   return spdStruct.tRFC2_dlr;
 }
 
@@ -154,7 +156,7 @@ void DDR5SPD::settRFC2_dlr(const unsigned short value) {
   spdStruct.tRFC2_dlr = value;
 }
 
-const unsigned short DDR5SPD::gettRFCsb_dlr() {
+unsigned short DDR5SPD::gettRFCsb_dlr() const {
   return spdStruct.tRFCsb_dlr;
 }
 
@@ -162,7 +164,7 @@ void DDR5SPD::settRFCsb_dlr(const unsigned short value) {
   spdStruct.tRFCsb_dlr = value;
 }
 
-const unsigned short DDR5SPD::gettRRD_L() {
+unsigned short DDR5SPD::gettRRD_L() const {
   return spdStruct.tRRD_L;
 }
 
@@ -170,7 +172,7 @@ void DDR5SPD::settRRD_L(const unsigned short value) {
   spdStruct.tRRD_L = value;
 }
 
-const unsigned short DDR5SPD::gettRRD_L_lowerLimit() {
+unsigned short DDR5SPD::gettRRD_L_lowerLimit() const {
   return spdStruct.tRRD_L_lowerLimit;
 }
 
@@ -178,7 +180,7 @@ void DDR5SPD::settRRD_L_lowerLimit(const unsigned short value) {
   spdStruct.tRRD_L_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_L() {
+unsigned short DDR5SPD::gettCCD_L() const {
   return spdStruct.tCCD_L;
 }
 
@@ -186,7 +188,7 @@ void DDR5SPD::settCCD_L(const unsigned short value) {
   spdStruct.tCCD_L = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_L_lowerLimit() {
+unsigned short DDR5SPD::gettCCD_L_lowerLimit() const {
   return spdStruct.tCCD_L_lowerLimit;
 }
 
@@ -194,7 +196,7 @@ void DDR5SPD::settCCD_L_lowerLimit(const unsigned short value) {
   spdStruct.tCCD_L_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WR() {
+unsigned short DDR5SPD::gettCCD_L_WR() const {
   return spdStruct.tCCD_L_WR;
 }
 
@@ -202,7 +204,7 @@ void DDR5SPD::settCCD_L_WR(const unsigned short value) {
   spdStruct.tCCD_L_WR = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WR_lowerLimit() {
+unsigned short DDR5SPD::gettCCD_L_WR_lowerLimit() const {
   return spdStruct.tCCD_L_WR_lowerLimit;
 }
 
@@ -210,7 +212,7 @@ void DDR5SPD::settCCD_L_WR_lowerLimit(const unsigned short value) {
   spdStruct.tCCD_L_WR_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WR2() {
+unsigned short DDR5SPD::gettCCD_L_WR2() const {
   return spdStruct.tCCD_L_WR2;
 }
 
@@ -218,7 +220,7 @@ void DDR5SPD::settCCD_L_WR2(const unsigned short value) {
   spdStruct.tCCD_L_WR2 = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WR2_lowerLimit() {
+unsigned short DDR5SPD::gettCCD_L_WR2_lowerLimit() const {
   return spdStruct.tCCD_L_WR2_lowerLimit;
 }
 
@@ -226,7 +228,7 @@ void DDR5SPD::settCCD_L_WR2_lowerLimit(const unsigned short value) {
   spdStruct.tCCD_L_WR2_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettFAW() {
+unsigned short DDR5SPD::gettFAW() const {
   return spdStruct.tFAW;
 }
 
@@ -234,7 +236,7 @@ void DDR5SPD::settFAW(const unsigned short value) {
   spdStruct.tFAW = value;
 }
 
-const unsigned short DDR5SPD::gettFAW_lowerLimit() {
+unsigned short DDR5SPD::gettFAW_lowerLimit() const {
   return spdStruct.tFAW_lowerLimit;
 }
 
@@ -242,7 +244,7 @@ void DDR5SPD::settFAW_lowerLimit(const unsigned short value) {
   spdStruct.tFAW_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WTR() {
+unsigned short DDR5SPD::gettCCD_L_WTR() const {
   return spdStruct.tCCD_L_WTR;
 }
 
@@ -250,7 +252,7 @@ void DDR5SPD::settCCD_L_WTR(const unsigned short value) {
   spdStruct.tCCD_L_WTR = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WTR_lowerLimit() {
+unsigned short DDR5SPD::gettCCD_L_WTR_lowerLimit() const {
   return spdStruct.tCCD_L_WTR_lowerLimit;
 }
 
@@ -258,7 +260,7 @@ void DDR5SPD::settCCD_L_WTR_lowerLimit(const unsigned short value) {
   spdStruct.tCCD_L_WTR_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_S_WTR() {
+unsigned short DDR5SPD::gettCCD_S_WTR() const {
   return spdStruct.tCCD_S_WTR;
 }
 
@@ -266,7 +268,7 @@ void DDR5SPD::settCCD_S_WTR(const unsigned short value) {
   spdStruct.tCCD_S_WTR = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_S_WTR_lowerLimit() {
+unsigned short DDR5SPD::gettCCD_S_WTR_lowerLimit() const {
   return spdStruct.tCCD_S_WTR_lowerLimit;
 }
 
@@ -274,7 +276,7 @@ void DDR5SPD::settCCD_S_WTR_lowerLimit(const unsigned short value) {
   spdStruct.tCCD_S_WTR_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettRTP() {
+unsigned short DDR5SPD::gettRTP() const {
   return spdStruct.tRTP;
 }
 
@@ -282,7 +284,7 @@ void DDR5SPD::settRTP(const unsigned short value) {
   spdStruct.tRTP = value;
 }
 
-const unsigned short DDR5SPD::gettRTP_lowerLimit() {
+unsigned short DDR5SPD::gettRTP_lowerLimit() const {
   return spdStruct.tRTP_lowerLimit;
 }
 
@@ -290,7 +292,7 @@ void DDR5SPD::settRTP_lowerLimit(const unsigned short value) {
   spdStruct.tRTP_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_M() {
+unsigned short DDR5SPD::gettCCD_M() const {
   return spdStruct.tCCD_M;
 }
 
@@ -298,7 +300,7 @@ void DDR5SPD::settCCD_M(const unsigned short value) {
   spdStruct.tCCD_M = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_M_lowerLimit() {
+unsigned short DDR5SPD::gettCCD_M_lowerLimit() const {
   return spdStruct.tCCD_M_lowerLimit;
 }
 
@@ -306,7 +308,7 @@ void DDR5SPD::settCCD_M_lowerLimit(const unsigned short value) {
   spdStruct.tCCD_M_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_M_WR() {
+unsigned short DDR5SPD::gettCCD_M_WR() const {
   return spdStruct.tCCD_M_WR;
 }
 
@@ -314,7 +316,7 @@ void DDR5SPD::settCCD_M_WR(const unsigned short value) {
   spdStruct.tCCD_M_WR = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_M_WR_lowerLimit() {
+unsigned short DDR5SPD::gettCCD_M_WR_lowerLimit() const {
   return spdStruct.tCCD_M_WR_lowerLimit;
 }
 
@@ -322,7 +324,7 @@ void DDR5SPD::settCCD_M_WR_lowerLimit(const unsigned short value) {
   spdStruct.tCCD_M_WR_lowerLimit = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_M_WTR() {
+unsigned short DDR5SPD::gettCCD_M_WTR() const {
   return spdStruct.tCCD_M_WTR;
 }
 
@@ -330,7 +332,7 @@ void DDR5SPD::settCCD_M_WTR(const unsigned short value) {
   spdStruct.tCCD_M_WTR = value;
 }
 
-const unsigned short DDR5SPD::gettCCD_M_WTR_lowerLimit() {
+unsigned short DDR5SPD::gettCCD_M_WTR_lowerLimit() const {
   return spdStruct.tCCD_M_WTR_lowerLimit;
 }
 
@@ -342,7 +344,7 @@ void DDR5SPD::settCCD_M_WTR_lowerLimit(const unsigned short value) {
 // Byte 6: bits 7-5 device width. Byte 7: bits 7-5 bank groups, bits 2-0 banks
 // per bank group. Getters return 0 for encodings the spec reserves; setters
 // ignore values that have no encoding.
-const unsigned short DDR5SPD::getBanksPerBankGroup() {
+unsigned short DDR5SPD::getBanksPerBankGroup() const {
   return decodeField(banksPerBankGroupBitsMap, spdStruct.firstBankGroups & 0x7);
 }
 
@@ -353,7 +355,7 @@ void DDR5SPD::setBanksPerBankGroup(const unsigned short value) {
   }
 }
 
-const unsigned short DDR5SPD::getBankGroups() {
+unsigned short DDR5SPD::getBankGroups() const {
   return decodeField(bankGroupsBitsMap, spdStruct.firstBankGroups >> 5);
 }
 
@@ -364,7 +366,7 @@ void DDR5SPD::setBankGroups(const unsigned short value) {
   }
 }
 
-const unsigned short DDR5SPD::getColumnAddresses() {
+unsigned short DDR5SPD::getColumnAddresses() const {
   return decodeField(columnAddressBitsMap, spdStruct.firstAddressing >> 5);
 }
 
@@ -375,7 +377,7 @@ void DDR5SPD::setColumnAddresses(const unsigned short value) {
   }
 }
 
-const unsigned short DDR5SPD::getRowAddresses() {
+unsigned short DDR5SPD::getRowAddresses() const {
   return decodeField(rowAddressBitsMap, spdStruct.firstAddressing & 0x1F);
 }
 
@@ -386,7 +388,7 @@ void DDR5SPD::setRowAddresses(const unsigned short value) {
   }
 }
 
-const unsigned short DDR5SPD::getDeviceWidth() {
+unsigned short DDR5SPD::getDeviceWidth() const {
   return decodeField(deviceWidthMap, spdStruct.firstIOWitdth >> 5);
 }
 
@@ -397,7 +399,7 @@ void DDR5SPD::setDeviceWidth(const unsigned short value) {
   }
 }
 
-const char DDR5SPD::getManufacturingYear() {
+char DDR5SPD::getManufacturingYear() const {
   // Year is represented in hex e.g. 0x22 = 2022
   return utilities::convert_date_byte(spdStruct.manufactureDate[0]);
 }
@@ -410,7 +412,7 @@ void DDR5SPD::setManufacturingYear(const char value) {
   }
 }
 
-const char DDR5SPD::getManufacturingWeek() {
+char DDR5SPD::getManufacturingWeek() const {
   return utilities::convert_date_byte(spdStruct.manufactureDate[1]);
 }
 
@@ -423,7 +425,7 @@ void DDR5SPD::setManufacturingWeek(const char value) {
   }
 }
 
-const std::string DDR5SPD::getPartNumber() {
+std::string DDR5SPD::getPartNumber() const {
   // The field is 30 bytes and only NUL-terminated when shorter than that.
   const char *begin = spdStruct.modulePartnumber;
   return std::string(begin, std::find(begin, begin + partNumberSize, '\0'));
@@ -440,20 +442,20 @@ void DDR5SPD::setPartNumber(const std::string partNumber) {
   std::string str = partNumber.substr(0, stringLen);
 
   // Copy substring to partnumber
-  for (int i = 0; i < str.size(); ++i) {
-    spdStruct.modulePartnumber[i] = str[i];
+  for (int index = 0; index < str.size(); ++index) {
+    spdStruct.modulePartnumber[index] = str[index];
   }
   // Terminate string with 0's, although JEDEC recomends spaces
-  for (int i = str.size(); i < partNumberSize; ++i) {
-    spdStruct.modulePartnumber[i] = 0;
+  for (int index = str.size(); index < partNumberSize; ++index) {
+    spdStruct.modulePartnumber[index] = 0;
   }
 }
 
-const unsigned short DDR5SPD::calculateJedecCRC() {
-  return utilities::Crc16(reinterpret_cast<unsigned char *>(&spdStruct), jedecBlockSize - 2);
+unsigned short DDR5SPD::calculateJedecCRC() const {
+  return utilities::Crc16(reinterpret_cast<const unsigned char *>(&spdStruct), jedecBlockSize - 2);
 }
 
-const unsigned short DDR5SPD::getCRC() {
+unsigned short DDR5SPD::getCRC() const {
   return spdStruct.checksum;
 }
 
@@ -475,15 +477,15 @@ void DDR5SPD::fixAllCRCs() {
   }
 }
 
-const bool DDR5SPD::isXMPPresent() {
+bool DDR5SPD::isXMPPresent() const {
   return xmpBundle.isMagicPresent();
 }
 
-const bool DDR5SPD::isEXPOPresent() {
+bool DDR5SPD::isEXPOPresent() const {
   return expoBundle.isMagicPresent();
 }
 
-const bool DDR5SPD::isCRCValid() {
+bool DDR5SPD::isCRCValid() const {
   return (calculateJedecCRC() == spdStruct.checksum);
 }
 
@@ -505,8 +507,8 @@ std::unique_ptr<DDR5SPD> DDR5SPD::fromBytes(const QByteArray &bytes, SPDLoadErro
   return std::make_unique<DDR5SPD>(raw, bytes.mid(eepromBaseSize));
 }
 
-const QByteArray DDR5SPD::getBytes() {
-  QByteArray res(reinterpret_cast<char *>(&spdStruct), eepromBaseSize);
+QByteArray DDR5SPD::getBytes() const {
+  QByteArray res(reinterpret_cast<const char *>(&spdStruct), eepromBaseSize);
 
   if (extraBytes.length() != 0) {
     res.append(extraBytes);
@@ -515,7 +517,7 @@ const QByteArray DDR5SPD::getBytes() {
   return res;
 }
 
-const FormFactor DDR5SPD::getFormFactor() {
+FormFactor DDR5SPD::getFormFactor() const {
   return formFactorMap[spdStruct.moduleType & 0xF];
 }
 
@@ -526,7 +528,7 @@ void DDR5SPD::setFormFactor(const FormFactor value) {
 }
 
 // Byte 4: bits 4-0 density per die, bits 7-5 dies per package.
-const Density DDR5SPD::getDensity() {
+Density DDR5SPD::getDensity() const {
   const unsigned int code = spdStruct.firstDensityPackage & 0x1F;
   return code < densityMap.size() ? densityMap[code] : Density::_0Gb;
 }
@@ -538,7 +540,7 @@ void DDR5SPD::setDensity(const Density value) {
   }
 }
 
-const unsigned short DDR5SPD::gettAA_tick() {
+unsigned short DDR5SPD::gettAA_tick() const {
   return utilities::TimeToTicksDDR5(gettAA(), getMinCycleTime());
 }
 
@@ -546,7 +548,7 @@ void DDR5SPD::settAA_tick(const unsigned short tick) {
   settAA(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRCD_tick() {
+unsigned short DDR5SPD::gettRCD_tick() const {
   return utilities::TimeToTicksDDR5(gettRCD(), getMinCycleTime());
 }
 
@@ -554,7 +556,7 @@ void DDR5SPD::settRCD_tick(const unsigned short tick) {
   settRCD(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRP_tick() {
+unsigned short DDR5SPD::gettRP_tick() const {
   return utilities::TimeToTicksDDR5(gettRP(), getMinCycleTime());
 }
 
@@ -562,7 +564,7 @@ void DDR5SPD::settRP_tick(const unsigned short tick) {
   settRP(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRAS_tick() {
+unsigned short DDR5SPD::gettRAS_tick() const {
   return utilities::TimeToTicksDDR5(gettRAS(), getMinCycleTime());
 }
 
@@ -570,7 +572,7 @@ void DDR5SPD::settRAS_tick(const unsigned short tick) {
   settRAS(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRC_tick() {
+unsigned short DDR5SPD::gettRC_tick() const {
   return utilities::TimeToTicksDDR5(gettRC(), getMinCycleTime());
 }
 
@@ -578,7 +580,7 @@ void DDR5SPD::settRC_tick(const unsigned short tick) {
   settRC(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettWR_tick() {
+unsigned short DDR5SPD::gettWR_tick() const {
   return utilities::TimeToTicksDDR5(gettWR(), getMinCycleTime());
 }
 
@@ -586,7 +588,7 @@ void DDR5SPD::settWR_tick(const unsigned short tick) {
   settWR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRFC1_slr_tick() {
+unsigned short DDR5SPD::gettRFC1_slr_tick() const {
   return utilities::TimeToTicksDDR5_RFC(gettRFC1_slr(), getMinCycleTime());
 }
 
@@ -594,7 +596,7 @@ void DDR5SPD::settRFC1_slr_tick(const unsigned short tick) {
   settRFC1_slr(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRFC2_slr_tick() {
+unsigned short DDR5SPD::gettRFC2_slr_tick() const {
   return utilities::TimeToTicksDDR5_RFC(gettRFC2_slr(), getMinCycleTime());
 }
 
@@ -602,7 +604,7 @@ void DDR5SPD::settRFC2_slr_tick(const unsigned short tick) {
   settRFC2_slr(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRFCsb_slr_tick() {
+unsigned short DDR5SPD::gettRFCsb_slr_tick() const {
   return utilities::TimeToTicksDDR5_RFC(gettRFCsb_slr(), getMinCycleTime());
 }
 
@@ -610,7 +612,7 @@ void DDR5SPD::settRFCsb_slr_tick(const unsigned short tick) {
   settRFCsb_slr(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRFC1_dlr_tick() {
+unsigned short DDR5SPD::gettRFC1_dlr_tick() const {
   return utilities::TimeToTicksDDR5_RFC(gettRFC1_dlr(), getMinCycleTime());
 }
 
@@ -618,7 +620,7 @@ void DDR5SPD::settRFC1_dlr_tick(const unsigned short tick) {
   settRFC1_dlr(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRFC2_dlr_tick() {
+unsigned short DDR5SPD::gettRFC2_dlr_tick() const {
   return utilities::TimeToTicksDDR5_RFC(gettRFC2_dlr(), getMinCycleTime());
 }
 
@@ -626,7 +628,7 @@ void DDR5SPD::settRFC2_dlr_tick(const unsigned short tick) {
   settRFC2_dlr(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRFCsb_dlr_tick() {
+unsigned short DDR5SPD::gettRFCsb_dlr_tick() const {
   return utilities::TimeToTicksDDR5(gettRFCsb_dlr() * 1000, getMinCycleTime());
 }
 
@@ -634,7 +636,7 @@ void DDR5SPD::settRFCsb_dlr_tick(const unsigned short tick) {
   settRFCsb_dlr(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRRD_L_tick() {
+unsigned short DDR5SPD::gettRRD_L_tick() const {
   return utilities::TimeToTicksDDR5(gettRRD_L(), getMinCycleTime());
 }
 
@@ -642,7 +644,7 @@ void DDR5SPD::settRRD_L_tick(const unsigned short tick) {
   settRRD_L(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettCCD_L_tick() {
+unsigned short DDR5SPD::gettCCD_L_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_L(), getMinCycleTime());
 }
 
@@ -650,7 +652,7 @@ void DDR5SPD::settCCD_L_tick(const unsigned short tick) {
   settCCD_L(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WR_tick() {
+unsigned short DDR5SPD::gettCCD_L_WR_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_L_WR(), getMinCycleTime());
 }
 
@@ -658,7 +660,7 @@ void DDR5SPD::settCCD_L_WR_tick(unsigned short tick) {
   settCCD_L_WR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WR2_tick() {
+unsigned short DDR5SPD::gettCCD_L_WR2_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_L_WR2(), getMinCycleTime());
 }
 
@@ -666,7 +668,7 @@ void DDR5SPD::settCCD_L_WR2_tick(const unsigned short tick) {
   settCCD_L_WR2(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettFAW_tick() {
+unsigned short DDR5SPD::gettFAW_tick() const {
   return utilities::TimeToTicksDDR5(gettFAW(), getMinCycleTime());
 }
 
@@ -674,7 +676,7 @@ void DDR5SPD::settFAW_tick(const unsigned short tick) {
   settFAW(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettCCD_L_WTR_tick() {
+unsigned short DDR5SPD::gettCCD_L_WTR_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_L_WTR(), getMinCycleTime());
 }
 
@@ -682,7 +684,7 @@ void DDR5SPD::settCCD_L_WTR_tick(const unsigned short tick) {
   settCCD_L_WTR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettCCD_S_WTR_tick() {
+unsigned short DDR5SPD::gettCCD_S_WTR_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_S_WTR(), getMinCycleTime());
 }
 
@@ -690,7 +692,7 @@ void DDR5SPD::settCCD_S_WTR_tick(const unsigned short tick) {
   settCCD_S_WTR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettRTP_tick() {
+unsigned short DDR5SPD::gettRTP_tick() const {
   return utilities::TimeToTicksDDR5(gettRTP(), getMinCycleTime());
 }
 
@@ -698,7 +700,7 @@ void DDR5SPD::settRTP_tick(const unsigned short tick) {
   settRTP(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettCCD_M_tick() {
+unsigned short DDR5SPD::gettCCD_M_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_M(), getMinCycleTime());
 }
 
@@ -706,7 +708,7 @@ void DDR5SPD::settCCD_M_tick(const unsigned short tick) {
   settCCD_M(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettCCD_M_WR_tick() {
+unsigned short DDR5SPD::gettCCD_M_WR_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_M_WR(), getMinCycleTime());
 }
 
@@ -714,7 +716,7 @@ void DDR5SPD::settCCD_M_WR_tick(const unsigned short tick) {
   settCCD_M_WR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::gettCCD_M_WTR_tick() {
+unsigned short DDR5SPD::gettCCD_M_WTR_tick() const {
   return utilities::TimeToTicksDDR5(gettCCD_M_WTR(), getMinCycleTime());
 }
 
@@ -722,7 +724,7 @@ void DDR5SPD::settCCD_M_WTR_tick(const unsigned short tick) {
   settCCD_M_WTR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
 }
 
-const unsigned short DDR5SPD::getVPP() {
+unsigned short DDR5SPD::getVPP() const {
   if (spdStruct.voltageVPP == 0x00) {
     return 180;
   }
@@ -736,7 +738,7 @@ void DDR5SPD::setVPP(const unsigned short vpp) {
   }
 }
 
-const unsigned short DDR5SPD::getVDD() {
+unsigned short DDR5SPD::getVDD() const {
   if (spdStruct.voltageVDD == 0x00) {
     return 110;
   }
@@ -750,7 +752,7 @@ void DDR5SPD::setVDD(const unsigned short vdd) {
   }
 }
 
-const unsigned short DDR5SPD::getVDDQ() {
+unsigned short DDR5SPD::getVDDQ() const {
   if (spdStruct.voltageVDDQ == 0x00) {
     return 110;
   }
@@ -764,7 +766,7 @@ void DDR5SPD::setVDDQ(const unsigned short vddq) {
   }
 }
 
-const bool DDR5SPD::isStandardTimings() {
+bool DDR5SPD::isStandardTimings() const {
   return spdStruct.sdramTimming == 0x0;
 }
 
@@ -776,11 +778,6 @@ void DDR5SPD::setStandardTimings(const bool val) {
   }
 }
 
-
-// Static methods
-bool DDR5SPD::isXMPPresentStatic(const SPD_Struct &spd) {
-  return (spd.xmpExpoBlock.xmpOnly.header.magic1 == XMPHeaderMagic[0] && spd.xmpExpoBlock.xmpOnly.header.magic2 == XMPHeaderMagic[1]);
-}
 
 bool DDR5SPD::isEXPOPresentStatic(const SPD_Struct &spd) {
   return (
@@ -839,7 +836,7 @@ std::string clockDriverTypeName(unsigned char type) {
   return typeName({"DDR5CKD01"}, type);
 }
 
-const unsigned short DDR5SPD::getSPDDeviceSize() {
+unsigned short DDR5SPD::getSPDDeviceSize() const {
   switch (bits(spdStruct.bytesUsed, 4, 3)) {
     case 1:
       return 256;
@@ -854,11 +851,11 @@ const unsigned short DDR5SPD::getSPDDeviceSize() {
   }
 }
 
-const unsigned char DDR5SPD::getBetaLevel() {
+unsigned char DDR5SPD::getBetaLevel() const {
   return (bits(spdStruct.bytesUsed, 7, 1) << 4) | bits(spdStruct.bytesUsed, 0, 4);
 }
 
-const unsigned char DDR5SPD::getBaseRevision() {
+unsigned char DDR5SPD::getBaseRevision() const {
   return spdStruct.revision_BaseConfig;
 }
 
@@ -866,7 +863,7 @@ void DDR5SPD::setBaseRevision(const unsigned char value) {
   spdStruct.revision_BaseConfig = value;
 }
 
-const unsigned char DDR5SPD::getModuleRevision() {
+unsigned char DDR5SPD::getModuleRevision() const {
   return spdStruct.revision_CommonBytes;
 }
 
@@ -874,7 +871,7 @@ void DDR5SPD::setModuleRevision(const unsigned char value) {
   spdStruct.revision_CommonBytes = value;
 }
 
-const HybridMedia DDR5SPD::getHybridMedia() {
+HybridMedia DDR5SPD::getHybridMedia() const {
   if (!utilities::GetBit(spdStruct.moduleType, 7)) {
     return HybridMedia::None;
   }
@@ -904,7 +901,7 @@ void DDR5SPD::setHybridMedia(const HybridMedia value) {
   }
 }
 
-const DiesPerPackage DDR5SPD::getDiesPerPackage() {
+DiesPerPackage DDR5SPD::getDiesPerPackage() const {
   const unsigned char code = bits(spdStruct.firstDensityPackage, 5, 3);
   return code <= 5 ? static_cast<DiesPerPackage>(code) : DiesPerPackage::Reserved;
 }
@@ -916,7 +913,7 @@ void DDR5SPD::setDiesPerPackage(const DiesPerPackage value) {
 }
 
 // Byte 12
-const bool DDR5SPD::isSPPRPerBank() {
+bool DDR5SPD::isSPPRPerBank() const {
   return utilities::GetBit(spdStruct.sdramBL32, 7);
 }
 
@@ -924,7 +921,7 @@ void DDR5SPD::setSPPRPerBank(const bool value) {
   utilities::SetBit(spdStruct.sdramBL32, 7, value);
 }
 
-const bool DDR5SPD::isSPPRUndoLockSupported() {
+bool DDR5SPD::isSPPRUndoLockSupported() const {
   return utilities::GetBit(spdStruct.sdramBL32, 5);
 }
 
@@ -932,7 +929,7 @@ void DDR5SPD::setSPPRUndoLockSupported(const bool value) {
   utilities::SetBit(spdStruct.sdramBL32, 5, value);
 }
 
-const bool DDR5SPD::isBL32Supported() {
+bool DDR5SPD::isBL32Supported() const {
   return utilities::GetBit(spdStruct.sdramBL32, 4);
 }
 
@@ -940,7 +937,7 @@ void DDR5SPD::setBL32Supported(const bool value) {
   utilities::SetBit(spdStruct.sdramBL32, 4, value);
 }
 
-const bool DDR5SPD::isMBISTPPRSupported() {
+bool DDR5SPD::isMBISTPPRSupported() const {
   return utilities::GetBit(spdStruct.sdramBL32, 1);
 }
 
@@ -949,7 +946,7 @@ void DDR5SPD::setMBISTPPRSupported(const bool value) {
 }
 
 // Byte 13
-const bool DDR5SPD::isPASRSupported() {
+bool DDR5SPD::isPASRSupported() const {
   return utilities::GetBit(spdStruct.sdramDutyCycle, 4);
 }
 
@@ -957,7 +954,7 @@ void DDR5SPD::setPASRSupported(const bool value) {
   utilities::SetBit(spdStruct.sdramDutyCycle, 4, value);
 }
 
-const DCAType DDR5SPD::getDCAType() {
+DCAType DDR5SPD::getDCAType() const {
   return static_cast<DCAType>(bits(spdStruct.sdramDutyCycle, 0, 2));
 }
 
@@ -968,7 +965,7 @@ void DDR5SPD::setDCAType(const DCAType value) {
 }
 
 // Byte 14
-const bool DDR5SPD::isPRACSupported() {
+bool DDR5SPD::isPRACSupported() const {
   return utilities::GetBit(spdStruct.sdramFaultHandling, 4);
 }
 
@@ -976,7 +973,7 @@ void DDR5SPD::setPRACSupported(const bool value) {
   utilities::SetBit(spdStruct.sdramFaultHandling, 4, value);
 }
 
-const bool DDR5SPD::isWideTemperatureSenseSupported() {
+bool DDR5SPD::isWideTemperatureSenseSupported() const {
   return utilities::GetBit(spdStruct.sdramFaultHandling, 3);
 }
 
@@ -984,7 +981,7 @@ void DDR5SPD::setWideTemperatureSenseSupported(const bool value) {
   utilities::SetBit(spdStruct.sdramFaultHandling, 3, value);
 }
 
-const bool DDR5SPD::isWritebackSuppressionSupported() {
+bool DDR5SPD::isWritebackSuppressionSupported() const {
   return utilities::GetBit(spdStruct.sdramFaultHandling, 2);
 }
 
@@ -992,7 +989,7 @@ void DDR5SPD::setWritebackSuppressionSupported(const bool value) {
   utilities::SetBit(spdStruct.sdramFaultHandling, 2, value);
 }
 
-const bool DDR5SPD::isWritebackSuppressionInMR15() {
+bool DDR5SPD::isWritebackSuppressionInMR15() const {
   return utilities::GetBit(spdStruct.sdramFaultHandling, 1);
 }
 
@@ -1000,7 +997,7 @@ void DDR5SPD::setWritebackSuppressionInMR15(const bool value) {
   utilities::SetBit(spdStruct.sdramFaultHandling, 1, value);
 }
 
-const bool DDR5SPD::isBoundedFaultSupported() {
+bool DDR5SPD::isBoundedFaultSupported() const {
   return utilities::GetBit(spdStruct.sdramFaultHandling, 0);
 }
 
@@ -1009,11 +1006,11 @@ void DDR5SPD::setBoundedFaultSupported(const bool value) {
 }
 
 // Bytes 194-213, 240-243
-const DeviceInfo DDR5SPD::getSPDHub() {
+DeviceInfo DDR5SPD::getSPDHub() const {
   return deviceInfo(spdStruct.spdHub);
 }
 
-const DeviceInfo DDR5SPD::getPMIC(const unsigned int index) {
+DeviceInfo DDR5SPD::getPMIC(const unsigned int index) const {
   switch (index) {
     case 0:
       return deviceInfo(spdStruct.pmic0);
@@ -1026,16 +1023,16 @@ const DeviceInfo DDR5SPD::getPMIC(const unsigned int index) {
   }
 }
 
-const DeviceInfo DDR5SPD::getThermalSensors() {
+DeviceInfo DDR5SPD::getThermalSensors() const {
   return deviceInfo(spdStruct.thermalSensor);
 }
 
-const DeviceInfo DDR5SPD::getClockDriver() {
+DeviceInfo DDR5SPD::getClockDriver() const {
   return deviceInfo(spdStruct.clockDriver);
 }
 
 // Byte 229
-const bool DDR5SPD::isVinBulkFuseInstalled() {
+bool DDR5SPD::isVinBulkFuseInstalled() const {
   return utilities::GetBit(spdStruct.additionalSupportDevices, 0);
 }
 
@@ -1043,7 +1040,7 @@ void DDR5SPD::setVinBulkFuseInstalled(const bool value) {
   utilities::SetBit(spdStruct.additionalSupportDevices, 0, value);
 }
 
-const bool DDR5SPD::isVinBulkTVSInstalled() {
+bool DDR5SPD::isVinBulkTVSInstalled() const {
   return utilities::GetBit(spdStruct.additionalSupportDevices, 1);
 }
 
@@ -1051,7 +1048,7 @@ void DDR5SPD::setVinBulkTVSInstalled(const bool value) {
   utilities::SetBit(spdStruct.additionalSupportDevices, 1, value);
 }
 
-const bool DDR5SPD::isVinMgmtTVSInstalled() {
+bool DDR5SPD::isVinMgmtTVSInstalled() const {
   return utilities::GetBit(spdStruct.additionalSupportDevices, 2);
 }
 
@@ -1060,7 +1057,7 @@ void DDR5SPD::setVinMgmtTVSInstalled(const bool value) {
 }
 
 // Byte 233
-const OperatingTemperatureRange DDR5SPD::getOperatingTemperatureRange() {
+OperatingTemperatureRange DDR5SPD::getOperatingTemperatureRange() const {
   const unsigned char code = bits(spdStruct.dimmAttributes, 4, 4);
   return code < operatingTemperatureRangeMap.size() ? operatingTemperatureRangeMap[code] : OperatingTemperatureRange::Reserved;
 }
@@ -1071,7 +1068,7 @@ void DDR5SPD::setOperatingTemperatureRange(const OperatingTemperatureRange value
   }
 }
 
-const bool DDR5SPD::hasHeatSpreader() {
+bool DDR5SPD::hasHeatSpreader() const {
   return utilities::GetBit(spdStruct.dimmAttributes, 2);
 }
 
@@ -1081,7 +1078,7 @@ void DDR5SPD::setHeatSpreader(const bool value) {
 
 // The 3-bit rows code is split: bit 3 is its MSB, bits 1-0 its LSBs.
 // Codes 1, 2, 3, 4 mean 1, 2, 4, 3 rows.
-const unsigned short DDR5SPD::getDRAMRows() {
+unsigned short DDR5SPD::getDRAMRows() const {
   const unsigned char code = (bits(spdStruct.dimmAttributes, 3, 1) << 2) | bits(spdStruct.dimmAttributes, 0, 2);
   switch (code) {
     case 1:
@@ -1120,7 +1117,7 @@ void DDR5SPD::setDRAMRows(const unsigned short rows) {
 }
 
 // Bytes 244-246. In byte 244 a set bit disables the output.
-const bool DDR5SPD::isQCKOutputEnabled(const QCKOutput output) {
+bool DDR5SPD::isQCKOutputEnabled(const QCKOutput output) const {
   return !utilities::GetBit(spdStruct.ckdConfiguration, 4 + qckIndex(output));
 }
 
@@ -1128,7 +1125,7 @@ void DDR5SPD::setQCKOutputEnabled(const QCKOutput output, const bool enabled) {
   utilities::SetBit(spdStruct.ckdConfiguration, 4 + qckIndex(output), !enabled);
 }
 
-const QCKDriveStrength DDR5SPD::getQCKDriveStrength(const QCKOutput output) {
+QCKDriveStrength DDR5SPD::getQCKDriveStrength(const QCKOutput output) const {
   return static_cast<QCKDriveStrength>(bits(spdStruct.ckdQckDriveStrength, 2 * qckIndex(output), 2));
 }
 
@@ -1136,7 +1133,7 @@ void DDR5SPD::setQCKDriveStrength(const QCKOutput output, const QCKDriveStrength
   setBits(spdStruct.ckdQckDriveStrength, 2 * qckIndex(output), 2, static_cast<unsigned int>(value));
 }
 
-const QCKSlewRate DDR5SPD::getQCKSlewRate(const bool channelB) {
+QCKSlewRate DDR5SPD::getQCKSlewRate(const bool channelB) const {
   const unsigned char code = bits(spdStruct.ckdQckSlewRate, channelB ? 4 : 0, 2);
   return code <= 1 ? static_cast<QCKSlewRate>(code) : QCKSlewRate::Reserved;
 }
@@ -1151,28 +1148,28 @@ void DDR5SPD::setQCKSlewRate(const bool channelB, const QCKSlewRate value) {
 // (bits 7-6 = 00 for a DRAM error log, bit 5 reserved) and, at +14, a
 // timestamp packed as year(6) month(4) day(5) hour(5) minute(6) second(6).
 // The date and time must be valid, which filters out chance anchor matches.
-const std::vector<size_t> DDR5SPD::findErrorLogs() {
+std::vector<size_t> DDR5SPD::findErrorLogs() const {
   constexpr size_t endUserStart = 640;
   constexpr size_t logSize = 24;
   const auto *spd = reinterpret_cast<const unsigned char *>(&spdStruct);
   std::vector<size_t> logs;
 
-  for (size_t n = endUserStart; n + logSize <= eepromBaseSize; n++) {
-    if (spd[n] != '_' || spd[n + 1] != 'F' || spd[n + 2] != 'L' || spd[n + 3] != '_') {
+  for (size_t offset = endUserStart; offset + logSize <= eepromBaseSize; offset++) {
+    if (spd[offset] != '_' || spd[offset + 1] != 'F' || spd[offset + 2] != 'L' || spd[offset + 3] != '_') {
       continue;
     }
-    const unsigned char header = spd[n + 4];
+    const unsigned char header = spd[offset + 4];
     if ((header & 0xE0) != 0) {
       continue;
     }
-    const unsigned char *t = spd + n + 14;
-    const unsigned int month = ((t[0] & 0x3) << 2) | (t[1] >> 6);
-    const unsigned int day = (t[1] >> 1) & 0x1F;
-    const unsigned int hour = ((t[1] & 0x1) << 4) | (t[2] >> 4);
-    const unsigned int minute = ((t[2] & 0xF) << 2) | (t[3] >> 6);
-    const unsigned int second = t[3] & 0x3F;
+    const unsigned char *timestamp = spd + offset + 14;
+    const unsigned int month = ((timestamp[0] & 0x3) << 2) | (timestamp[1] >> 6);
+    const unsigned int day = (timestamp[1] >> 1) & 0x1F;
+    const unsigned int hour = ((timestamp[1] & 0x1) << 4) | (timestamp[2] >> 4);
+    const unsigned int minute = ((timestamp[2] & 0xF) << 2) | (timestamp[3] >> 6);
+    const unsigned int second = timestamp[3] & 0x3F;
     if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour < 24 && minute < 60 && second < 60) {
-      logs.push_back(n);
+      logs.push_back(offset);
     }
   }
   return logs;

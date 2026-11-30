@@ -10,29 +10,20 @@
 #include <type_traits>
 
 #include "ddr5spd.h"
+#include "test_helpers.h"
 #include "expo.h"
 #include "profilebytes.h"
 #include "xmp3.h"
 
 using namespace ddr5_structs;
+using namespace test_helpers;
 
 namespace {
-
-QByteArray readSample(const std::string &name) {
-  std::ifstream file(std::string(SPD_EXAMPLES_DIR) + "/" + name, std::ios::binary);
-  const std::string data{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-  return QByteArray(data.data(), static_cast<qsizetype>(data.size()));
-}
-
-std::unique_ptr<DDR5SPD> loadSample(const std::string &name) {
-  SPDLoadError error;
-  return DDR5SPD::fromBytes(readSample(name), error);
-}
 
 // --- Profile bytes ---------------------------------------------------------
 
 TEST(ProfileBytes, XMPProfileRoundTrips) {
-  const QByteArray file = readSample("Sample XMP3 Profile.bin");
+  const QByteArray file = sampleFile("Sample XMP3 Profile.bin");
 
   const QByteArray written = toBytes(xmpProfileFromBytes(file));
 
@@ -40,7 +31,7 @@ TEST(ProfileBytes, XMPProfileRoundTrips) {
 }
 
 TEST(ProfileBytes, EXPOProfileRoundTrips) {
-  const QByteArray file = readSample("EXPO_Profile_6000_CL38.bin");
+  const QByteArray file = sampleFile("EXPO_Profile_6000_CL38.bin");
 
   const QByteArray written = toBytes(expoProfileFromBytes(file));
 
@@ -59,7 +50,7 @@ TEST(ProfileBytes, WrongSizeXMPFileThrows) {
 }
 
 TEST(ProfileBytes, WrongSizeEXPOFileThrows) {
-  const QByteArray anXMPProfile = readSample("Sample XMP3 Profile.bin");
+  const QByteArray anXMPProfile = sampleFile("Sample XMP3 Profile.bin");
 
   EXPECT_THROW(expoProfileFromBytes(anXMPProfile), std::invalid_argument);
 }

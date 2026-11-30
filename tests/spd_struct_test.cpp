@@ -15,10 +15,12 @@
 #include <vector>
 
 #include "ddr5spd.h"
+#include "test_helpers.h"
 #include "ddr5spd_structs.h"
 #include "utilities.h"
 
 using namespace ddr5_structs;
+using namespace test_helpers;
 
 namespace {
 
@@ -132,8 +134,8 @@ TEST(SPDStructLayout, FieldsAreAtSpecByteOffsets) {
       FIELD(xmpExpoBlock, 640),
   };
 
-  for (const FieldOffset &f : fields) {
-    EXPECT_EQ(f.actual, f.expected) << f.field;
+  for (const FieldOffset &entry : fields) {
+    EXPECT_EQ(entry.actual, entry.expected) << entry.field;
   }
 }
 
@@ -159,19 +161,6 @@ TEST(SPDStructLayout, TwoByteFieldsAreLittleEndian) {
 // file bytes, independently of this code.
 // ---------------------------------------------------------------------------
 
-std::vector<unsigned char> readFile(const std::string &name) {
-  std::ifstream file(std::string(SPD_EXAMPLES_DIR) + "/" + name, std::ios::binary);
-  return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-}
-
-// DDR5SPD holds references into its own struct, so keep it on the heap and
-// never copy it.
-std::unique_ptr<DDR5SPD> loadSPD(const std::vector<unsigned char> &bytes) {
-  SPD_Struct raw;
-  std::memcpy(&raw, bytes.data(), sizeof(raw));
-  return std::make_unique<DDR5SPD>(raw);
-}
-
 struct SampleFile {
   const char *name;
   unsigned short minCycleTime;
@@ -191,12 +180,12 @@ void PrintTo(const SampleFile &sample, std::ostream *os) {
 class SampleFileTest : public testing::TestWithParam<SampleFile> {};
 
 TEST_P(SampleFileTest, FileIsAFullSPD) {
-  const auto bytes = readFile(GetParam().name);
+  const auto bytes = sampleBytes(GetParam().name);
   ASSERT_EQ(bytes.size(), eepromBaseSize) << "missing or truncated sample file";
 }
 
 TEST_P(SampleFileTest, DecodesCommonFields) {
-  const auto bytes = readFile(GetParam().name);
+  const auto bytes = sampleBytes(GetParam().name);
   ASSERT_EQ(bytes.size(), eepromBaseSize);
   auto spd = loadSPD(bytes);
 
@@ -225,7 +214,7 @@ TEST_P(SampleFileTest, DecodesCommonFields) {
 
 TEST_P(SampleFileTest, DecodesSpeedAndTimings) {
   const SampleFile &sample = GetParam();
-  const auto bytes = readFile(sample.name);
+  const auto bytes = sampleBytes(sample.name);
   ASSERT_EQ(bytes.size(), eepromBaseSize);
   auto spd = loadSPD(bytes);
 
@@ -238,7 +227,7 @@ TEST_P(SampleFileTest, DecodesSpeedAndTimings) {
 
 TEST_P(SampleFileTest, ChecksumIsValid) {
   const SampleFile &sample = GetParam();
-  const auto bytes = readFile(sample.name);
+  const auto bytes = sampleBytes(sample.name);
   ASSERT_EQ(bytes.size(), eepromBaseSize);
   auto spd = loadSPD(bytes);
 
@@ -249,7 +238,7 @@ TEST_P(SampleFileTest, ChecksumIsValid) {
 
 TEST_P(SampleFileTest, DetectsXMPAndEXPO) {
   const SampleFile &sample = GetParam();
-  const auto bytes = readFile(sample.name);
+  const auto bytes = sampleBytes(sample.name);
   ASSERT_EQ(bytes.size(), eepromBaseSize);
   auto spd = loadSPD(bytes);
 
@@ -258,7 +247,7 @@ TEST_P(SampleFileTest, DetectsXMPAndEXPO) {
 }
 
 TEST_P(SampleFileTest, SavesTheSameBytesItLoaded) {
-  const auto bytes = readFile(GetParam().name);
+  const auto bytes = sampleBytes(GetParam().name);
   ASSERT_EQ(bytes.size(), eepromBaseSize);
   auto spd = loadSPD(bytes);
 
@@ -274,14 +263,14 @@ INSTANTIATE_TEST_SUITE_P(Samples, SampleFileTest,
                                          SampleFile{"DDR5 XMP+EXPO.spd", 416, 2400, 16640, 40, 0x8021, true, true}),
                          [](const testing::TestParamInfo<SampleFile> &info) {
                            std::string name = info.param.name;
-                           for (char &c : name) {
-                             if (!std::isalnum(static_cast<unsigned char>(c))) c = '_';
+                           for (char &character : name) {
+                             if (!std::isalnum(static_cast<unsigned char>(character))) character = '_';
                            }
                            return name;
                          });
 
 TEST(SampleFiles, DDR5_5600SupportedCASLatencies) {
-  auto spd = loadSPD(readFile("Sample DDR5 5600.spd"));
+  auto spd = loadSPD(sampleBytes("Sample DDR5 5600.spd"));
   const std::vector<int> supported = {22, 28, 30, 32, 36, 40, 42, 46, 50};  // bytes 24-25 = 0x72 0xAD
   for (int cl = 20; cl <= 98; cl += 2) {
     const bool expected = std::find(supported.begin(), supported.end(), cl) != supported.end();
@@ -290,7 +279,7 @@ TEST(SampleFiles, DDR5_5600SupportedCASLatencies) {
 }
 
 TEST(SampleFiles, ManufacturingInformation) {
-  auto spd = loadSPD(readFile("DDR5 XMP+EXPO.spd"));
+  auto spd = loadSPD(sampleBytes("DDR5 XMP+EXPO.spd"));
   EXPECT_EQ(spd->getManufacturingYear(), 23);  // byte 515 = 0x23 (BCD)
   EXPECT_EQ(spd->getManufacturingWeek(), 37);  // byte 516 = 0x37 (BCD)
   EXPECT_EQ(spd->getPartNumber(), "UD5-6000                      ");
@@ -301,14 +290,6 @@ TEST(SampleFiles, ManufacturingInformation) {
 // ---------------------------------------------------------------------------
 // Accessors write the right bytes.
 // ---------------------------------------------------------------------------
-
-std::unique_ptr<DDR5SPD> emptySPD() {
-  return std::make_unique<DDR5SPD>(SPD_Struct{});
-}
-
-const unsigned char *bytesOf(const DDR5SPD &spd) {
-  return reinterpret_cast<const unsigned char *>(&spd.spdStruct);
-}
 
 TEST(SPDAccessors, TimingSettersWriteTheirBytes) {
   auto spd = emptySPD();
@@ -338,9 +319,9 @@ TEST(SPDAccessors, EachCASLatencyIsOneBit) {
     auto spd = emptySPD();
     spd->setCLSupported(cl, true);
     const int bit = (cl - 20) / 2;
-    for (int i = 0; i < 5; i++) {
-      const unsigned char expected = (i == bit / 8) ? (1 << (bit % 8)) : 0;
-      EXPECT_EQ(bytesOf(*spd)[24 + i], expected) << "CL" << cl << " byte " << 24 + i;
+    for (int byteIndex = 0; byteIndex < 5; byteIndex++) {
+      const unsigned char expected = (byteIndex == bit / 8) ? (1 << (bit % 8)) : 0;
+      EXPECT_EQ(bytesOf(*spd)[24 + byteIndex], expected) << "CL" << cl << " byte " << 24 + byteIndex;
     }
     EXPECT_TRUE(spd->getCLSupported(cl));
     spd->setCLSupported(cl, false);
@@ -354,8 +335,8 @@ TEST(SPDAccessors, InvalidCASLatenciesAreIgnored) {
     spd->setCLSupported(cl, true);
     EXPECT_FALSE(spd->getCLSupported(cl)) << "CL" << cl;
   }
-  for (int i = 24; i <= 28; i++) {
-    EXPECT_EQ(bytesOf(*spd)[i], 0) << "byte " << i;
+  for (int offset = 24; offset <= 28; offset++) {
+    EXPECT_EQ(bytesOf(*spd)[offset], 0) << "byte " << offset;
   }
 }
 
@@ -365,10 +346,10 @@ TEST(SPDAccessors, FrequencyFromCycleTime) {
     unsigned short cycleTime;
     unsigned int frequency;
   } speeds[] = {{625, 1600}, {416, 2400}, {357, 2800}, {312, 3200}, {277, 3600}, {250, 4000}};
-  for (const auto &s : speeds) {
-    spd->setMinCycleTime(s.cycleTime);
-    EXPECT_EQ(spd->getFrequency(), s.frequency) << s.cycleTime << " ps";
-    EXPECT_EQ(spd->getMT(), 2 * s.frequency) << s.cycleTime << " ps";
+  for (const auto &speed : speeds) {
+    spd->setMinCycleTime(speed.cycleTime);
+    EXPECT_EQ(spd->getFrequency(), speed.frequency) << speed.cycleTime << " ps";
+    EXPECT_EQ(spd->getMT(), 2 * speed.frequency) << speed.cycleTime << " ps";
   }
 }
 
@@ -380,10 +361,10 @@ TEST(SPDAccessors, TicksUseJEDECRounding) {
     unsigned short tAA;
     unsigned short cl;
   } bins[] = {{416, 16640, 40}, {357, 16428, 46}, {312, 16250, 52}};
-  for (const auto &b : bins) {
-    spd->setMinCycleTime(b.cycleTime);
-    spd->settAA(b.tAA);
-    EXPECT_EQ(spd->gettAA_tick(), b.cl) << b.tAA << " ps at " << b.cycleTime << " ps";
+  for (const auto &bin : bins) {
+    spd->setMinCycleTime(bin.cycleTime);
+    spd->settAA(bin.tAA);
+    EXPECT_EQ(spd->gettAA_tick(), bin.cl) << bin.tAA << " ps at " << bin.cycleTime << " ps";
   }
 }
 
@@ -424,9 +405,9 @@ TEST(SPDAccessors, ChecksumMatchesKnownValue) {
   spd->spdStruct.bytesUsed = 0x30;
   // Computed independently: CRC-16/XMODEM of 0x30 followed by 509 zeros.
   unsigned int crc = 0;
-  for (int i = 0; i < 510; i++) {
-    crc ^= (i == 0 ? 0x30 : 0) << 8;
-    for (int j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  for (int byteIndex = 0; byteIndex < 510; byteIndex++) {
+    crc ^= (byteIndex == 0 ? 0x30 : 0) << 8;
+    for (int bit = 0; bit < 8; bit++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
   }
   EXPECT_EQ(spd->calculateJedecCRC(), crc);
 }
@@ -461,12 +442,12 @@ TEST(SPDAccessors, AddressingRoundTrips) {
 // Byte 6: bits 7-5 device width (x4, x8, x16, x32).
 TEST(SPDAccessors, DeviceWidthRoundTrips) {
   const unsigned short widths[] = {4, 8, 16, 32};
-  for (int i = 0; i < 4; i++) {
+  for (int widthCode = 0; widthCode < 4; widthCode++) {
     auto spd = emptySPD();
     spd->spdStruct.firstIOWitdth = 0x1F;  // low bits must survive
-    spd->setDeviceWidth(widths[i]);
-    EXPECT_EQ(spd->getDeviceWidth(), widths[i]);
-    EXPECT_EQ(spd->spdStruct.firstIOWitdth, (i << 5) | 0x1F) << "x" << widths[i];
+    spd->setDeviceWidth(widths[widthCode]);
+    EXPECT_EQ(spd->getDeviceWidth(), widths[widthCode]);
+    EXPECT_EQ(spd->spdStruct.firstIOWitdth, (widthCode << 5) | 0x1F) << "x" << widths[widthCode];
   }
 }
 
@@ -474,14 +455,14 @@ TEST(SPDAccessors, DeviceWidthRoundTrips) {
 TEST(SPDAccessors, BankGroupsRoundTrip) {
   const unsigned short groups[] = {1, 2, 4, 8};
   const unsigned short banks[] = {1, 2, 4};
-  for (int g = 0; g < 4; g++) {
-    for (int b = 0; b < 3; b++) {
+  for (int groupCode = 0; groupCode < 4; groupCode++) {
+    for (int bankCode = 0; bankCode < 3; bankCode++) {
       auto spd = emptySPD();
-      spd->setBankGroups(groups[g]);
-      spd->setBanksPerBankGroup(banks[b]);
-      EXPECT_EQ(spd->getBankGroups(), groups[g]);
-      EXPECT_EQ(spd->getBanksPerBankGroup(), banks[b]);
-      EXPECT_EQ(spd->spdStruct.firstBankGroups, (g << 5) | b) << groups[g] << " groups, " << banks[b] << " banks";
+      spd->setBankGroups(groups[groupCode]);
+      spd->setBanksPerBankGroup(banks[bankCode]);
+      EXPECT_EQ(spd->getBankGroups(), groups[groupCode]);
+      EXPECT_EQ(spd->getBanksPerBankGroup(), banks[bankCode]);
+      EXPECT_EQ(spd->spdStruct.firstBankGroups, (groupCode << 5) | bankCode) << groups[groupCode] << " groups, " << banks[bankCode] << " banks";
     }
   }
 }
@@ -552,8 +533,8 @@ TEST(SPDAccessors, PartNumberRoundTrips) {
   spd->setPartNumber("F5-6000J3038F16G");
   EXPECT_EQ(spd->getPartNumber(), "F5-6000J3038F16G");
   // The rest of the 30-byte field is cleared.
-  for (size_t i = 16; i < partNumberSize; i++) {
-    EXPECT_EQ(spd->spdStruct.modulePartnumber[i], 0) << "byte " << 521 + i;
+  for (size_t index = 16; index < partNumberSize; index++) {
+    EXPECT_EQ(spd->spdStruct.modulePartnumber[index], 0) << "byte " << 521 + index;
   }
 }
 
@@ -574,7 +555,7 @@ TEST(XMPWithEXPO, FixingXMPChecksumsLeavesEXPOBytesAlone) {
   // In a hybrid XMP+EXPO SPD, XMP profile 3 and user profile 1 share their
   // bytes with the EXPO block, so their checksums must not be written, even
   // when a dump has profile 3's enable bit set.
-  auto bytes = readFile("Sample DDR5 5600 - EXPO XMP Hybrid.spd");
+  auto bytes = sampleBytes("Sample DDR5 5600 - EXPO XMP Hybrid.spd");
   ASSERT_EQ(bytes.size(), eepromBaseSize);
   bytes[offsetof(SPD_Struct, xmpExpoBlock) + offsetof(XMP_HeaderStruct, profileEnBits)] |= 1 << xmpProfile3EnableBit;
   auto spd = loadSPD(bytes);

@@ -16,11 +16,11 @@ namespace {
 // The refresh timings are the single-rank (slr) values, stored in whole ns.
 struct JEDECTiming {
   const char *name;
-  const unsigned short (DDR5SPD::*get)();
+  unsigned short (DDR5SPD::*get)() const;
   void (DDR5SPD::*set)(const unsigned short);
-  const unsigned short (DDR5SPD::*getTick)();
+  unsigned short (DDR5SPD::*getTick)() const;
   void (DDR5SPD::*setTick)(const unsigned short);
-  const unsigned short (DDR5SPD::*getLowerLimit)() = nullptr;
+  unsigned short (DDR5SPD::*getLowerLimit)() const = nullptr;
   void (DDR5SPD::*setLowerLimit)(const unsigned short) = nullptr;
 };
 
@@ -53,8 +53,8 @@ const std::vector<JEDECTiming> jedecTimings = {
 #undef JEDEC_TIMING
 #undef JEDEC_TIMING_LCLK
 
-TimingEdit *timingEdit(QWidget *tab, const JEDECTiming &t) {
-  return findWidget<TimingEdit>(tab, QString("timing_%1").arg(t.name));
+TimingEdit *timingEdit(QWidget *tab, const JEDECTiming &timing) {
+  return findWidget<TimingEdit>(tab, QString("timing_%1").arg(timing.name));
 }
 
 }  // namespace
@@ -67,44 +67,44 @@ void MainWindow::setupJEDECTab() {
   connectCASLatencies(ui->tabJEDEC, jedec);
   connectVoltages(ui->tabJEDEC, jedec);
 
-  for (const JEDECTiming &t : jedecTimings) {
-    TimingEdit *edit = timingEdit(ui->tabJEDEC, t);
+  for (const JEDECTiming &timing : jedecTimings) {
+    TimingEdit *edit = timingEdit(ui->tabJEDEC, timing);
 
-    auto restore = [this, t, edit] {
-      edit->setTime((spd->*t.get)());
-      edit->setTicks((spd->*t.getTick)());
+    auto restore = [this, timing, edit] {
+      edit->setTime(((*spd).*timing.get)());
+      edit->setTicks(((*spd).*timing.getTick)());
     };
 
-    connect(edit, &TimingEdit::timeChanged, this, [this, t, edit](int v) {
-      (spd->*t.set)(v);
-      edit->setTicks((spd->*t.getTick)());
+    connect(edit, &TimingEdit::timeChanged, this, [this, timing, edit](int value) {
+      ((*spd).*timing.set)(value);
+      edit->setTicks(((*spd).*timing.getTick)());
     });
-    connect(edit, &TimingEdit::ticksChanged, this, [this, t, edit](int v) {
+    connect(edit, &TimingEdit::ticksChanged, this, [this, timing, edit](int value) {
       // Nothing to do if the entered count is what the SPD already holds.
-      if (v == (spd->*t.getTick)()) {
+      if (value == ((*spd).*timing.getTick)()) {
         return;
       }
-      // Ticks mean nothing without a cycle time; don't zero the timing.
+      // Ticks mean nothing without a cycle time; don'timing zero the timing.
       if (spd->getMinCycleTime() == 0) {
-        edit->setTicks((spd->*t.getTick)());
+        edit->setTicks(((*spd).*timing.getTick)());
         return;
       }
-      (spd->*t.setTick)(v);
+      ((*spd).*timing.setTick)(value);
       // tRFC is stored in whole ns, so the result can round up a tick, even
       // past the box's maximum; then use the largest count that still fits.
-      while ((spd->*t.getTick)() > edit->ticksMaximum() && (spd->*t.get)() > 0) {
-        (spd->*t.set)((spd->*t.get)() - 1);
+      while (((*spd).*timing.getTick)() > edit->ticksMaximum() && ((*spd).*timing.get)() > 0) {
+        ((*spd).*timing.set)(((*spd).*timing.get)() - 1);
       }
-      edit->setTime((spd->*t.get)());
-      edit->setTicks((spd->*t.getTick)());
+      edit->setTime(((*spd).*timing.get)());
+      edit->setTicks(((*spd).*timing.getTick)());
     });
     connect(edit, &TimingEdit::timeEditingFinished, this, restore);
     connect(edit, &TimingEdit::ticksEditingFinished, this, restore);
 
-    if (t.getLowerLimit != nullptr) {
-      connect(edit, &TimingEdit::lowerLimitChanged, this, [this, t](int v) { (spd->*t.setLowerLimit)(v); });
+    if (timing.getLowerLimit != nullptr) {
+      connect(edit, &TimingEdit::lowerLimitChanged, this, [this, timing](int value) { ((*spd).*timing.setLowerLimit)(value); });
       connect(edit, &TimingEdit::lowerLimitEditingFinished, this,
-              [this, t, edit] { edit->setLowerLimit((spd->*t.getLowerLimit)()); });
+              [this, timing, edit] { edit->setLowerLimit(((*spd).*timing.getLowerLimit)()); });
     }
   }
 }
@@ -122,12 +122,12 @@ void MainWindow::reloadJEDECTab() {
 
   reloadCASLatencies(ui->tabJEDEC, *spd);
 
-  for (const JEDECTiming &t : jedecTimings) {
-    TimingEdit *edit = timingEdit(ui->tabJEDEC, t);
-    edit->setTime((spd->*t.get)());
-    edit->setTicks((spd->*t.getTick)());
-    if (t.getLowerLimit != nullptr) {
-      edit->setLowerLimit((spd->*t.getLowerLimit)());
+  for (const JEDECTiming &timing : jedecTimings) {
+    TimingEdit *edit = timingEdit(ui->tabJEDEC, timing);
+    edit->setTime(((*spd).*timing.get)());
+    edit->setTicks(((*spd).*timing.getTick)());
+    if (timing.getLowerLimit != nullptr) {
+      edit->setLowerLimit(((*spd).*timing.getLowerLimit)());
     }
   }
 

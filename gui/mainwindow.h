@@ -5,6 +5,7 @@
 #include <QMainWindow>
 #include <QMessageBox>
 #include <exception>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -63,9 +64,9 @@ class MainWindow : public QMainWindow {
     bool overlapsEXPO;
     // Profiles 1-3 have a name and an enable bit in the XMP header; user
     // profiles have neither (all null).
-    const bool (XMP3_Bundle::*isEnabled)();
+    bool (XMP3_Bundle::*isEnabled)() const;
     void (XMP3_Bundle::*setEnabled)(const bool);
-    const std::string (XMP3_Bundle::*getName)();
+    std::string (XMP3_Bundle::*getName)() const;
     void (XMP3_Bundle::*setName)(const std::string);
     const char *fixedName;  // read-only name shown for user profiles
     QWidget *tab;
@@ -79,7 +80,7 @@ class MainWindow : public QMainWindow {
   // One EXPO profile tab and its menu actions; the form is expoprofilewidget.ui.
   struct EXPOTab {
     EXPO_Profile EXPO_Bundle::*profile;
-    const bool (EXPO_Bundle::*isEnabled)();
+    bool (EXPO_Bundle::*isEnabled)() const;
     void (EXPO_Bundle::*setEnabled)(const bool);
     QWidget *tab;
     QAction *exportProfile;
@@ -106,16 +107,16 @@ class MainWindow : public QMainWindow {
   void importXMPProfile(const XMPTab &);
   void exportXMPProfile(const XMPTab &);
   // Ask for a file; nothing if cancelled or unreadable (after telling the user).
-  std::optional<XMP_ProfileStruct> readXMPProfileFile();
-  void writeXMPProfileFile(const XMP_ProfileStruct &);
+  std::optional<ddr5_structs::XMP_ProfileStruct> readXMPProfileFile();
+  void writeXMPProfileFile(const ddr5_structs::XMP_ProfileStruct &);
 
   void reloadEXPOTab(const EXPOTab &);
   void reloadEXPOTabs();
   void importEXPOProfile(const EXPOTab &);
   void exportEXPOProfile(const EXPOTab &);
-  void copyXMPToEXPO(const EXPOTab &, XMP3_Profile XMP3_Bundle::*, const bool (XMP3_Bundle::*isAvailable)());
-  std::optional<EXPO_ProfileStruct> readEXPOProfileFile();
-  void writeEXPOProfileFile(const EXPO_ProfileStruct &);
+  void copyXMPToEXPO(const EXPOTab &, XMP3_Profile XMP3_Bundle::*, bool (XMP3_Bundle::*isAvailable)() const);
+  std::optional<ddr5_structs::EXPO_ProfileStruct> readEXPOProfileFile();
+  void writeEXPOProfileFile(const ddr5_structs::EXPO_ProfileStruct &);
   std::optional<QByteArray> readChosenFile(const QString &caption, const QString &filter);
   void writeChosenFile(const QString &caption, const QString &filter, const QByteArray &bytes);
   void writeFileReportingErrors(const QString &fileName, const QByteArray &bytes);
@@ -135,7 +136,7 @@ class MainWindow : public QMainWindow {
   QWidget *moduleForm = nullptr;
   QMenu *jedecMenu = nullptr;  // "JEDEC" menu with the speed bin presets  // moduledetailswidget.ui, created in setupModuleTab()
 
-  DDR5SPD *spd = nullptr;
+  std::unique_ptr<DDR5SPD> spd;  // the open file; empty when none is open
   Ui::MainWindow *ui;
 };
 #endif  // MAINWINDOW_H

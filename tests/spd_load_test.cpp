@@ -8,21 +8,17 @@
 #include <string>
 
 #include "ddr5spd.h"
+#include "test_helpers.h"
 #include "utilities.h"
 #include "xmp3.h"
 
 using namespace ddr5_structs;
+using namespace test_helpers;
 
 namespace {
 
-QByteArray readFile(const std::string &name) {
-  std::ifstream file(std::string(SPD_EXAMPLES_DIR) + "/" + name, std::ios::binary);
-  const std::string data{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-  return QByteArray(data.data(), static_cast<qsizetype>(data.size()));
-}
-
 TEST(SPDFromBytes, ReadsA1KBDump) {
-  const QByteArray bytes = readFile("Sample DDR5 5600.spd");
+  const QByteArray bytes = sampleFile("Sample DDR5 5600.spd");
   SPDLoadError error = SPDLoadError::InvalidSize;
   auto spd = DDR5SPD::fromBytes(bytes, error);
   ASSERT_NE(spd, nullptr);
@@ -33,9 +29,9 @@ TEST(SPDFromBytes, ReadsA1KBDump) {
 }
 
 TEST(SPDFromBytes, KeepsTheSecondKilobyteOfA2KBDump) {
-  QByteArray bytes = readFile("Sample DDR5 5600.spd");
+  QByteArray bytes = sampleFile("Sample DDR5 5600.spd");
   QByteArray extra(1024, '\0');
-  for (int i = 0; i < extra.size(); i++) extra[i] = static_cast<char>(i * 7);
+  for (int index = 0; index < extra.size(); index++) extra[index] = static_cast<char>(index * 7);
   bytes += extra;
 
   SPDLoadError error;
@@ -47,7 +43,7 @@ TEST(SPDFromBytes, KeepsTheSecondKilobyteOfA2KBDump) {
 }
 
 TEST(SPDFromBytes, RejectsOtherSizes) {
-  const QByteArray spd = readFile("Sample DDR5 5600.spd");
+  const QByteArray spd = sampleFile("Sample DDR5 5600.spd");
   for (qsizetype size : {0, 512, 1023, 1025, 2047, 2049, 4096}) {
     SPDLoadError error = SPDLoadError::None;
     QByteArray bytes = spd.left(size);
@@ -58,7 +54,7 @@ TEST(SPDFromBytes, RejectsOtherSizes) {
 }
 
 TEST(SPDFromBytes, RejectsNonDDR5) {
-  QByteArray bytes = readFile("Sample DDR5 5600.spd");
+  QByteArray bytes = sampleFile("Sample DDR5 5600.spd");
   bytes[2] = 0x0C;  // DDR4 SDRAM
   SPDLoadError error = SPDLoadError::None;
   EXPECT_EQ(DDR5SPD::fromBytes(bytes, error), nullptr);
@@ -67,7 +63,7 @@ TEST(SPDFromBytes, RejectsNonDDR5) {
 
 TEST(SPDFromBytes, DetectsXMPAndEXPOBlocks) {
   SPDLoadError error;
-  auto spd = DDR5SPD::fromBytes(readFile("Sample DDR5 5600 - EXPO XMP Hybrid.spd"), error);
+  auto spd = DDR5SPD::fromBytes(sampleFile("Sample DDR5 5600 - EXPO XMP Hybrid.spd"), error);
   ASSERT_NE(spd, nullptr);
   EXPECT_TRUE(spd->isXMPPresent());
   EXPECT_TRUE(spd->isEXPOPresent());

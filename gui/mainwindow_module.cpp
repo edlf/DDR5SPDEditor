@@ -22,6 +22,8 @@
 #include "mainwindow.h"
 #include "profiletab.h"
 
+using namespace ddr5_structs;
+
 using namespace profiletab;
 
 namespace {
@@ -29,7 +31,7 @@ namespace {
 // A checkbox backed by one SPD bit.
 struct FlagCheckBox {
   const char *widget;
-  const bool (DDR5SPD::*get)();
+  bool (DDR5SPD::*get)() const;
   void (DDR5SPD::*set)(const bool);
 };
 
@@ -70,7 +72,7 @@ constexpr std::array<FormFactor, 11> formFactorComboItems{FormFactor::RDIMM,  Fo
 struct ValueCombo {
   const char *widget;
   std::vector<unsigned short> values;
-  const unsigned short (DDR5SPD::*get)();
+  unsigned short (DDR5SPD::*get)() const;
   void (DDR5SPD::*set)(const unsigned short);
 };
 
@@ -190,13 +192,13 @@ void MainWindow::setupModuleTab() {
       if (index < 0 || index >= static_cast<int>(combo.values.size())) {
         return;
       }
-      (spd->*combo.set)(combo.values[index]);
-      refreshCombo(box, indexOf(combo.values, (spd->*combo.get)()));
+      ((*spd).*combo.set)(combo.values[index]);
+      refreshCombo(box, indexOf(combo.values, ((*spd).*combo.get)()));
     });
   }
 
   for (const FlagCheckBox &flag : flagCheckBoxes) {
-    connect(findWidget<QCheckBox>(moduleForm, flag.widget), &QCheckBox::toggled, this, [this, flag](bool checked) { (spd->*flag.set)(checked); });
+    connect(findWidget<QCheckBox>(moduleForm, flag.widget), &QCheckBox::toggled, this, [this, flag](bool checked) { ((*spd).*flag.set)(checked); });
   }
 
   // Combo index == the spec's code; -1 is "no selection" and changes nothing.
@@ -255,11 +257,11 @@ void MainWindow::reloadModuleTab() {
   findWidget<QComboBox>(moduleForm, "cbDensity")->setCurrentIndex(indexOf(densityMap, spd->getDensity()));
   findWidget<QComboBox>(moduleForm, "cbDiesPerPackage")->setCurrentIndex(comboIndex(spd->getDiesPerPackage(), DiesPerPackage::Reserved));
   for (const ValueCombo &combo : valueCombos) {
-    findWidget<QComboBox>(moduleForm, combo.widget)->setCurrentIndex(indexOf(combo.values, (spd->*combo.get)()));
+    findWidget<QComboBox>(moduleForm, combo.widget)->setCurrentIndex(indexOf(combo.values, ((*spd).*combo.get)()));
   }
 
   for (const FlagCheckBox &flag : flagCheckBoxes) {
-    findWidget<QCheckBox>(moduleForm, flag.widget)->setChecked((spd->*flag.get)());
+    findWidget<QCheckBox>(moduleForm, flag.widget)->setChecked(((*spd).*flag.get)());
   }
   findWidget<QComboBox>(moduleForm, "cbWritebackSuppressionMR")->setCurrentIndex(spd->isWritebackSuppressionInMR15() ? 1 : 0);
   findWidget<QComboBox>(moduleForm, "cbDCAType")->setCurrentIndex(comboIndex(spd->getDCAType(), DCAType::Reserved));
@@ -278,9 +280,9 @@ void MainWindow::reloadModuleTab() {
   // Support devices (read-only): part, revision and JEP106 manufacturer ID bytes.
   const DeviceInfo hub = spd->getSPDHub();
   findWidget<QLabel>(moduleForm, "lSPDHubValue")->setText(deviceText(hub, spdHubTypeName, hub.installed));
-  for (unsigned int i = 0; i < 3; i++) {
-    const DeviceInfo pmic = spd->getPMIC(i);
-    findWidget<QLabel>(moduleForm, QString("lPMIC%1Value").arg(i))->setText(deviceText(pmic, pmicTypeName, pmic.installed));
+  for (unsigned int pmicIndex = 0; pmicIndex < 3; pmicIndex++) {
+    const DeviceInfo pmic = spd->getPMIC(pmicIndex);
+    findWidget<QLabel>(moduleForm, QString("lPMIC%1Value").arg(pmicIndex))->setText(deviceText(pmic, pmicTypeName, pmic.installed));
   }
   const DeviceInfo ts = spd->getThermalSensors();
   QString tsText = deviceText(ts, thermalSensorTypeName, ts.installed || ts.secondInstalled);

@@ -13,18 +13,15 @@
 #include <vector>
 
 #include "ddr5spd.h"
+#include "test_helpers.h"
 #include "speedbins.h"
 #include "utilities.h"
 
 using namespace ddr5_structs;
 using namespace ddr5_speedbins;
+using namespace test_helpers;
 
 namespace {
-
-std::vector<unsigned char> readFile(const std::string &name) {
-  std::ifstream file(std::string(SPD_EXAMPLES_DIR) + "/" + name, std::ios::binary);
-  return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-}
 
 const SpeedBin &findBin(const std::string &name, SpeedBinPackage package) {
   for (const SpeedBin &bin : speedBins()) {
@@ -132,7 +129,7 @@ std::unique_ptr<DDR5SPD> blankSPD(Density density, unsigned short width) {
 TEST(ApplySpeedBin, ReproducesTheJEDECSectionOfTheSample) {
   // "Sample DDR5 5600.spd" is a JEDEC DDR5-5600BN, x8, 16 Gb monolithic module.
   // Its tCCD_M bytes (94-102) predate JESD400-5B and are 0, so they're skipped.
-  const auto sample = readFile("Sample DDR5 5600.spd");
+  const auto sample = sampleBytes("Sample DDR5 5600.spd");
   ASSERT_EQ(sample.size(), eepromBaseSize);
   auto spd = blankSPD(Density::_16Gb, 8);
   const SpeedBinResult result = applySpeedBin(*spd, findBin("5600BN", SpeedBinPackage::Monolithic));
@@ -140,14 +137,14 @@ TEST(ApplySpeedBin, ReproducesTheJEDECSectionOfTheSample) {
   EXPECT_FALSE(result.twoKPage);
 
   const auto *bytes = reinterpret_cast<const unsigned char *>(&spd->spdStruct);
-  for (size_t i : {19, 20, 21, 22, 23, 24, 25, 26, 27, 28}) {
-    EXPECT_EQ(bytes[i], sample[i]) << "byte " << i;
+  for (size_t offset : {19, 20, 21, 22, 23, 24, 25, 26, 27, 28}) {
+    EXPECT_EQ(bytes[offset], sample[offset]) << "byte " << offset;
   }
-  for (size_t i = 30; i <= 47; i++) {
-    EXPECT_EQ(bytes[i], sample[i]) << "byte " << i;
+  for (size_t offset = 30; offset <= 47; offset++) {
+    EXPECT_EQ(bytes[offset], sample[offset]) << "byte " << offset;
   }
-  for (size_t i = 70; i <= 93; i++) {
-    EXPECT_EQ(bytes[i], sample[i]) << "byte " << i;
+  for (size_t offset = 70; offset <= 93; offset++) {
+    EXPECT_EQ(bytes[offset], sample[offset]) << "byte " << offset;
   }
 }
 
@@ -185,7 +182,7 @@ TEST(ApplySpeedBin, LeavesRefreshAloneForUnlistedDensities) {
 }
 
 TEST(ApplySpeedBin, MarksStandardTimingsAndKeepsEverythingElse) {
-  const auto bytes = readFile("DDR5 XMP+EXPO.spd");
+  const auto bytes = sampleBytes("DDR5 XMP+EXPO.spd");
   SPD_Struct raw;
   std::memcpy(&raw, bytes.data(), sizeof(raw));
   DDR5SPD spd(raw);
@@ -199,9 +196,9 @@ TEST(ApplySpeedBin, MarksStandardTimingsAndKeepsEverythingElse) {
   // XMP and EXPO stay as they were.
   const auto *a = reinterpret_cast<const unsigned char *>(&before);
   const auto *b = reinterpret_cast<const unsigned char *>(&spd.spdStruct);
-  for (size_t i = 0; i < eepromBaseSize; i++) {
-    if (i >= 19 && i <= 102) continue;
-    EXPECT_EQ(a[i], b[i]) << "byte " << i;
+  for (size_t offset = 0; offset < eepromBaseSize; offset++) {
+    if (offset >= 19 && offset <= 102) continue;
+    EXPECT_EQ(a[offset], b[offset]) << "byte " << offset;
   }
 }
 

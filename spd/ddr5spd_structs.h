@@ -570,7 +570,6 @@ struct SPD_Struct {
   unsigned char reserved_555_639[640 - 555];
 
   // End User bits (XMP/EXPO) 0x280 (1024 - 640)
-  // XMP_Struct xmpBlock;
   XMP_EXPO_Union xmpExpoBlock;
 };
 #pragma pack(pop)

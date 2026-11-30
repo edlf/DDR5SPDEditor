@@ -14,31 +14,14 @@
 #include <vector>
 
 #include "ddr5spd.h"
+#include "test_helpers.h"
 #include "ddr5spd_structs.h"
 #include "utilities.h"
 
 using namespace ddr5_structs;
+using namespace test_helpers;
 
 namespace {
-
-std::vector<unsigned char> readFile(const std::string &name) {
-  std::ifstream file(std::string(SPD_EXAMPLES_DIR) + "/" + name, std::ios::binary);
-  return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-}
-
-std::unique_ptr<DDR5SPD> loadSPD(const std::vector<unsigned char> &bytes) {
-  SPD_Struct raw;
-  std::memcpy(&raw, bytes.data(), sizeof(raw));
-  return std::make_unique<DDR5SPD>(raw);
-}
-
-std::unique_ptr<DDR5SPD> emptySPD() {
-  return std::make_unique<DDR5SPD>(SPD_Struct{});
-}
-
-unsigned char *bytesOf(DDR5SPD &spd) {
-  return reinterpret_cast<unsigned char *>(&spd.spdStruct);
-}
 
 // ---------------------------------------------------------------------------
 // Layout of the bytes that used to be reserved in the struct.
@@ -68,7 +51,7 @@ TEST(SpecRevisions, FormatsMajorMinor) {
 }
 
 TEST(SpecRevisions, SamplesAreRevision1_0) {
-  auto spd = loadSPD(readFile("Sample DDR5 5600.spd"));
+  auto spd = loadSPD(sampleBytes("Sample DDR5 5600.spd"));
   EXPECT_EQ(spd->getBaseRevision(), 0x10);
   EXPECT_EQ(spd->getModuleRevision(), 0x10);
 }
@@ -89,13 +72,13 @@ TEST(SpecByte0, DeviceSizeAndBetaLevel) {
     unsigned short size;
     unsigned char beta;
   } cases[] = {{0x30, 1024, 0}, {0x10, 256, 0}, {0x20, 512, 0}, {0x40, 2048, 0}, {0x00, 0, 0}, {0x70, 0, 0}, {0xC5, 2048, 0x15}, {0x3F, 1024, 0x0F}};
-  for (const auto &c : cases) {
-    bytesOf(*spd)[0] = c.byte;
-    EXPECT_EQ(spd->getSPDDeviceSize(), c.size) << std::hex << int(c.byte);
-    EXPECT_EQ(spd->getBetaLevel(), c.beta) << std::hex << int(c.byte);
+  for (const auto &testCase : cases) {
+    bytesOf(*spd)[0] = testCase.byte;
+    EXPECT_EQ(spd->getSPDDeviceSize(), testCase.size) << std::hex << int(testCase.byte);
+    EXPECT_EQ(spd->getBetaLevel(), testCase.beta) << std::hex << int(testCase.byte);
   }
 
-  auto sample = loadSPD(readFile("Sample DDR5 5600.spd"));
+  auto sample = loadSPD(sampleBytes("Sample DDR5 5600.spd"));
   EXPECT_EQ(sample->getSPDDeviceSize(), 1024);
 }
 
@@ -181,7 +164,7 @@ TEST(SpecByte4, ReservedPackageCodes) {
 }
 
 TEST(SpecByte4, SamplesAreMonolithic16Gb) {
-  auto spd = loadSPD(readFile("Sample DDR5 5600.spd"));
+  auto spd = loadSPD(sampleBytes("Sample DDR5 5600.spd"));
   EXPECT_EQ(spd->getDiesPerPackage(), DiesPerPackage::Monolithic);
   EXPECT_EQ(spd->getDensity(), Density::_16Gb);
 }
@@ -194,7 +177,7 @@ struct FeatureBit {
   const char *name;
   size_t byte;
   unsigned int bit;
-  const bool (DDR5SPD::*get)();
+  bool (DDR5SPD::*get)() const;
   void (DDR5SPD::*set)(const bool);
 };
 
@@ -215,16 +198,16 @@ TEST(SpecFeatures, EachFeatureIsOneBit) {
       {"Vin_mgmt TVS", 229, 2, &DDR5SPD::isVinMgmtTVSInstalled, &DDR5SPD::setVinMgmtTVSInstalled},
       {"heat spreader", 233, 2, &DDR5SPD::hasHeatSpreader, &DDR5SPD::setHeatSpreader},
   };
-  for (const FeatureBit &f : features) {
+  for (const FeatureBit &feature : features) {
     auto spd = emptySPD();
-    (spd.get()->*f.set)(true);
-    EXPECT_EQ(bytesOf(*spd)[f.byte], 1 << f.bit) << f.name;
-    EXPECT_TRUE((spd.get()->*f.get)()) << f.name;
+    (spd.get()->*feature.set)(true);
+    EXPECT_EQ(bytesOf(*spd)[feature.byte], 1 << feature.bit) << feature.name;
+    EXPECT_TRUE((spd.get()->*feature.get)()) << feature.name;
 
-    bytesOf(*spd)[f.byte] = 0xFF;
-    (spd.get()->*f.set)(false);
-    EXPECT_EQ(bytesOf(*spd)[f.byte], 0xFF ^ (1 << f.bit)) << f.name;
-    EXPECT_FALSE((spd.get()->*f.get)()) << f.name;
+    bytesOf(*spd)[feature.byte] = 0xFF;
+    (spd.get()->*feature.set)(false);
+    EXPECT_EQ(bytesOf(*spd)[feature.byte], 0xFF ^ (1 << feature.bit)) << feature.name;
+    EXPECT_FALSE((spd.get()->*feature.get)()) << feature.name;
   }
 }
 
@@ -241,7 +224,7 @@ TEST(SpecFeatures, DCATypes) {
 }
 
 TEST(SpecFeatures, SampleFeatureBits) {
-  auto spd = loadSPD(readFile("DDR5 XMP+EXPO.spd"));  // bytes 12-14 = 0x20 0x02 0x00
+  auto spd = loadSPD(sampleBytes("DDR5 XMP+EXPO.spd"));  // bytes 12-14 = 0x20 0x02 0x00
   EXPECT_TRUE(spd->isSPPRUndoLockSupported());
   EXPECT_FALSE(spd->isBL32Supported());
   EXPECT_FALSE(spd->isSPPRPerBank());
@@ -256,7 +239,7 @@ TEST(SpecFeatures, SampleFeatureBits) {
 
 TEST(SpecDevices, SampleSPDHubAndPMIC) {
   // Bytes 194-197 = 80 B3 80 12, 198-201 = 8A 8C 82 12.
-  auto spd = loadSPD(readFile("DDR5 XMP+EXPO.spd"));
+  auto spd = loadSPD(sampleBytes("DDR5 XMP+EXPO.spd"));
   const DeviceInfo hub = spd->getSPDHub();
   EXPECT_TRUE(hub.installed);
   EXPECT_EQ(hub.type, 0);
@@ -315,12 +298,12 @@ TEST(SpecDevices, ClockDriver) {
 // ---------------------------------------------------------------------------
 
 TEST(SpecByte233, Samples) {
-  auto withSpreader = loadSPD(readFile("Sample DDR5 5600.spd"));  // 0x85
+  auto withSpreader = loadSPD(sampleBytes("Sample DDR5 5600.spd"));  // 0x85
   EXPECT_EQ(withSpreader->getOperatingTemperatureRange(), OperatingTemperatureRange::XT);
   EXPECT_TRUE(withSpreader->hasHeatSpreader());
   EXPECT_EQ(withSpreader->getDRAMRows(), 1);
 
-  auto without = loadSPD(readFile("DDR5 XMP+EXPO.spd"));  // 0x81
+  auto without = loadSPD(sampleBytes("DDR5 XMP+EXPO.spd"));  // 0x81
   EXPECT_EQ(without->getOperatingTemperatureRange(), OperatingTemperatureRange::XT);
   EXPECT_FALSE(without->hasHeatSpreader());
   EXPECT_EQ(without->getDRAMRows(), 1);
@@ -332,12 +315,12 @@ TEST(SpecByte233, DRAMRowsUseSplitBits) {
     unsigned short rows;
     unsigned char bits;
   } cases[] = {{1, 0x01}, {2, 0x02}, {4, 0x03}, {3, 0x08}};
-  for (const auto &c : cases) {
+  for (const auto &testCase : cases) {
     auto spd = emptySPD();
     bytesOf(*spd)[233] = 0x84;  // XT, heat spreader: must survive
-    spd->setDRAMRows(c.rows);
-    EXPECT_EQ(bytesOf(*spd)[233], 0x84 | c.bits) << c.rows << " rows";
-    EXPECT_EQ(spd->getDRAMRows(), c.rows);
+    spd->setDRAMRows(testCase.rows);
+    EXPECT_EQ(bytesOf(*spd)[233], 0x84 | testCase.bits) << testCase.rows << " rows";
+    EXPECT_EQ(spd->getDRAMRows(), testCase.rows);
   }
   auto spd = emptySPD();
   for (unsigned char reserved : {0x00, 0x09, 0x0A, 0x0B}) {
@@ -365,13 +348,13 @@ TEST(SpecByte233, TemperatureRange) {
 TEST(SpecClockDriver, OutputEnableBits) {
   // Byte 244 bits 4-7: QCK0_A, QCK1_A, QCK0_B, QCK1_B; a set bit disables.
   const QCKOutput outputs[] = {QCKOutput::QCK0_A, QCKOutput::QCK1_A, QCKOutput::QCK0_B, QCKOutput::QCK1_B};
-  for (int i = 0; i < 4; i++) {
+  for (int outputIndex = 0; outputIndex < 4; outputIndex++) {
     auto spd = emptySPD();
-    EXPECT_TRUE(spd->isQCKOutputEnabled(outputs[i]));
-    spd->setQCKOutputEnabled(outputs[i], false);
-    EXPECT_EQ(bytesOf(*spd)[244], 1 << (4 + i));
-    EXPECT_FALSE(spd->isQCKOutputEnabled(outputs[i]));
-    spd->setQCKOutputEnabled(outputs[i], true);
+    EXPECT_TRUE(spd->isQCKOutputEnabled(outputs[outputIndex]));
+    spd->setQCKOutputEnabled(outputs[outputIndex], false);
+    EXPECT_EQ(bytesOf(*spd)[244], 1 << (4 + outputIndex));
+    EXPECT_FALSE(spd->isQCKOutputEnabled(outputs[outputIndex]));
+    spd->setQCKOutputEnabled(outputs[outputIndex], true);
     EXPECT_EQ(bytesOf(*spd)[244], 0);
   }
 }
@@ -414,7 +397,7 @@ TEST(SpecRounding, ZeroTimeIsZeroTicks) {
   EXPECT_EQ(utilities::TicksToTimeDDR5(0, 357), 0);
   EXPECT_EQ(utilities::TicksToNanosecondsDDR5(0, 357), 0);
 
-  auto spd = loadSPD(readFile("Sample DDR5 5600.spd"));  // tCCD_M is 0 ps
+  auto spd = loadSPD(sampleBytes("Sample DDR5 5600.spd"));  // tCCD_M is 0 ps
   EXPECT_EQ(spd->gettCCD_M(), 0);
   EXPECT_EQ(spd->gettCCD_M_tick(), 0);
   EXPECT_EQ(spd->gettRFC1_dlr_tick(), 0);
@@ -461,7 +444,7 @@ TEST(SpecErrorLogs, IgnoresInvalidLogs) {
 
 TEST(SpecErrorLogs, SamplesHaveNone) {
   for (const char *name : {"Sample DDR5 5600.spd", "Sample DDR5 5600 - XMP Only.spd", "Sample DDR5 5600 - EXPO XMP Hybrid.spd", "DDR5 XMP+EXPO.spd"}) {
-    EXPECT_TRUE(loadSPD(readFile(name))->findErrorLogs().empty()) << name;
+    EXPECT_TRUE(loadSPD(sampleBytes(name))->findErrorLogs().empty()) << name;
   }
 }
 

@@ -65,7 +65,7 @@ W *findWidget(QObject *root, const QString &name) {
 template <class P>
 struct Voltage {
   const char *widget;
-  const unsigned short (P::*get)();
+  unsigned short (P::*get)() const;
   void (P::*set)(const unsigned short);
 };
 
@@ -74,11 +74,11 @@ struct Voltage {
 template <class P>
 struct Timing {
   const char *name;
-  const unsigned short (P::*get)();
+  unsigned short (P::*get)() const;
   void (P::*set)(const unsigned short);
-  const unsigned short (P::*tick)();
+  unsigned short (P::*tick)() const;
   void (P::*setTick)(const unsigned short);
-  const unsigned short (P::*getLowerLimit)() = nullptr;
+  unsigned short (P::*getLowerLimit)() const = nullptr;
   void (P::*setLowerLimit)(const unsigned short) = nullptr;
 };
 
@@ -188,17 +188,17 @@ using Accessor = std::function<P &()>;
 // editing finishes (the setter may round).
 template <class P>
 void connectVoltages(QObject *root, Accessor<P> profile) {
-  for (const auto &v : voltages<P>()) {
-    auto *box = findWidget<QSpinBox>(root, v.widget);
-    QObject::connect(box, &QSpinBox::valueChanged, root, [=](int value) { (profile().*v.set)(value); });
-    QObject::connect(box, &QSpinBox::editingFinished, root, [=] { box->setValue((profile().*v.get)()); });
+  for (const auto &voltage : voltages<P>()) {
+    auto *box = findWidget<QSpinBox>(root, voltage.widget);
+    QObject::connect(box, &QSpinBox::valueChanged, root, [=](int value) { (profile().*voltage.set)(value); });
+    QObject::connect(box, &QSpinBox::editingFinished, root, [=] { box->setValue((profile().*voltage.get)()); });
   }
 }
 
 template <class P>
 void reloadVoltages(QObject *root, P &profile) {
-  for (const auto &v : voltages<P>()) {
-    findWidget<QSpinBox>(root, v.widget)->setValue((profile.*v.get)());
+  for (const auto &voltage : voltages<P>()) {
+    findWidget<QSpinBox>(root, voltage.widget)->setValue((profile.*voltage.get)());
   }
 }
 
@@ -219,69 +219,69 @@ void reloadCASLatencies(QObject *root, P &profile) {
 }
 
 template <class P>
-TimingEdit *timingEdit(QObject *root, const Timing<P> &t) {
-  return findWidget<TimingEdit>(root, QString("timing_%1").arg(t.name));
+TimingEdit *timingEdit(QObject *root, const Timing<P> &timing) {
+  return findWidget<TimingEdit>(root, QString("timing_%1").arg(timing.name));
 }
 
 // Tick counts depend on both the timing and the minimum cycle time.
 template <class P>
 void reloadTicks(QObject *root, P &profile) {
-  for (const auto &t : timings<P>()) {
-    timingEdit(root, t)->setTicks((profile.*t.tick)());
+  for (const auto &timing : timings<P>()) {
+    timingEdit(root, timing)->setTicks((profile.*timing.tick)());
   }
 }
 
 template <class P>
 void connectTimings(QObject *root, Accessor<P> profile) {
-  for (const auto &t : timings<P>()) {
-    TimingEdit *edit = timingEdit(root, t);
-    auto showTicks = [=] { edit->setTicks((profile().*t.tick)()); };
+  for (const auto &timing : timings<P>()) {
+    TimingEdit *edit = timingEdit(root, timing);
+    auto showTicks = [=] { edit->setTicks((profile().*timing.tick)()); };
 
-    QObject::connect(edit, &TimingEdit::timeChanged, root, [=](int v) {
-      (profile().*t.set)(v);
+    QObject::connect(edit, &TimingEdit::timeChanged, root, [=](int value) {
+      (profile().*timing.set)(value);
       showTicks();
     });
-    QObject::connect(edit, &TimingEdit::ticksChanged, root, [=](int v) {
+    QObject::connect(edit, &TimingEdit::ticksChanged, root, [=](int value) {
       // Nothing to do if the entered count is what the profile already holds.
-      if (v == (profile().*t.tick)()) {
+      if (value == (profile().*timing.tick)()) {
         return;
       }
-      // Ticks mean nothing without a cycle time; don't zero the timing.
+      // Ticks mean nothing without a cycle time; don'timing zero the timing.
       if (profile().getMinCycleTime() == 0) {
         showTicks();
         return;
       }
-      (profile().*t.setTick)(v);
+      (profile().*timing.setTick)(value);
       // tRFC is stored in whole ns, so the result can round up a tick, even
       // past the box's maximum; then use the largest count that still fits.
-      while ((profile().*t.tick)() > edit->ticksMaximum() && (profile().*t.get)() > 0) {
-        (profile().*t.set)((profile().*t.get)() - 1);
+      while ((profile().*timing.tick)() > edit->ticksMaximum() && (profile().*timing.get)() > 0) {
+        (profile().*timing.set)((profile().*timing.get)() - 1);
       }
-      edit->setTime((profile().*t.get)());
+      edit->setTime((profile().*timing.get)());
       showTicks();
     });
     auto restore = [=] {
-      edit->setTime((profile().*t.get)());
+      edit->setTime((profile().*timing.get)());
       showTicks();
     };
     QObject::connect(edit, &TimingEdit::timeEditingFinished, root, restore);
     QObject::connect(edit, &TimingEdit::ticksEditingFinished, root, restore);
 
-    if (t.getLowerLimit != nullptr) {
-      QObject::connect(edit, &TimingEdit::lowerLimitChanged, root, [=](int v) { (profile().*t.setLowerLimit)(v); });
+    if (timing.getLowerLimit != nullptr) {
+      QObject::connect(edit, &TimingEdit::lowerLimitChanged, root, [=](int value) { (profile().*timing.setLowerLimit)(value); });
       QObject::connect(edit, &TimingEdit::lowerLimitEditingFinished, root,
-                       [=] { edit->setLowerLimit((profile().*t.getLowerLimit)()); });
+                       [=] { edit->setLowerLimit((profile().*timing.getLowerLimit)()); });
     }
   }
 }
 
 template <class P>
 void reloadTimings(QObject *root, P &profile) {
-  for (const auto &t : timings<P>()) {
-    TimingEdit *edit = timingEdit(root, t);
-    edit->setTime((profile.*t.get)());
-    if (t.getLowerLimit != nullptr) {
-      edit->setLowerLimit((profile.*t.getLowerLimit)());
+  for (const auto &timing : timings<P>()) {
+    TimingEdit *edit = timingEdit(root, timing);
+    edit->setTime((profile.*timing.get)());
+    if (timing.getLowerLimit != nullptr) {
+      edit->setLowerLimit((profile.*timing.getLowerLimit)());
     }
   }
   reloadTicks(root, profile);

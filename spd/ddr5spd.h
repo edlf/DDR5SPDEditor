@@ -42,267 +42,264 @@ enum class SPDLoadError {
 
 class DDR5SPD {
  public:
-  SPD_Struct spdStruct;
+  ddr5_structs::SPD_Struct spdStruct;
 
-  // Raw SPD getters/setters
-  const unsigned short getMinCycleTime();
+  unsigned short getMinCycleTime() const;
   void setMinCycleTime(const unsigned short);
-  const unsigned short getMaxCycleTime();
+  unsigned short getMaxCycleTime() const;
   void setMaxCycleTime(const unsigned short);
 
-  const unsigned int getFrequency();
-  const unsigned int getMT();
+  unsigned int getFrequency() const;
+  unsigned int getMT() const;
 
   void setCLSupported(int cl, bool supported);
-  const bool getCLSupported(int cl);
+  bool getCLSupported(int cl) const;
 
-  const unsigned short gettAA();
+  unsigned short gettAA() const;
   void settAA(const unsigned short);
-  const unsigned short gettRCD();
+  unsigned short gettRCD() const;
   void settRCD(const unsigned short);
-  const unsigned short gettRP();
+  unsigned short gettRP() const;
   void settRP(const unsigned short);
-  const unsigned short gettRAS();
+  unsigned short gettRAS() const;
   void settRAS(const unsigned short);
-  const unsigned short gettRC();
+  unsigned short gettRC() const;
   void settRC(const unsigned short);
-  const unsigned short gettWR();
+  unsigned short gettWR() const;
   void settWR(const unsigned short);
-  const unsigned short gettRFC1_slr();
+  unsigned short gettRFC1_slr() const;
   void settRFC1_slr(const unsigned short);
-  const unsigned short gettRFC2_slr();
+  unsigned short gettRFC2_slr() const;
   void settRFC2_slr(const unsigned short);
-  const unsigned short gettRFCsb_slr();
+  unsigned short gettRFCsb_slr() const;
   void settRFCsb_slr(const unsigned short);
-  const unsigned short gettRFC1_dlr();
+  unsigned short gettRFC1_dlr() const;
   void settRFC1_dlr(const unsigned short);
-  const unsigned short gettRFC2_dlr();
+  unsigned short gettRFC2_dlr() const;
   void settRFC2_dlr(const unsigned short);
-  const unsigned short gettRFCsb_dlr();
+  unsigned short gettRFCsb_dlr() const;
   void settRFCsb_dlr(const unsigned short);
-  const unsigned short gettRRD_L();
+  unsigned short gettRRD_L() const;
   void settRRD_L(const unsigned short);
-  const unsigned short gettRRD_L_lowerLimit();
+  unsigned short gettRRD_L_lowerLimit() const;
   void settRRD_L_lowerLimit(const unsigned short);
-  const unsigned short gettCCD_L();
+  unsigned short gettCCD_L() const;
   void settCCD_L(const unsigned short);
-  const unsigned short gettCCD_L_lowerLimit();
+  unsigned short gettCCD_L_lowerLimit() const;
   void settCCD_L_lowerLimit(const unsigned short);
-  const unsigned short gettCCD_L_WR();
+  unsigned short gettCCD_L_WR() const;
   void settCCD_L_WR(unsigned short);
-  const unsigned short gettCCD_L_WR_lowerLimit();
+  unsigned short gettCCD_L_WR_lowerLimit() const;
   void settCCD_L_WR_lowerLimit(unsigned short);
-  const unsigned short gettCCD_L_WR2();
+  unsigned short gettCCD_L_WR2() const;
   void settCCD_L_WR2(const unsigned short);
-  const unsigned short gettCCD_L_WR2_lowerLimit();
+  unsigned short gettCCD_L_WR2_lowerLimit() const;
   void settCCD_L_WR2_lowerLimit(const unsigned short);
-  const unsigned short gettFAW();
+  unsigned short gettFAW() const;
   void settFAW(const unsigned short);
-  const unsigned short gettFAW_lowerLimit();
+  unsigned short gettFAW_lowerLimit() const;
   void settFAW_lowerLimit(const unsigned short);
-  const unsigned short gettCCD_L_WTR();
+  unsigned short gettCCD_L_WTR() const;
   void settCCD_L_WTR(const unsigned short);
-  const unsigned short gettCCD_L_WTR_lowerLimit();
+  unsigned short gettCCD_L_WTR_lowerLimit() const;
   void settCCD_L_WTR_lowerLimit(const unsigned short);
-  const unsigned short gettCCD_S_WTR();
+  unsigned short gettCCD_S_WTR() const;
   void settCCD_S_WTR(const unsigned short);
-  const unsigned short gettCCD_S_WTR_lowerLimit();
+  unsigned short gettCCD_S_WTR_lowerLimit() const;
   void settCCD_S_WTR_lowerLimit(const unsigned short);
-  const unsigned short gettRTP();
+  unsigned short gettRTP() const;
   void settRTP(const unsigned short);
-  const unsigned short gettRTP_lowerLimit();
+  unsigned short gettRTP_lowerLimit() const;
   void settRTP_lowerLimit(const unsigned short);
-  const unsigned short gettCCD_M();
+  unsigned short gettCCD_M() const;
   void settCCD_M(const unsigned short);
-  const unsigned short gettCCD_M_lowerLimit();
+  unsigned short gettCCD_M_lowerLimit() const;
   void settCCD_M_lowerLimit(const unsigned short);
-  const unsigned short gettCCD_M_WR();
+  unsigned short gettCCD_M_WR() const;
   void settCCD_M_WR(const unsigned short);
-  const unsigned short gettCCD_M_WR_lowerLimit();
+  unsigned short gettCCD_M_WR_lowerLimit() const;
   void settCCD_M_WR_lowerLimit(const unsigned short);
-  const unsigned short gettCCD_M_WTR();
+  unsigned short gettCCD_M_WTR() const;
   void settCCD_M_WTR(const unsigned short);
-  const unsigned short gettCCD_M_WTR_lowerLimit();
+  unsigned short gettCCD_M_WTR_lowerLimit() const;
   void settCCD_M_WTR_lowerLimit(const unsigned short);
-  const unsigned short getBanksPerBankGroup();
+  unsigned short getBanksPerBankGroup() const;
   void setBanksPerBankGroup(const unsigned short);
-  const unsigned short getBankGroups();
+  unsigned short getBankGroups() const;
   void setBankGroups(const unsigned short);
-  const unsigned short getColumnAddresses();
+  unsigned short getColumnAddresses() const;
   void setColumnAddresses(const unsigned short);
-  const unsigned short getRowAddresses();
+  unsigned short getRowAddresses() const;
   void setRowAddresses(const unsigned short);
-  const unsigned short getDeviceWidth();
+  unsigned short getDeviceWidth() const;
   void setDeviceWidth(const unsigned short);
-  const char getManufacturingYear();
+  char getManufacturingYear() const;
   void setManufacturingYear(const char);
-  const char getManufacturingWeek();
+  char getManufacturingWeek() const;
   void setManufacturingWeek(const char);
-  const std::string getPartNumber();
+  std::string getPartNumber() const;
   void setPartNumber(const std::string);
-  const FormFactor getFormFactor();
-  void setFormFactor(const FormFactor);
-  const Density getDensity();
-  void setDensity(const Density);
+  ddr5_structs::FormFactor getFormFactor() const;
+  void setFormFactor(const ddr5_structs::FormFactor);
+  ddr5_structs::Density getDensity() const;
+  void setDensity(const ddr5_structs::Density);
 
-  const unsigned short gettAA_tick();
+  unsigned short gettAA_tick() const;
   void settAA_tick(const unsigned short);
-  const unsigned short gettRCD_tick();
+  unsigned short gettRCD_tick() const;
   void settRCD_tick(const unsigned short);
-  const unsigned short gettRP_tick();
+  unsigned short gettRP_tick() const;
   void settRP_tick(const unsigned short);
-  const unsigned short gettRAS_tick();
+  unsigned short gettRAS_tick() const;
   void settRAS_tick(const unsigned short);
-  const unsigned short gettRC_tick();
+  unsigned short gettRC_tick() const;
   void settRC_tick(const unsigned short);
-  const unsigned short gettWR_tick();
+  unsigned short gettWR_tick() const;
   void settWR_tick(const unsigned short);
-  const unsigned short gettRFC1_slr_tick();
+  unsigned short gettRFC1_slr_tick() const;
   void settRFC1_slr_tick(const unsigned short);
-  const unsigned short gettRFC2_slr_tick();
+  unsigned short gettRFC2_slr_tick() const;
   void settRFC2_slr_tick(const unsigned short);
-  const unsigned short gettRFCsb_slr_tick();
+  unsigned short gettRFCsb_slr_tick() const;
   void settRFCsb_slr_tick(const unsigned short);
-  const unsigned short gettRFC1_dlr_tick();
+  unsigned short gettRFC1_dlr_tick() const;
   void settRFC1_dlr_tick(const unsigned short);
-  const unsigned short gettRFC2_dlr_tick();
+  unsigned short gettRFC2_dlr_tick() const;
   void settRFC2_dlr_tick(const unsigned short);
-  const unsigned short gettRFCsb_dlr_tick();
+  unsigned short gettRFCsb_dlr_tick() const;
   void settRFCsb_dlr_tick(const unsigned short);
-  const unsigned short gettRRD_L_tick();
+  unsigned short gettRRD_L_tick() const;
   void settRRD_L_tick(const unsigned short);
-  const unsigned short gettCCD_L_tick();
+  unsigned short gettCCD_L_tick() const;
   void settCCD_L_tick(const unsigned short);
-  const unsigned short gettCCD_L_WR_tick();
+  unsigned short gettCCD_L_WR_tick() const;
   void settCCD_L_WR_tick(unsigned short);
-  const unsigned short gettCCD_L_WR2_tick();
+  unsigned short gettCCD_L_WR2_tick() const;
   void settCCD_L_WR2_tick(const unsigned short);
-  const unsigned short gettFAW_tick();
+  unsigned short gettFAW_tick() const;
   void settFAW_tick(const unsigned short);
-  const unsigned short gettCCD_L_WTR_tick();
+  unsigned short gettCCD_L_WTR_tick() const;
   void settCCD_L_WTR_tick(const unsigned short);
-  const unsigned short gettCCD_S_WTR_tick();
+  unsigned short gettCCD_S_WTR_tick() const;
   void settCCD_S_WTR_tick(const unsigned short);
-  const unsigned short gettRTP_tick();
+  unsigned short gettRTP_tick() const;
   void settRTP_tick(const unsigned short);
-  const unsigned short gettCCD_M_tick();
+  unsigned short gettCCD_M_tick() const;
   void settCCD_M_tick(const unsigned short);
-  const unsigned short gettCCD_M_WR_tick();
+  unsigned short gettCCD_M_WR_tick() const;
   void settCCD_M_WR_tick(const unsigned short);
-  const unsigned short gettCCD_M_WTR_tick();
+  unsigned short gettCCD_M_WTR_tick() const;
   void settCCD_M_WTR_tick(const unsigned short);
 
-  const unsigned short getVPP();
+  unsigned short getVPP() const;
   void setVPP(const unsigned short);
 
-  const unsigned short getVDD();
+  unsigned short getVDD() const;
   void setVDD(const unsigned short);
 
-  const unsigned short getVDDQ();
+  unsigned short getVDDQ() const;
   void setVDDQ(const unsigned short);
 
-  const bool isStandardTimings();
+  bool isStandardTimings() const;
   void setStandardTimings(const bool);
 
-  const unsigned short calculateJedecCRC();
-  const unsigned short getCRC();
+  unsigned short calculateJedecCRC() const;
+  unsigned short getCRC() const;
   void setCRC(const unsigned short);
   void fixCRC();
   // Fixes the base CRC and, when present, the XMP and EXPO checksums.
   void fixAllCRCs();
 
-  const bool isXMPPresent();
-  const bool isEXPOPresent();
-  const bool isCRCValid();
+  bool isXMPPresent() const;
+  bool isEXPOPresent() const;
+  bool isCRCValid() const;
 
   // Byte 0: SPD device size in bytes (0 if undefined) and beta level.
-  const unsigned short getSPDDeviceSize();
-  const unsigned char getBetaLevel();
+  unsigned short getSPDDeviceSize() const;
+  unsigned char getBetaLevel() const;
 
   // Byte 1 and 192: SPD revisions of the base and module-specific sections.
-  const unsigned char getBaseRevision();
+  unsigned char getBaseRevision() const;
   void setBaseRevision(const unsigned char);
-  const unsigned char getModuleRevision();
+  unsigned char getModuleRevision() const;
   void setModuleRevision(const unsigned char);
 
   // Byte 3 bits 7-4
-  const HybridMedia getHybridMedia();
-  void setHybridMedia(const HybridMedia);
+  ddr5_structs::HybridMedia getHybridMedia() const;
+  void setHybridMedia(const ddr5_structs::HybridMedia);
 
   // Byte 4 bits 7-5
-  const DiesPerPackage getDiesPerPackage();
-  void setDiesPerPackage(const DiesPerPackage);
+  ddr5_structs::DiesPerPackage getDiesPerPackage() const;
+  void setDiesPerPackage(const ddr5_structs::DiesPerPackage);
 
   // Byte 12-14: SDRAM features
-  const bool isSPPRPerBank();  // false: one repair element per bank group
+  bool isSPPRPerBank() const;  // false: one repair element per bank group
   void setSPPRPerBank(const bool);
-  const bool isSPPRUndoLockSupported();
+  bool isSPPRUndoLockSupported() const;
   void setSPPRUndoLockSupported(const bool);
-  const bool isBL32Supported();
+  bool isBL32Supported() const;
   void setBL32Supported(const bool);
-  const bool isMBISTPPRSupported();
+  bool isMBISTPPRSupported() const;
   void setMBISTPPRSupported(const bool);
-  const bool isPASRSupported();
+  bool isPASRSupported() const;
   void setPASRSupported(const bool);
-  const DCAType getDCAType();
-  void setDCAType(const DCAType);
-  const bool isPRACSupported();
+  ddr5_structs::DCAType getDCAType() const;
+  void setDCAType(const ddr5_structs::DCAType);
+  bool isPRACSupported() const;
   void setPRACSupported(const bool);
-  const bool isWideTemperatureSenseSupported();
+  bool isWideTemperatureSenseSupported() const;
   void setWideTemperatureSenseSupported(const bool);
-  const bool isWritebackSuppressionSupported();
+  bool isWritebackSuppressionSupported() const;
   void setWritebackSuppressionSupported(const bool);
-  const bool isWritebackSuppressionInMR15();  // false: MR9
+  bool isWritebackSuppressionInMR15() const;  // false: MR9
   void setWritebackSuppressionInMR15(const bool);
-  const bool isBoundedFaultSupported();
+  bool isBoundedFaultSupported() const;
   void setBoundedFaultSupported(const bool);
 
   // Bytes 194-213 and 240-243
-  const DeviceInfo getSPDHub();
-  const DeviceInfo getPMIC(const unsigned int index);  // 0-2
-  const DeviceInfo getThermalSensors();
-  const DeviceInfo getClockDriver();
+  DeviceInfo getSPDHub() const;
+  DeviceInfo getPMIC(const unsigned int index) const;  // 0-2
+  DeviceInfo getThermalSensors() const;
+  DeviceInfo getClockDriver() const;
 
   // Byte 229 (JESD400-5C)
-  const bool isVinBulkFuseInstalled();
+  bool isVinBulkFuseInstalled() const;
   void setVinBulkFuseInstalled(const bool);
-  const bool isVinBulkTVSInstalled();
+  bool isVinBulkTVSInstalled() const;
   void setVinBulkTVSInstalled(const bool);
-  const bool isVinMgmtTVSInstalled();
+  bool isVinMgmtTVSInstalled() const;
   void setVinMgmtTVSInstalled(const bool);
 
   // Byte 233
-  const OperatingTemperatureRange getOperatingTemperatureRange();
-  void setOperatingTemperatureRange(const OperatingTemperatureRange);
-  const bool hasHeatSpreader();
+  ddr5_structs::OperatingTemperatureRange getOperatingTemperatureRange() const;
+  void setOperatingTemperatureRange(const ddr5_structs::OperatingTemperatureRange);
+  bool hasHeatSpreader() const;
   void setHeatSpreader(const bool);
-  const unsigned short getDRAMRows();  // 1-4, or 0 if undefined
+  unsigned short getDRAMRows() const;  // 1-4, or 0 if undefined
   void setDRAMRows(const unsigned short);
 
   // Bytes 244-246: CUDIMM/CSODIMM clock driver output settings
-  const bool isQCKOutputEnabled(const QCKOutput);
-  void setQCKOutputEnabled(const QCKOutput, const bool);
-  const QCKDriveStrength getQCKDriveStrength(const QCKOutput);
-  void setQCKDriveStrength(const QCKOutput, const QCKDriveStrength);
-  const QCKSlewRate getQCKSlewRate(const bool channelB);
-  void setQCKSlewRate(const bool channelB, const QCKSlewRate);
+  bool isQCKOutputEnabled(const ddr5_structs::QCKOutput) const;
+  void setQCKOutputEnabled(const ddr5_structs::QCKOutput, const bool);
+  ddr5_structs::QCKDriveStrength getQCKDriveStrength(const ddr5_structs::QCKOutput) const;
+  void setQCKDriveStrength(const ddr5_structs::QCKOutput, const ddr5_structs::QCKDriveStrength);
+  ddr5_structs::QCKSlewRate getQCKSlewRate(const bool channelB) const;
+  void setQCKSlewRate(const bool channelB, const ddr5_structs::QCKSlewRate);
 
   // BIOS error logs (JESD400-5 section 21) in the end-user bytes 640-1023,
   // which XMP and EXPO also use. Returns the byte offset of each valid log.
-  const std::vector<size_t> findErrorLogs();
+  std::vector<size_t> findErrorLogs() const;
 
-  // Static methods
-  static bool isXMPPresentStatic(const SPD_Struct &);
-  static bool isEXPOPresentStatic(const SPD_Struct &);
+  static bool isEXPOPresentStatic(const ddr5_structs::SPD_Struct &);
 
-  const QByteArray getBytes();
+  QByteArray getBytes() const;
 
   // Reads a 1 KB SPD dump, or a 2 KB one whose second kilobyte is kept as
   // extraBytes. Returns nullptr and sets error if it isn't a DDR5 SPD.
   static std::unique_ptr<DDR5SPD> fromBytes(const QByteArray &bytes, SPDLoadError &error);
 
-  DDR5SPD(SPD_Struct);
-  DDR5SPD(SPD_Struct, QByteArray);
+  DDR5SPD(ddr5_structs::SPD_Struct);
+  DDR5SPD(ddr5_structs::SPD_Struct, QByteArray);
   // The XMP and EXPO bundles refer to this object's own bytes; a copy would
   // keep editing the original's.
   DDR5SPD(const DDR5SPD &) = delete;
