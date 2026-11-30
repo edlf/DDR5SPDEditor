@@ -21,7 +21,12 @@ unsigned short TimeToTicksDDR5_RFC(const unsigned int time, const unsigned int m
 
 unsigned short TicksToTimeDDR5(const unsigned int ticks, const unsigned int minCycleTime);
 
-unsigned short TicksToTimeDDR5_RFC(const unsigned int ticks, const unsigned int minCycleTime);
+// Inverse of TimeToTicksDDR5(ns * 1000, minCycleTime) (equivalently
+// TimeToTicksDDR5_RFC(ns, minCycleTime)) for timings stored in whole
+// nanoseconds (tRFC*): the smallest ns that is at least
+// `ticks` clock cycles. At 1 ns resolution not every tick count exists, so
+// the result can round up to the next one.
+unsigned short TicksToNanosecondsDDR5(const unsigned int ticks, const unsigned int minCycleTime);
 
 unsigned short TicksToTimeDDR5Middle(const unsigned int ticks, const unsigned int minCycleTime);
 

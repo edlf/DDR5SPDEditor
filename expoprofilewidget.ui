@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>EXPOProfileWidget</class>
+ <widget class="QWidget" name="EXPOProfileWidget">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1211</width>
+    <height>491</height>
+   </rect>
+  </property>
+  <widget class="QGroupBox" name="groupBoxVoltages">
+   <property name="geometry">
+    <rect>
+     <x>610</x>
+     <y>90</y>
+     <width>591</width>
+     <height>71</height>
+    </rect>
+   </property>
+   <property name="title">
+    <string>Voltages</string>
+   </property>
+   <widget class="QWidget" name="gridLayoutWidget_1">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>30</y>
+      <width>571</width>
+      <height>34</height>
+     </rect>
+    </property>
+    <layout class="QGridLayout" name="gridLayoutVoltages">
+     <item row="0" column="1">
+      <widget class="QSpinBox" name="sbVDD">
+       <property name="minimum">
+        <number>110</number>
+       </property>
+       <property name="maximum">
+        <number>200</number>
+       </property>
+       <property name="singleStep">
+        <number>5</number>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="4">
+      <widget class="QLabel" name="lVPP">
+       <property name="text">
+        <string>VPP</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="5">
+      <widget class="QSpinBox" name="sbVPP">
+       <property name="minimum">
+        <number>110</number>
+       </property>
+       <property name="maximum">
+        <number>200</number>
+       </property>
+       <property name="singleStep">
+        <number>5</number>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="3">
+      <widget class="QSpinBox" name="sbVDDQ">
+       <property name="minimum">
+        <number>110</number>
+       </property>
+       <property name="maximum">
+        <number>200</number>
+       </property>
+       <property name="singleStep">
+        <number>5</number>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="2">
+      <widget class="QLabel" name="lVDDQ">
+       <property name="text">
+        <string>VDDQ</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="0">
+      <widget class="QLabel" name="lVDD">
+       <property name="text">
+        <string>VDD</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+  </widget>
+  <widget class="QGroupBox" name="groupBoxHeader">
+   <property name="geometry">
+    <rect>
+     <x>610</x>
+     <y>10</y>
+     <width>591</width>
+     <height>71</height>
+    </rect>
+   </property>
+   <property name="title">
+    <string>Profile</string>
+   </property>
+   <widget class="QWidget" name="gridLayoutWidget_2">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>30</y>
+      <width>361</width>
+      <height>34</height>
+     </rect>
+    </property>
+    <layout class="QGridLayout" name="gridLayout_Profile">
+     <item row="0" column="1">
+      <widget class="QLabel" name="lDMMc">
+       <property name="text">
+        <string>DIMMs per channel</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="2">
+      <widget class="QComboBox" name="cbDimmPChannel">
+       <item>
+        <property name="text">
+         <string>1 DIMM</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>2 DIMM</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>3 DIMM</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>4 DIMM</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item row="0" column="3">
+      <widget class="QCheckBox" name="cbEnabled">
+       <property name="text">
+        <string>Enabled</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+  </widget>
+  <widget class="QGroupBox" name="groupBoxFrequency">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>10</y>
+     <width>591</width>
+     <height>101</height>
+    </rect>
+   </property>
+   <property name="title">
+    <string>Frequency</string>
+   </property>
+   <widget class="QWidget" name="gridLayoutWidget_3">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>30</y>
+      <width>481</width>
+      <height>61</height>
+     </rect>
+    </property>
+    <layout class="QGridLayout" name="gridLayoutFrequency">
+     <property name="verticalSpacing">
+      <number>0</number>
+     </property>
+     <item row="0" column="1">
+      <widget class="QSpinBox" name="spinMinCycleTime">
+       <property name="maximum">
+        <number>65000</number>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="0">
+      <widget class="QLabel" name="lMinCycleTime">
+       <property name="text">
+        <string>Minimum cycle time</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="3">
+      <widget class="QLabel" name="lFrequencyValue">
+       <property name="text">
+        <string>0 MHz</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="2">
+      <widget class="QLabel" name="lFrequency">
+       <property name="text">
+        <string>Frequency</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="2">
+      <widget class="QLabel" name="labelMT">
+       <property name="text">
+        <string>Megatransfers:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="3">
+      <widget class="QLabel" name="lMTValue">
+       <property name="text">
+        <string>0 MT/s</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+  </widget>
+  <widget class="QGroupBox" name="groupBoxTimings">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>120</y>
+     <width>591</width>
+     <height>361</height>
+    </rect>
+   </property>
+   <property name="title">
+    <string>Timings</string>
+   </property>
+   <widget class="QWidget" name="gridLayoutWidget_4">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>30</y>
+      <width>571</width>
+      <height>331</height>
+     </rect>
+    </property>
+    <layout class="QGridLayout" name="gridLayout">
+     <property name="horizontalSpacing">
+      <number>8</number>
+     </property>
+     <property name="verticalSpacing">
+      <number>2</number>
+     </property>
+     <item row="0" column="1" rowspan="10">
+      <widget class="Line" name="timingSeparator">
+       <property name="orientation">
+        <enum>Qt::Vertical</enum>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="0">
+      <widget class="TimingHeader" name="timingHeaderLeft">
+      </widget>
+     </item>
+     <item row="0" column="2">
+      <widget class="TimingHeader" name="timingHeaderRight">
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="TimingEdit" name="timing_tAA">
+       <property name="label">
+        <string notr="true">tAA</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="0">
+      <widget class="TimingEdit" name="timing_tRCD">
+       <property name="label">
+        <string notr="true">tRCD</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="0">
+      <widget class="TimingEdit" name="timing_tRP">
+       <property name="label">
+        <string notr="true">tRP</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="0">
+      <widget class="TimingEdit" name="timing_tRAS">
+       <property name="label">
+        <string notr="true">tRAS</string>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="0">
+      <widget class="TimingEdit" name="timing_tRC">
+       <property name="label">
+        <string notr="true">tRC</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="0">
+      <widget class="TimingEdit" name="timing_tWR">
+       <property name="label">
+        <string notr="true">tWR</string>
+       </property>
+      </widget>
+     </item>
+     <item row="7" column="0">
+      <widget class="TimingEdit" name="timing_tRFC1">
+       <property name="label">
+        <string notr="true">tRFC1</string>
+       </property>
+       <property name="ticksMaximum">
+        <number>4000</number>
+       </property>
+      </widget>
+     </item>
+     <item row="8" column="0">
+      <widget class="TimingEdit" name="timing_tRFC2">
+       <property name="label">
+        <string notr="true">tRFC2</string>
+       </property>
+       <property name="ticksMaximum">
+        <number>4000</number>
+       </property>
+      </widget>
+     </item>
+     <item row="9" column="0">
+      <widget class="TimingEdit" name="timing_tRFC">
+       <property name="label">
+        <string notr="true">tRFC</string>
+       </property>
+       <property name="ticksMaximum">
+        <number>4000</number>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="2">
+      <widget class="TimingEdit" name="timing_tRRD_L">
+       <property name="label">
+        <string notr="true">tRRD_L</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="2">
+      <widget class="TimingEdit" name="timing_tCCD_L">
+       <property name="label">
+        <string notr="true">tCCD_L</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="2">
+      <widget class="TimingEdit" name="timing_tCCD_L_WR">
+       <property name="label">
+        <string notr="true">tCCD_L_WR</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="2">
+      <widget class="TimingEdit" name="timing_tCCD_L_WR2">
+       <property name="label">
+        <string notr="true">tCCD_L_WR2</string>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="2">
+      <widget class="TimingEdit" name="timing_tFAW">
+       <property name="label">
+        <string notr="true">tFAW</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="2">
+      <widget class="TimingEdit" name="timing_tCCD_L_WTR">
+       <property name="label">
+        <string notr="true">tCCD_L_WTR</string>
+       </property>
+      </widget>
+     </item>
+     <item row="7" column="2">
+      <widget class="TimingEdit" name="timing_tCCD_S_WTR">
+       <property name="label">
+        <string notr="true">tCCD_S_WTR</string>
+       </property>
+      </widget>
+     </item>
+     <item row="8" column="2">
+      <widget class="TimingEdit" name="timing_tRTP">
+       <property name="label">
+        <string notr="true">tRTP</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+  </widget>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>TimingEdit</class>
+   <extends>QWidget</extends>
+   <header>timingedit.h</header>
+  </customwidget>
+  <customwidget>
+   <class>TimingHeader</class>
+   <extends>QWidget</extends>
+   <header>timingedit.h</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

@@ -5,6 +5,8 @@ project(DDR5SPDEditor VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
+# Generated ui_*.h files include custom widget headers such as timingedit.h.
+set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +22,8 @@ set(PROJECT_SOURCES
         mainwindow.cpp
         mainwindow.h
         mainwindow.ui
+        xmpprofilewidget.ui
+        expoprofilewidget.ui
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -38,6 +42,10 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         mainwindow_xmp.cpp
         mainwindow_expo.cpp
         profiletab.h
+        timingedit.h
+        timingedit.cpp
+        caslatencyedit.h
+        caslatencyedit.cpp
         mainwindow_misc.cpp
     )
 else()

@@ -1,5 +1,6 @@
 #include "utilities.h"
 
+#include <algorithm>
 #include <format>
 #include <string>
 
@@ -63,21 +64,28 @@ unsigned short TicksToTimeDDR5(const unsigned int ticks, const unsigned int minC
   // Round up
   time += 1000.0;
 
-  return static_cast<unsigned short>(time / 1000);
+  // Timings are 16-bit picosecond fields: saturate instead of wrapping.
+  return static_cast<unsigned short>(std::min(time / 1000, 65535.0));
 }
 
-unsigned short TicksToTimeDDR5_RFC(const unsigned int ticks, const unsigned int minCycleTime) {
-  if (minCycleTime == 0) {
+unsigned short TicksToNanosecondsDDR5(const unsigned int ticks, const unsigned int minCycleTime) {
+  if (minCycleTime == 0 || ticks == 0) {
     return 0;
   }
 
-  double frequency = (1.0 / (minCycleTime));
-  double time = (S10E6 * (ticks / 1000.0) - S10E6) / ((1000 - correctionFactor) * frequency);
+  // Start from the exact picosecond inverse, then step to the smallest whole
+  // nanosecond value that converts back to at least `ticks`.
+  const double picoseconds = (ticks - 1) * minCycleTime * 1000.0 / (1000 - correctionFactor);
+  unsigned int ns = static_cast<unsigned int>(picoseconds / 1000);
+  constexpr unsigned int maxNs = 65535;
 
-  // Round up
-  time += 1000.0;
-
-  return static_cast<unsigned short>(time / 1000);
+  while (ns < maxNs && TimeToTicksDDR5(ns * 1000, minCycleTime) < ticks) {
+    ns++;
+  }
+  while (ns > 0 && TimeToTicksDDR5((ns - 1) * 1000, minCycleTime) >= ticks) {
+    ns--;
+  }
+  return static_cast<unsigned short>(ns);
 }
 
 unsigned short TicksToTimeDDR5Middle(const unsigned int ticks, const unsigned int minCycleTime) {

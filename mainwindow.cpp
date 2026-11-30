@@ -3,6 +3,7 @@
 #include "./ui_mainwindow.h"
 #include "ddr5spd_structs.h"
 #include "profiletab.h"
+#include "timingedit.h"
 #include "utilities.h"
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
@@ -425,52 +426,11 @@ void MainWindow::clearUI() {
   ui->labelMTValue->setText(emptyValue);
 
   // CAS
-  for (int cl = profiletab::minCL; cl <= profiletab::maxCL; cl += 2) {
-    profiletab::findWidget<QCheckBox>(this, QString("cbCL%1").arg(cl), "")->setChecked(false);
-  }
+  ui->casLatencies->clear();
 
-  ui->spinBoxtAA->setValue(0);
-  ui->spinBoxtAA_Ticks->setValue(0);
-  ui->spinBoxtRCD->setValue(0);
-  ui->spinBoxtRCD_Ticks->setValue(0);
-  ui->spinBoxtRP->setValue(0);
-  ui->spinBoxtRP_Ticks->setValue(0);
-  ui->spinBoxtRAS->setValue(0);
-  ui->spinBoxtRAS_Ticks->setValue(0);
-  ui->spinBoxtRC->setValue(0);
-  ui->spinBoxtRC_Ticks->setValue(0);
-  ui->spinBoxtWR->setValue(0);
-  ui->spinBoxtWR_Ticks->setValue(0);
-  ui->spinBoxtRFC1->setValue(0);
-  ui->spinBoxtRFC1_Ticks->setValue(0);
-  ui->spinBoxtRFC2->setValue(0);
-  ui->spinBoxtRFC2_Ticks->setValue(0);
-  ui->spinBoxtRFC->setValue(0);
-  ui->spinBoxtRFC_Ticks->setValue(0);
-  ui->spinBoxtRRD_L->setValue(0);
-  ui->spinBoxtRRD_L_LCLK->setValue(0);
-  ui->spinBoxtRRD_L_Ticks->setValue(0);
-  ui->spinBoxtCCD_L->setValue(0);
-  ui->spinBoxtCCD_L_LCLK->setValue(0);
-  ui->spinBoxtCCD_L_Ticks->setValue(0);
-  ui->spinBoxtCCD_L_WR->setValue(0);
-  ui->spinBoxtCCD_L_WR_LCLK->setValue(0);
-  ui->spinBoxtCCD_L_WR_Ticks->setValue(0);
-  ui->spinBoxtCCD_L_WR2->setValue(0);
-  ui->spinBoxtCCD_L_WR2_LCLK->setValue(0);
-  ui->spinBoxtCCD_L_WR2_Ticks->setValue(0);
-  ui->spinBoxtFAW->setValue(0);
-  ui->spinBoxtFAW_LCLK->setValue(0);
-  ui->spinBoxtFAW_Ticks->setValue(0);
-  ui->spinBoxtCCD_L_WTR->setValue(0);
-  ui->spinBoxtCCD_L_WTR_LCLK->setValue(0);
-  ui->spinBoxtCCD_L_WTR_Ticks->setValue(0);
-  ui->spinBoxtCCD_S_WTR->setValue(0);
-  ui->spinBoxtCCD_S_WTR_LCLK->setValue(0);
-  ui->spinBoxtCCD_S_WTR_Ticks->setValue(0);
-  ui->spinBoxtRTP->setValue(0);
-  ui->spinBoxtRTP_LCLK->setValue(0);
-  ui->spinBoxtRTP_Ticks->setValue(0);
+  for (auto *timing : ui->tabJEDEC->findChildren<TimingEdit *>()) {
+    timing->clear();
+  }
 }
 
 void MainWindow::reloadUI() {

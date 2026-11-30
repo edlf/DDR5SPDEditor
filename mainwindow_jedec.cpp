@@ -3,15 +3,14 @@
 #include "./ui_mainwindow.h"
 #include "mainwindow.h"
 #include "profiletab.h"
+#include "timingedit.h"
 
 using namespace profiletab;
 
 namespace {
 
-// A JEDEC timing has three spin boxes: spinBox<name> (ps), spinBox<name>_Ticks
-// and, for some, spinBox<name>_LCLK (lower limit in clocks). Unlike the XMP
-// and EXPO tabs, ticks are editable here. setTick is null for the refresh
-// timings, whose tick count can't be edited yet.
+// Accessors behind one TimingEdit row (named timing_<name> in mainwindow.ui).
+// The refresh timings are the single-rank (slr) values, stored in whole ns.
 struct JEDECTiming {
   const char *name;
   const unsigned short (DDR5SPD::*get)();
@@ -35,9 +34,9 @@ const std::vector<JEDECTiming> jedecTimings = {
     JEDEC_TIMING(tRAS),
     JEDEC_TIMING(tRC),
     JEDEC_TIMING(tWR),
-    {"tRFC1", &S::gettRFC1_slr, &S::settRFC1_slr, &S::gettRFC1_slr_tick, nullptr},
-    {"tRFC2", &S::gettRFC2_slr, &S::settRFC2_slr, &S::gettRFC2_slr_tick, nullptr},
-    {"tRFC", &S::gettRFCsb_slr, &S::settRFCsb_slr, &S::gettRFCsb_slr_tick, nullptr},
+    {"tRFC1", &S::gettRFC1_slr, &S::settRFC1_slr, &S::gettRFC1_slr_tick, &S::settRFC1_slr_tick},
+    {"tRFC2", &S::gettRFC2_slr, &S::settRFC2_slr, &S::gettRFC2_slr_tick, &S::settRFC2_slr_tick},
+    {"tRFC", &S::gettRFCsb_slr, &S::settRFCsb_slr, &S::gettRFCsb_slr_tick, &S::settRFCsb_slr_tick},
     JEDEC_TIMING_LCLK(tRRD_L),
     JEDEC_TIMING_LCLK(tCCD_L),
     JEDEC_TIMING_LCLK(tCCD_L_WR),
@@ -51,43 +50,56 @@ const std::vector<JEDECTiming> jedecTimings = {
 #undef JEDEC_TIMING
 #undef JEDEC_TIMING_LCLK
 
+TimingEdit *timingEdit(QWidget *tab, const JEDECTiming &t) {
+  return findWidget<TimingEdit>(tab, QString("timing_%1").arg(t.name));
+}
+
 }  // namespace
 
 void MainWindow::setupJEDECTab() {
   Accessor<DDR5SPD> jedec = [this]() -> DDR5SPD & { return *spd; };
 
-  connectCASLatencies(this, "", jedec);
-  connectVoltages(this, "JEDEC", jedec);
+  connectCASLatencies(ui->tabJEDEC, jedec);
+  connectVoltages(ui->tabJEDEC, jedec);
 
   for (const JEDECTiming &t : jedecTimings) {
-    auto *value = findWidget<QSpinBox>(this, QString("spinBox%1").arg(t.name), "");
-    auto *ticks = findWidget<QSpinBox>(this, QString("spinBox%1_Ticks").arg(t.name), "");
+    TimingEdit *edit = timingEdit(ui->tabJEDEC, t);
 
-    auto restore = [this, t, value, ticks] {
-      value->setValue((spd->*t.get)());
-      ticks->setValue((spd->*t.getTick)());
+    auto restore = [this, t, edit] {
+      edit->setTime((spd->*t.get)());
+      edit->setTicks((spd->*t.getTick)());
     };
 
-    connect(value, &QSpinBox::valueChanged, this, [this, t, ticks](int v) {
+    connect(edit, &TimingEdit::timeChanged, this, [this, t, edit](int v) {
       (spd->*t.set)(v);
-      ticks->setValue((spd->*t.getTick)());
+      edit->setTicks((spd->*t.getTick)());
     });
-    connect(ticks, &QSpinBox::valueChanged, this, [this, t, value](int v) {
-      // Also fires when the time box above updates the ticks; ignore that echo.
-      if (t.setTick == nullptr || v == (spd->*t.getTick)()) {
+    connect(edit, &TimingEdit::ticksChanged, this, [this, t, edit](int v) {
+      // Nothing to do if the entered count is what the SPD already holds.
+      if (v == (spd->*t.getTick)()) {
+        return;
+      }
+      // Ticks mean nothing without a cycle time; don't zero the timing.
+      if (spd->getMinCycleTime() == 0) {
+        edit->setTicks((spd->*t.getTick)());
         return;
       }
       (spd->*t.setTick)(v);
-      value->setValue((spd->*t.get)());
+      // tRFC is stored in whole ns, so the result can round up a tick, even
+      // past the box's maximum; then use the largest count that still fits.
+      while ((spd->*t.getTick)() > edit->ticksMaximum() && (spd->*t.get)() > 0) {
+        (spd->*t.set)((spd->*t.get)() - 1);
+      }
+      edit->setTime((spd->*t.get)());
+      edit->setTicks((spd->*t.getTick)());
     });
-    connect(value, &QSpinBox::editingFinished, this, restore);
-    connect(ticks, &QSpinBox::editingFinished, this, restore);
+    connect(edit, &TimingEdit::timeEditingFinished, this, restore);
+    connect(edit, &TimingEdit::ticksEditingFinished, this, restore);
 
     if (t.getLowerLimit != nullptr) {
-      auto *lowerLimit = findWidget<QSpinBox>(this, QString("spinBox%1_LCLK").arg(t.name), "");
-      connect(lowerLimit, &QSpinBox::valueChanged, this, [this, t](int v) { (spd->*t.setLowerLimit)(v); });
-      connect(lowerLimit, &QSpinBox::editingFinished, this,
-              [this, t, lowerLimit] { lowerLimit->setValue((spd->*t.getLowerLimit)()); });
+      connect(edit, &TimingEdit::lowerLimitChanged, this, [this, t](int v) { (spd->*t.setLowerLimit)(v); });
+      connect(edit, &TimingEdit::lowerLimitEditingFinished, this,
+              [this, t, edit] { edit->setLowerLimit((spd->*t.getLowerLimit)()); });
     }
   }
 }
@@ -102,17 +114,18 @@ void MainWindow::reloadJEDECTab() {
   ui->labelFrequencyValue->setText(frequencyStr);
   ui->labelMTValue->setText(mtStr);
 
-  reloadCASLatencies(this, "", *spd);
+  reloadCASLatencies(ui->tabJEDEC, *spd);
 
   for (const JEDECTiming &t : jedecTimings) {
-    findWidget<QSpinBox>(this, QString("spinBox%1").arg(t.name), "")->setValue((spd->*t.get)());
-    findWidget<QSpinBox>(this, QString("spinBox%1_Ticks").arg(t.name), "")->setValue((spd->*t.getTick)());
+    TimingEdit *edit = timingEdit(ui->tabJEDEC, t);
+    edit->setTime((spd->*t.get)());
+    edit->setTicks((spd->*t.getTick)());
     if (t.getLowerLimit != nullptr) {
-      findWidget<QSpinBox>(this, QString("spinBox%1_LCLK").arg(t.name), "")->setValue((spd->*t.getLowerLimit)());
+      edit->setLowerLimit((spd->*t.getLowerLimit)());
     }
   }
 
-  reloadVoltages(this, "JEDEC", *spd);
+  reloadVoltages(ui->tabJEDEC, *spd);
 }
 
 void MainWindow::on_spinMinCycleTime_valueChanged(int value) {

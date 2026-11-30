@@ -73,9 +73,9 @@ class MainWindow : public QMainWindow {
   void setDensity(const unsigned int val);
 
  private:
-  // One XMP profile tab and its menu actions.
+  // One XMP profile tab and its menu actions. Each tab page holds its own
+  // instance of the form in xmpprofilewidget.ui.
   struct XMPTab {
-    QString suffix;  // widget name suffix in mainwindow.ui, e.g. "XMP1"
     XMP3_Profile XMP3_Bundle::*profile;
     // XMP profile 3 and user profile 1 share their bytes with the EXPO block,
     // so they are not editable while EXPO is present.
@@ -86,22 +86,24 @@ class MainWindow : public QMainWindow {
     void (XMP3_Bundle::*setEnabled)(const bool);
     const std::string (XMP3_Bundle::*getName)();
     void (XMP3_Bundle::*setName)(const std::string);
+    const char *fixedName;  // read-only name shown for user profiles
     QWidget *tab;
     QAction *wipe;
     QAction *loadSample;
     QAction *exportProfile;
     QAction *importProfile;
+    QWidget *form = nullptr;  // created in setupXMPTabs()
   };
 
-  // One EXPO profile tab and its menu actions.
+  // One EXPO profile tab and its menu actions; the form is expoprofilewidget.ui.
   struct EXPOTab {
-    QString suffix;  // e.g. "EXPO1"
     EXPO_Profile EXPO_Bundle::*profile;
     const bool (EXPO_Bundle::*isEnabled)();
     void (EXPO_Bundle::*setEnabled)(const bool);
     QWidget *tab;
     QAction *exportProfile;
     QAction *importProfile;
+    QWidget *form = nullptr;  // created in setupEXPOTabs()
   };
 
   void setupJEDECTab();
