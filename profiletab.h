@@ -18,6 +18,7 @@
 
 #include "caslatencyedit.h"
 #include "ddr5spd.h"
+#include "timingedit.h"
 #include "expo.h"
 #include "xmp3.h"
 
@@ -54,8 +55,8 @@ struct Voltage {
   void (P::*set)(const unsigned short);
 };
 
-// Profile accessors for one timing. Widgets are sb<name>, l<name>_Ticks and,
-// when the profile stores a lower limit in clocks, sb<name>_LCLK.
+// Profile accessors for one timing, shown by the TimingEdit named
+// timing_<name>. Lower limits only exist in XMP profiles.
 template <class P>
 struct Timing {
   const char *name;
@@ -201,34 +202,38 @@ void reloadCASLatencies(QObject *root, P &profile) {
   }
 }
 
-// Tick labels depend on both the timing and the minimum cycle time.
+template <class P>
+TimingEdit *timingEdit(QObject *root, const Timing<P> &t) {
+  return findWidget<TimingEdit>(root, QString("timing_%1").arg(t.name));
+}
+
+// Tick counts depend on both the timing and the minimum cycle time.
 template <class P>
 void reloadTicks(QObject *root, P &profile) {
   for (const auto &t : timings<P>()) {
-    findWidget<QLabel>(root, QString("l%1_Ticks").arg(t.name))->setText(QString::number((profile.*t.tick)()));
+    timingEdit(root, t)->setTicks((profile.*t.tick)());
   }
 }
 
 template <class P>
 void connectTimings(QObject *root, Accessor<P> profile) {
   for (const auto &t : timings<P>()) {
-    auto *value = findWidget<QSpinBox>(root, QString("sb%1").arg(t.name));
-    auto *ticks = findWidget<QLabel>(root, QString("l%1_Ticks").arg(t.name));
-    auto showTicks = [=] { ticks->setText(QString::number((profile().*t.tick)())); };
+    TimingEdit *edit = timingEdit(root, t);
+    auto showTicks = [=] { edit->setTicks((profile().*t.tick)()); };
 
-    QObject::connect(value, &QSpinBox::valueChanged, root, [=](int v) {
+    QObject::connect(edit, &TimingEdit::timeChanged, root, [=](int v) {
       (profile().*t.set)(v);
       showTicks();
     });
-    QObject::connect(value, &QSpinBox::editingFinished, root, [=] {
-      value->setValue((profile().*t.get)());
+    QObject::connect(edit, &TimingEdit::timeEditingFinished, root, [=] {
+      edit->setTime((profile().*t.get)());
       showTicks();
     });
 
     if (t.getLowerLimit != nullptr) {
-      auto *lowerLimit = findWidget<QSpinBox>(root, QString("sb%1_LCLK").arg(t.name));
-      QObject::connect(lowerLimit, &QSpinBox::valueChanged, root, [=](int v) { (profile().*t.setLowerLimit)(v); });
-      QObject::connect(lowerLimit, &QSpinBox::editingFinished, root, [=] { lowerLimit->setValue((profile().*t.getLowerLimit)()); });
+      QObject::connect(edit, &TimingEdit::lowerLimitChanged, root, [=](int v) { (profile().*t.setLowerLimit)(v); });
+      QObject::connect(edit, &TimingEdit::lowerLimitEditingFinished, root,
+                       [=] { edit->setLowerLimit((profile().*t.getLowerLimit)()); });
     }
   }
 }
@@ -236,9 +241,10 @@ void connectTimings(QObject *root, Accessor<P> profile) {
 template <class P>
 void reloadTimings(QObject *root, P &profile) {
   for (const auto &t : timings<P>()) {
-    findWidget<QSpinBox>(root, QString("sb%1").arg(t.name))->setValue((profile.*t.get)());
+    TimingEdit *edit = timingEdit(root, t);
+    edit->setTime((profile.*t.get)());
     if (t.getLowerLimit != nullptr) {
-      findWidget<QSpinBox>(root, QString("sb%1_LCLK").arg(t.name))->setValue((profile.*t.getLowerLimit)());
+      edit->setLowerLimit((profile.*t.getLowerLimit)());
     }
   }
   reloadTicks(root, profile);

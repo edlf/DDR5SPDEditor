@@ -73,6 +73,12 @@ TimingEdit::TimingEdit(QWidget *parent) : QWidget(parent) {
   ticksBox = makeSpinBox(this, "ticks", defaultTicksMaximum, widths.ticks);
   ticksBox->setAlignment(Qt::AlignCenter);
 
+  ticksLabel = new QLabel("0", this);
+  ticksLabel->setObjectName("ticksLabel");
+  ticksLabel->setFixedWidth(widths.ticks);
+  ticksLabel->setAlignment(Qt::AlignCenter);
+  ticksLabel->hide();
+
   lowerLimitColumn = new QWidget(this);
   lowerLimitColumn->setFixedWidth(widths.lowerLimit);
   lowerLimitBox = makeSpinBox(lowerLimitColumn, "lowerLimit", lowerLimitMaximum, spinBoxWidth(lowerLimitMaximum));
@@ -86,6 +92,7 @@ TimingEdit::TimingEdit(QWidget *parent) : QWidget(parent) {
   layout->addWidget(timeBox);
   layout->addWidget(lowerLimitColumn);
   layout->addWidget(ticksBox);
+  layout->addWidget(ticksLabel);
   layout->addStretch();
 
   connect(timeBox, &QSpinBox::valueChanged, this, &TimingEdit::timeChanged);
@@ -112,6 +119,18 @@ void TimingEdit::setLowerLimitVisible(bool visible) {
   lowerLimitColumn->setVisible(visible);
 }
 
+bool TimingEdit::areTicksEditable() const {
+  return !ticksBox->isHidden();
+}
+
+void TimingEdit::setTicksEditable(bool editable) {
+  if (editable) {
+    ticksBox->setValue(ticksLabel->text().toInt());
+  }
+  ticksBox->setVisible(editable);
+  ticksLabel->setVisible(!editable);
+}
+
 int TimingEdit::ticksMaximum() const {
   return ticksBox->maximum();
 }
@@ -129,11 +148,15 @@ void TimingEdit::setTime(int value) {
 }
 
 int TimingEdit::ticks() const {
-  return ticksBox->value();
+  return areTicksEditable() ? ticksBox->value() : ticksLabel->text().toInt();
 }
 
 void TimingEdit::setTicks(int value) {
-  ticksBox->setValue(value);
+  // The label shows the value as given; the spin box clamps to ticksMaximum.
+  ticksLabel->setText(QString::number(value));
+  if (areTicksEditable()) {
+    ticksBox->setValue(value);
+  }
 }
 
 int TimingEdit::lowerLimit() const {
