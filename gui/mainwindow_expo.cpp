@@ -18,9 +18,9 @@ void MainWindow::setupEXPOTabs() {
   };
 
   for (size_t tabIndex = 0; tabIndex < expoTabs.size(); tabIndex++) {
-    EXPOTab &tab = expoTabs[tabIndex];
+    EXPOTab& tab = expoTabs[tabIndex];
     tab.form = addProfileForm<Ui::EXPOProfileWidget>(tab.tab);
-    Accessor<EXPO_Profile> profile = [this, tabIndex]() -> EXPO_Profile & { return expoProfile(expoTabs[tabIndex]); };
+    Accessor<EXPO_Profile> profile = [this, tabIndex]() -> EXPO_Profile& { return expoProfile(expoTabs[tabIndex]); };
 
     connect(tab.exportProfile, &QAction::triggered, this, [this, tabIndex] { exportEXPOProfile(expoTabs[tabIndex]); });
     connect(tab.importProfile, &QAction::triggered, this, [this, tabIndex] { importEXPOProfile(expoTabs[tabIndex]); });
@@ -34,35 +34,35 @@ void MainWindow::setupEXPOTabs() {
   // "Copy XMP profile to EXPO profile" actions
   using X = XMP3_Bundle;
   const struct {
-    QAction *action;
-    size_t expo;
+    QAction*     action;
+    size_t       expo;
     XMP3_Profile X::*xmp;
     bool (X::*isAvailable)() const;
   } copyActions[] = {
-      {ui->actionCopyXMP1ToExpo1, 0, &X::profile1, &X::isXMP1Enabled},
-      {ui->actionCopyXMP2ToExpo1, 0, &X::profile2, &X::isXMP2Enabled},
+      {ui->actionCopyXMP1ToExpo1,  0, &X::profile1,     &X::isXMP1Enabled    },
+      {ui->actionCopyXMP2ToExpo1,  0, &X::profile2,     &X::isXMP2Enabled    },
       {ui->actionCopyXMPU2ToExpo1, 0, &X::profileUser2, &X::isXMPUser2Present},
-      {ui->actionCopyXMP1ToExpo2, 1, &X::profile1, &X::isXMP1Enabled},
-      {ui->actionCopyXMP2ToExpo2, 1, &X::profile2, &X::isXMP2Enabled},
+      {ui->actionCopyXMP1ToExpo2,  1, &X::profile1,     &X::isXMP1Enabled    },
+      {ui->actionCopyXMP2ToExpo2,  1, &X::profile2,     &X::isXMP2Enabled    },
       {ui->actionCopyXMPU2ToExpo2, 1, &X::profileUser2, &X::isXMPUser2Present},
   };
 
-  for (const auto &copy : copyActions) {
+  for (const auto& copy : copyActions) {
     connect(copy.action, &QAction::triggered, this, [this, copy] { copyXMPToEXPO(expoTabs[copy.expo], copy.xmp, copy.isAvailable); });
   }
 }
 
-EXPO_Profile &MainWindow::expoProfile(const EXPOTab &tab) {
+EXPO_Profile& MainWindow::expoProfile(const EXPOTab& tab) {
   return spd->expoBundle.*tab.profile;
 }
 
 void MainWindow::reloadEXPOTabs() {
-  for (const EXPOTab &tab : expoTabs) {
+  for (const EXPOTab& tab : expoTabs) {
     reloadEXPOTab(tab);
   }
 }
 
-void MainWindow::reloadEXPOTab(const EXPOTab &tab) {
+void MainWindow::reloadEXPOTab(const EXPOTab& tab) {
   const auto blocked = blockSignalsIn(tab.form);
   if (spd->isEXPOPresent()) {
     findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked((spd->expoBundle.*tab.isEnabled)());
@@ -74,12 +74,12 @@ void MainWindow::reloadEXPOTab(const EXPOTab &tab) {
   // zeros would be written into the EXPO region, which holds XMP profile 3
   // and user profile 1 in that case.)
   EXPO_ProfileStruct emptyBytes{};
-  EXPO_Profile empty(emptyBytes);
+  EXPO_Profile       empty(emptyBytes);
   findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked(false);
   reloadProfile(tab.form, empty);
 }
 
-void MainWindow::importEXPOProfile(const EXPOTab &tab) {
+void MainWindow::importEXPOProfile(const EXPOTab& tab) {
   if (spd == nullptr) {
     return;
   }
@@ -92,13 +92,13 @@ void MainWindow::importEXPOProfile(const EXPOTab &tab) {
   reloadEXPOTab(tab);
 }
 
-void MainWindow::exportEXPOProfile(const EXPOTab &tab) {
+void MainWindow::exportEXPOProfile(const EXPOTab& tab) {
   if (spd != nullptr) {
     writeEXPOProfileFile(expoProfile(tab).getCopy());
   }
 }
 
-void MainWindow::copyXMPToEXPO(const EXPOTab &tab, XMP3_Profile XMP3_Bundle::*xmp, bool (XMP3_Bundle::*isAvailable)() const) {
+void MainWindow::copyXMPToEXPO(const EXPOTab& tab, XMP3_Profile XMP3_Bundle::*xmp, bool (XMP3_Bundle::*isAvailable)() const) {
   if (spd == nullptr) {
     return;
   }

@@ -6,8 +6,7 @@
 
 using namespace ddr5_structs;
 
-EXPO_Profile::EXPO_Profile(EXPO_ProfileStruct &rawExpoProfileIn) : expoProfileStruct(rawExpoProfileIn) {
-}
+EXPO_Profile::EXPO_Profile(EXPO_ProfileStruct& rawExpoProfileIn) : expoProfileStruct(rawExpoProfileIn) {}
 
 unsigned short EXPO_Profile::getVPP() const {
   return utilities::ConvertByteToVoltageDDR5(expoProfileStruct.vpp);
@@ -217,7 +216,7 @@ void EXPO_Profile::resetProfile() {
   settFAW(10666);
 }
 
-void EXPO_Profile::copyFromXMP(const XMP_ProfileStruct &xmpProfile) {
+void EXPO_Profile::copyFromXMP(const XMP_ProfileStruct& xmpProfile) {
   wipeProfile();
 
   // Copy fields over
@@ -245,7 +244,7 @@ void EXPO_Profile::copyFromXMP(const XMP_ProfileStruct &xmpProfile) {
 }
 
 bool EXPO_Profile::hasData() const {
-  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char *>(&expoProfileStruct), sizeof(EXPO_ProfileStruct) - 2);
+  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char*>(&expoProfileStruct), sizeof(EXPO_ProfileStruct) - 2);
   return crc != 0x0;
 }
 
@@ -258,8 +257,7 @@ void EXPO_Profile::import(const EXPO_ProfileStruct in) {
 }
 
 // EXPO Bundle methods
-EXPO_Bundle::EXPO_Bundle(EXPO_Struct &expoBlockRef) : profile1(expoBlockRef.profile1), profile2(expoBlockRef.profile2), expoStruct(expoBlockRef) {
-}
+EXPO_Bundle::EXPO_Bundle(EXPO_Struct& expoBlockRef) : profile1(expoBlockRef.profile1), profile2(expoBlockRef.profile2), expoStruct(expoBlockRef) {}
 
 void EXPO_Bundle::enableMagic() {
   expoStruct.header.magic[0] = EXPOHeaderMagic[0];
@@ -311,7 +309,7 @@ void EXPO_Bundle::setCRC(const unsigned short value) {
 }
 
 void EXPO_Bundle::fixCRC() {
-  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char *>(&expoStruct), sizeof(EXPO_Struct) - 2);
+  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char*>(&expoStruct), sizeof(EXPO_Struct) - 2);
   setCRC(crc);
 }
 

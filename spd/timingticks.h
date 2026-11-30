@@ -21,7 +21,7 @@ struct TimingField {
 };
 
 template <class Owner>
-unsigned short ticksOf(const Owner &owner, const TimingField<Owner> &timing) {
+unsigned short ticksOf(const Owner& owner, const TimingField<Owner>& timing) {
   const unsigned int time = (owner.*timing.get)();
   const unsigned int picoseconds = timing.unit == TimeUnit::Nanoseconds ? time * 1000 : time;
   return utilities::TimeToTicksDDR5(picoseconds, owner.getMinCycleTime());
@@ -30,10 +30,10 @@ unsigned short ticksOf(const Owner &owner, const TimingField<Owner> &timing) {
 // Stores the shortest time that is at least `ticks` cycles. Nanosecond
 // timings can't hit every count, so their ticks can come out one higher.
 template <class Owner>
-void setTicksOf(Owner &owner, const TimingField<Owner> &timing, const unsigned short ticks) {
-  const unsigned int minCycleTime = owner.getMinCycleTime();
-  const unsigned short time = timing.unit == TimeUnit::Nanoseconds ? utilities::TicksToNanosecondsDDR5(ticks, minCycleTime)
-                                                                   : utilities::TicksToTimeDDR5(ticks, minCycleTime);
+void setTicksOf(Owner& owner, const TimingField<Owner>& timing, const unsigned short ticks) {
+  const unsigned int   minCycleTime = owner.getMinCycleTime();
+  const unsigned short time =
+      timing.unit == TimeUnit::Nanoseconds ? utilities::TicksToNanosecondsDDR5(ticks, minCycleTime) : utilities::TicksToTimeDDR5(ticks, minCycleTime);
   (owner.*timing.set)(time);
 }
 

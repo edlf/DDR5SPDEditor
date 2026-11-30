@@ -19,8 +19,8 @@ constexpr size_t XMPHeaderSize = 0x40;
 constexpr size_t XMPProfileSize = 0x40;
 constexpr size_t maxXmpProfileName = 16;
 
-constexpr char XMPHeaderMagic[] = {0x0C, 0x4A};
-constexpr char XMPHeaderVersion = 0x30;
+constexpr char         XMPHeaderMagic[] = {0x0C, 0x4A};
+constexpr char         XMPHeaderVersion = 0x30;
 constexpr unsigned int xmpProfile1EnableBit = 0;
 constexpr unsigned int xmpProfile2EnableBit = 1;
 constexpr unsigned int xmpProfile3EnableBit = 2;
@@ -29,11 +29,11 @@ constexpr unsigned int IntelDynamicMemoryBoostBit = 0;
 constexpr unsigned int RealTimeMemoryFrequencyOCBit = 1;
 
 // EXPO
-constexpr size_t EXPOHeaderSize = 0xA;
-constexpr size_t EXPOSize = 0x80;
-constexpr size_t EXPOProfileSize = 0x28;
-constexpr char EXPOHeaderMagic[] = {0x45, 0x58, 0x50, 0x4F};
-constexpr char EXPORevision = 0x10;
+constexpr size_t       EXPOHeaderSize = 0xA;
+constexpr size_t       EXPOSize = 0x80;
+constexpr size_t       EXPOProfileSize = 0x28;
+constexpr char         EXPOHeaderMagic[] = {0x45, 0x58, 0x50, 0x4F};
+constexpr char         EXPORevision = 0x10;
 constexpr unsigned int expoProfile1EnableBit = 0;
 constexpr unsigned int expoProfile2EnableBit = 4;
 // Unkown bits, always seem enabled when the respective profile is enabled
@@ -60,32 +60,12 @@ enum class FormFactor : unsigned char {
   Reserved_15 = 0xF
 };
 
-enum class ModuleType : unsigned char {
-  UnbufferedDIMM = 0x02,
-  SO_DIMM = 0x03,
-  LRDIMM = 0x04,
-  CUDIMM = 0x05
-};
+enum class ModuleType : unsigned char { UnbufferedDIMM = 0x02, SO_DIMM = 0x03, LRDIMM = 0x04, CUDIMM = 0x05 };
 
 // 4 bits
-enum class Density : unsigned char {
-  _0Gb = 0x0,
-  _4Gb = 0x1,
-  _8Gb = 0x2,
-  _12Gb = 0x3,
-  _16Gb = 0x4,
-  _24Gb = 0x5,
-  _32Gb = 0x6,
-  _48Gb = 0x7,
-  _64Gb = 0x8
-};
+enum class Density : unsigned char { _0Gb = 0x0, _4Gb = 0x1, _8Gb = 0x2, _12Gb = 0x3, _16Gb = 0x4, _24Gb = 0x5, _32Gb = 0x6, _48Gb = 0x7, _64Gb = 0x8 };
 
-enum class CommandRate {
-  Undefined,
-  _1n,
-  _2n,
-  _3n
-};
+enum class CommandRate { Undefined, _1n, _2n, _3n };
 
 enum class OperatingTemperatureRange : unsigned char {
   A1T = 0x0,
@@ -101,12 +81,7 @@ enum class OperatingTemperatureRange : unsigned char {
 };
 
 // Byte 3 bits 7-4: hybrid memory on the module.
-enum class HybridMedia : unsigned char {
-  None = 0x0,
-  NVDIMM_N = 0x1,
-  NVDIMM_P = 0x2,
-  Reserved = 0xF
-};
+enum class HybridMedia : unsigned char { None = 0x0, NVDIMM_N = 0x1, NVDIMM_P = 0x2, Reserved = 0xF };
 
 // Byte 4 bits 7-5: dies per SDRAM package.
 enum class DiesPerPackage : unsigned char {
@@ -120,23 +95,13 @@ enum class DiesPerPackage : unsigned char {
 };
 
 // Byte 13 bits 1-0: duty cycle adjuster support.
-enum class DCAType : unsigned char {
-  None = 0x0,
-  SingleOrTwoPhase = 0x1,
-  FourPhase = 0x2,
-  Reserved = 0x3
-};
+enum class DCAType : unsigned char { None = 0x0, SingleOrTwoPhase = 0x1, FourPhase = 0x2, Reserved = 0x3 };
 
 // Clock driver (CUDIMM/CSODIMM) outputs: QCK0/QCK1 on channels A and B.
 enum class QCKOutput : unsigned char { QCK0_A, QCK1_A, QCK0_B, QCK1_B };
 
 // Byte 245, 2 bits per QCK output.
-enum class QCKDriveStrength : unsigned char {
-  Light = 0x0,
-  Moderate = 0x1,
-  Strong = 0x2,
-  Weak = 0x3
-};
+enum class QCKDriveStrength : unsigned char { Light = 0x0, Moderate = 0x1, Strong = 0x2, Weak = 0x3 };
 
 // Byte 246, 2 bits per channel.
 enum class QCKSlewRate : unsigned char {
@@ -177,7 +142,7 @@ struct le16 {
     return static_cast<unsigned short>(bytes[0] | (bytes[1] << 8));
   }
 
-  constexpr le16 &operator=(unsigned short value) {
+  constexpr le16& operator=(unsigned short value) {
     bytes[0] = static_cast<unsigned char>(value & 0xFF);
     bytes[1] = static_cast<unsigned char>(value >> 8);
     return *this;
@@ -190,7 +155,7 @@ static_assert(std::is_trivially_copyable_v<le16> && std::is_standard_layout_v<le
 
 #pragma pack(push, 1)
 struct AuxDevice {
-  le16 manufacturer;
+  le16          manufacturer;
   unsigned char deviceType;
   unsigned char revision;
 };
@@ -232,33 +197,33 @@ struct XMP_ProfileStruct {
   unsigned char vddq;
   unsigned char unknown_03;
   unsigned char vmemctrl;
-  le16 minCycleTime;
-  CAS clSupported;
+  le16          minCycleTime;
+  CAS           clSupported;
   unsigned char unkown_0A;
-  le16 tAA;
-  le16 tRCD;
-  le16 tRP;
-  le16 tRAS;
-  le16 tRC;
-  le16 tWR;
-  le16 tRFC1;
-  le16 tRFC2;
-  le16 tRFC;
-  le16 tRRD_L;
+  le16          tAA;
+  le16          tRCD;
+  le16          tRP;
+  le16          tRAS;
+  le16          tRC;
+  le16          tWR;
+  le16          tRFC1;
+  le16          tRFC2;
+  le16          tRFC;
+  le16          tRRD_L;
   unsigned char tRRD_L_lowerLimit;
-  le16 tCCD_L_WR;
+  le16          tCCD_L_WR;
   unsigned char tCCD_L_WR_lowerLimit;
-  le16 tCCD_L_WR2;
+  le16          tCCD_L_WR2;
   unsigned char tCCD_L_WR2_lowerLimit;
-  le16 tCCD_L_WTR;
+  le16          tCCD_L_WTR;
   unsigned char tCCD_L_WTR_lowerLimit;
-  le16 tCCD_S_WTR;
+  le16          tCCD_S_WTR;
   unsigned char tCCD_S_WTR_lowerLimit;
-  le16 tCCD_L;
+  le16          tCCD_L;
   unsigned char tCCD_L_lowerLimit;
-  le16 tRTP;
+  le16          tRTP;
   unsigned char tRTP_lowerLimit;
-  le16 tFAW;
+  le16          tFAW;
   unsigned char tFAW_lowerLimit;
   unsigned char unknown_07;
   unsigned char unknown_08;
@@ -273,7 +238,7 @@ struct XMP_ProfileStruct {
 };
 
 struct XMP_Struct {
-  XMP_HeaderStruct header;
+  XMP_HeaderStruct  header;
   XMP_ProfileStruct profile1;
   XMP_ProfileStruct profile2;
   XMP_ProfileStruct profile3;
@@ -296,28 +261,28 @@ struct EXPO_ProfileStruct {
   unsigned char vddq;
   unsigned char vpp;
   unsigned char unk1;
-  le16 minCycleTime;
-  le16 tAA;
-  le16 tRCD;
-  le16 tRP;
-  le16 tRAS;
-  le16 tRC;
-  le16 tWR;
-  le16 tRFC1;
-  le16 tRFC2;
-  le16 tRFC;
-  le16 tRRD_L;
-  le16 tCCD_L;
-  le16 tCCD_L_WR;
-  le16 tCCD_L_WR2;
-  le16 tFAW;
-  le16 tCCD_L_WTR;
-  le16 tCCD_S_WTR;
-  le16 tRTP;
+  le16          minCycleTime;
+  le16          tAA;
+  le16          tRCD;
+  le16          tRP;
+  le16          tRAS;
+  le16          tRC;
+  le16          tWR;
+  le16          tRFC1;
+  le16          tRFC2;
+  le16          tRFC;
+  le16          tRRD_L;
+  le16          tCCD_L;
+  le16          tCCD_L_WR;
+  le16          tCCD_L_WR2;
+  le16          tFAW;
+  le16          tCCD_L_WTR;
+  le16          tCCD_S_WTR;
+  le16          tRTP;
 };
 
 struct EXPO_Struct {
-  EXPO_HeaderStruct header;
+  EXPO_HeaderStruct  header;
   EXPO_ProfileStruct profile1;
   EXPO_ProfileStruct profile2;
 
@@ -330,16 +295,16 @@ struct EXPO_Struct {
 
 // Hybrid XMP3/EXPO
 struct XMP_EXPO_Hybrid_Struct {
-  XMP_HeaderStruct header;
+  XMP_HeaderStruct  header;
   XMP_ProfileStruct profile1;
   XMP_ProfileStruct profile2;
-  EXPO_Struct expo_struct;
+  EXPO_Struct       expo_struct;
   XMP_ProfileStruct user_profile2;
 };
 
 union XMP_EXPO_Union {
   XMP_EXPO_Hybrid_Struct hybrid;
-  XMP_Struct xmpOnly;
+  XMP_Struct             xmpOnly;
 };
 
 struct SPD_Struct {
@@ -380,7 +345,7 @@ struct SPD_Struct {
   // Byte 22-23
   le16 maxCycleTime;
   // Byte 24-28 Cas Latencies supported
-  CAS clSupported;
+  CAS           clSupported;
   unsigned char reserved_29;
   // Byte 30-31 tAA
   le16 tAA;
@@ -428,49 +393,49 @@ struct SPD_Struct {
   le16 adaptiveRefreshManagementCSecond;
 
   // Byte 70-72 Activate to Activate Command Delay for Same Bank Group
-  le16 tRRD_L;
+  le16          tRRD_L;
   unsigned char tRRD_L_lowerLimit;
 
   // Byte 73-75 Read to Read Command Delay for Same Bank Group
-  le16 tCCD_L;
+  le16          tCCD_L;
   unsigned char tCCD_L_lowerLimit;
 
   // Byte 76-78 Write to Write Command Delay for Same Bank Group
-  le16 tCCD_L_WR;
+  le16          tCCD_L_WR;
   unsigned char tCCD_L_WR_lowerLimit;
 
   // Byte 79-81 Write to Write Command Delay for Same Bank Group, Second Write
   // not RMW
-  le16 tCCD_L_WR2;
+  le16          tCCD_L_WR2;
   unsigned char tCCD_L_WR2_lowerLimit;
 
   // Byte 82-84 Four Activate Window
-  le16 tFAW;
+  le16          tFAW;
   unsigned char tFAW_lowerLimit;
 
   // Byte 85-87 Write to Read Command Delay for Same Bank Group
-  le16 tCCD_L_WTR;
+  le16          tCCD_L_WTR;
   unsigned char tCCD_L_WTR_lowerLimit;
 
   // Byte 88-90 Write to Read Command Delay for Different Bank Group
-  le16 tCCD_S_WTR;
+  le16          tCCD_S_WTR;
   unsigned char tCCD_S_WTR_lowerLimit;
 
   // Byte 91-93 Read to Precharge Command Delay
-  le16 tRTP;
+  le16          tRTP;
   unsigned char tRTP_lowerLimit;
 
   // Byte 94-96 Read to Read Command Delay for Different Bank in Same Bank
-  le16 tCCD_M;
+  le16          tCCD_M;
   unsigned char tCCD_M_lowerLimit;
 
   // Byte 97-99 Write to Write Command Delay for Different Bank in Same Bank
   // Group
-  le16 tCCD_M_WR;
+  le16          tCCD_M_WR;
   unsigned char tCCD_M_WR_lowerLimit;
 
   // Byte 100-102 Write to Read Command Delay for Same Bank Group
-  le16 tCCD_M_WTR;
+  le16          tCCD_M_WTR;
   unsigned char tCCD_M_WTR_lowerLimit;
 
   // Byte 103-127 Reserved

@@ -22,7 +22,8 @@ namespace {
 
 // --- Profile bytes ---------------------------------------------------------
 
-TEST(ProfileBytes, XMPProfileRoundTrips) {
+TEST(ProfileBytes, XMPProfileRoundTrips)
+{
   const QByteArray file = sampleFile("Sample XMP3 Profile.bin");
 
   const QByteArray written = toBytes(xmpProfileFromBytes(file));
@@ -30,7 +31,8 @@ TEST(ProfileBytes, XMPProfileRoundTrips) {
   EXPECT_EQ(written, file);
 }
 
-TEST(ProfileBytes, EXPOProfileRoundTrips) {
+TEST(ProfileBytes, EXPOProfileRoundTrips)
+{
   const QByteArray file = sampleFile("EXPO_Profile_6000_CL38.bin");
 
   const QByteArray written = toBytes(expoProfileFromBytes(file));
@@ -38,39 +40,43 @@ TEST(ProfileBytes, EXPOProfileRoundTrips) {
   EXPECT_EQ(written, file);
 }
 
-TEST(ProfileBytes, ProfilesHaveTheirFileSize) {
+TEST(ProfileBytes, ProfilesHaveTheirFileSize)
+{
   EXPECT_EQ(toBytes(XMP_ProfileStruct{}).size(), 64);
   EXPECT_EQ(toBytes(EXPO_ProfileStruct{}).size(), 40);
 }
 
-TEST(ProfileBytes, WrongSizeXMPFileThrows) {
+TEST(ProfileBytes, WrongSizeXMPFileThrows)
+{
   const QByteArray tooShort(63, '\0');
 
   EXPECT_THROW(xmpProfileFromBytes(tooShort), std::invalid_argument);
 }
 
-TEST(ProfileBytes, WrongSizeEXPOFileThrows) {
+TEST(ProfileBytes, WrongSizeEXPOFileThrows)
+{
   const QByteArray anXMPProfile = sampleFile("Sample XMP3 Profile.bin");
 
   EXPECT_THROW(expoProfileFromBytes(anXMPProfile), std::invalid_argument);
 }
 
-TEST(ProfileBytes, EmptyFileThrows) {
-  EXPECT_THROW(xmpProfileFromBytes(QByteArray()), std::invalid_argument);
-}
+TEST(ProfileBytes, EmptyFileThrows)
+{ EXPECT_THROW(xmpProfileFromBytes(QByteArray()), std::invalid_argument); }
 
-TEST(ProfileBytes, ErrorNamesExpectedAndActualSize) {
+TEST(ProfileBytes, ErrorNamesExpectedAndActualSize)
+{
   try {
     expoProfileFromBytes(QByteArray(12, '\0'));
     FAIL() << "no exception";
-  } catch (const std::invalid_argument &error) {
+  } catch (const std::invalid_argument& error) {
     EXPECT_STREQ(error.what(), "An EXPO profile must be 40 bytes, got 12");
   }
 }
 
 // --- fixAllCRCs ------------------------------------------------------------
 
-TEST(FixAllCRCs, FixesTheBaseChecksum) {
+TEST(FixAllCRCs, FixesTheBaseChecksum)
+{
   auto spd = loadSample("Sample DDR5 5600.spd");
   spd->settAA(spd->gettAA() + 1);
 
@@ -79,7 +85,8 @@ TEST(FixAllCRCs, FixesTheBaseChecksum) {
   EXPECT_TRUE(spd->isCRCValid());
 }
 
-TEST(FixAllCRCs, FixesXMPAndEXPOChecksums) {
+TEST(FixAllCRCs, FixesXMPAndEXPOChecksums)
+{
   auto spd = loadSample("Sample DDR5 5600 - EXPO XMP Hybrid.spd");
   spd->xmpBundle.profile1.settAA(spd->xmpBundle.profile1.gettAA() + 1);
   spd->expoBundle.profile1.settAA(spd->expoBundle.profile1.gettAA() + 1);
@@ -92,8 +99,9 @@ TEST(FixAllCRCs, FixesXMPAndEXPOChecksums) {
   EXPECT_NE(spd->expoBundle.getCRC(), expoBefore);
 }
 
-TEST(FixAllCRCs, LeavesTheEXPORegionAloneWithoutEXPO) {
-  auto spd = loadSample("Sample DDR5 5600 - XMP Only.spd");
+TEST(FixAllCRCs, LeavesTheEXPORegionAloneWithoutEXPO)
+{
+  auto             spd = loadSample("Sample DDR5 5600 - XMP Only.spd");
   const QByteArray before = spd->getBytes();
 
   spd->fixAllCRCs();
@@ -103,7 +111,8 @@ TEST(FixAllCRCs, LeavesTheEXPORegionAloneWithoutEXPO) {
 
 // --- Ownership -------------------------------------------------------------
 
-TEST(DDR5SPDOwnership, CannotBeCopiedOrMoved) {
+TEST(DDR5SPDOwnership, CannotBeCopiedOrMoved)
+{
   // Its XMP and EXPO bundles refer to its own bytes, so a copy (or move)
   // would keep editing the original object's bytes.
   EXPECT_FALSE(std::is_copy_constructible_v<DDR5SPD>);
@@ -112,17 +121,19 @@ TEST(DDR5SPDOwnership, CannotBeCopiedOrMoved) {
   EXPECT_FALSE(std::is_move_assignable_v<DDR5SPD>);
 }
 
-TEST(ProfileOwnership, ProfilesNeedBytesToWorkOn) {
+TEST(ProfileOwnership, ProfilesNeedBytesToWorkOn)
+{
   // Profiles used to default to one shared global struct.
   EXPECT_FALSE(std::is_default_constructible_v<XMP3_Profile>);
   EXPECT_FALSE(std::is_default_constructible_v<EXPO_Profile>);
 }
 
-TEST(ProfileOwnership, ProfilesEditTheirOwnBytes) {
+TEST(ProfileOwnership, ProfilesEditTheirOwnBytes)
+{
   XMP_ProfileStruct firstBytes{};
   XMP_ProfileStruct secondBytes{};
-  XMP3_Profile first(firstBytes);
-  XMP3_Profile second(secondBytes);
+  XMP3_Profile      first(firstBytes);
+  XMP3_Profile      second(secondBytes);
 
   first.settAA(16000);
 

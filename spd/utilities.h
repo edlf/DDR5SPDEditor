@@ -26,19 +26,19 @@ unsigned short TicksToTimeDDR5(const unsigned int ticks, const unsigned int minC
 // the result can round up to the next one.
 unsigned short TicksToNanosecondsDDR5(const unsigned int ticks, const unsigned int minCycleTime);
 
-void SetCLSupportedDDR5(ddr5_structs::CAS &, unsigned short cl, bool supported);
+void SetCLSupportedDDR5(ddr5_structs::CAS&, unsigned short cl, bool supported);
 
-bool IsCLSupportedDDR5(const ddr5_structs::CAS &, unsigned short cl);
+bool IsCLSupportedDDR5(const ddr5_structs::CAS&, unsigned short cl);
 
 unsigned short ConvertByteToVoltageDDR5(const unsigned char val);
 
 unsigned char ConvertVoltageToByteDDR5(const unsigned short voltage);
 
-void SetBit(unsigned char &bits, const unsigned short bitNumber, const bool value);
+void SetBit(unsigned char& bits, const unsigned short bitNumber, const bool value);
 
 bool GetBit(unsigned char bits, unsigned short bitNumber);
 
-void SetCString(const std::string value, const size_t maxLength, char *destination);
+void SetCString(const std::string value, const size_t maxLength, char* destination);
 
 unsigned short convert_date_byte(const unsigned char);
 

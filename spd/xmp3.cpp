@@ -6,8 +6,7 @@
 
 using namespace ddr5_structs;
 
-XMP3_Profile::XMP3_Profile(XMP_ProfileStruct &rawXmpProfileIn) : xmpProfileStruct(rawXmpProfileIn) {
-}
+XMP3_Profile::XMP3_Profile(XMP_ProfileStruct& rawXmpProfileIn) : xmpProfileStruct(rawXmpProfileIn) {}
 
 unsigned short XMP3_Profile::getVPP() const {
   return utilities::ConvertByteToVoltageDDR5(xmpProfileStruct.vpp);
@@ -342,7 +341,7 @@ void XMP3_Profile::setCRC(const unsigned short value) {
 }
 
 void XMP3_Profile::fixCRC() {
-  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char *>(&xmpProfileStruct), sizeof(XMP_ProfileStruct) - 2);
+  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char*>(&xmpProfileStruct), sizeof(XMP_ProfileStruct) - 2);
   setCRC(crc);
 }
 
@@ -403,7 +402,7 @@ void XMP3_Profile::resetProfile() {
 }
 
 bool XMP3_Profile::hasData() const {
-  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char *>(&xmpProfileStruct), sizeof(XMP_ProfileStruct) - 2);
+  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char*>(&xmpProfileStruct), sizeof(XMP_ProfileStruct) - 2);
   return crc != 0x0;
 }
 
@@ -416,25 +415,23 @@ void XMP3_Profile::import(const XMP_ProfileStruct in) {
 }
 
 // XMP Bundle methods
-XMP3_Bundle::XMP3_Bundle(XMP_Struct &xmpBlockRef)
+XMP3_Bundle::XMP3_Bundle(XMP_Struct& xmpBlockRef)
     : profile1(xmpBlockRef.profile1),
       profile2(xmpBlockRef.profile2),
       profile3(xmpBlockRef.profile3),
       profileUser1(xmpBlockRef.user_profile1),
       profileUser2(xmpBlockRef.user_profile2),
       xmpStruct(xmpBlockRef),
-      expoCoexistence(false) {
-}
+      expoCoexistence(false) {}
 
-XMP3_Bundle::XMP3_Bundle(XMP_Struct &xmpBlockRef, bool expo)
+XMP3_Bundle::XMP3_Bundle(XMP_Struct& xmpBlockRef, bool expo)
     : profile1(xmpBlockRef.profile1),
       profile2(xmpBlockRef.profile2),
       profile3(xmpBlockRef.profile3),
       profileUser1(xmpBlockRef.user_profile1),
       profileUser2(xmpBlockRef.user_profile2),
       xmpStruct(xmpBlockRef),
-      expoCoexistence(expo) {
-}
+      expoCoexistence(expo) {}
 
 bool XMP3_Bundle::isXMP1Enabled() const {
   return utilities::GetBit(xmpStruct.header.profileEnBits, xmpProfile1EnableBit);
@@ -477,7 +474,7 @@ bool XMP3_Bundle::isXMPUser2Present() const {
 }
 
 std::string XMP3_Bundle::getXMP1ProfileName() const {
-  char *profileName = &(xmpStruct.header.profileName1[0]);
+  char* profileName = &(xmpStruct.header.profileName1[0]);
   return std::string(profileName);
 }
 
@@ -486,7 +483,7 @@ void XMP3_Bundle::setXMP1ProfileName(const std::string value) {
 }
 
 std::string XMP3_Bundle::getXMP2ProfileName() const {
-  char *profileName = &(xmpStruct.header.profileName2[0]);
+  char* profileName = &(xmpStruct.header.profileName2[0]);
   return std::string(profileName);
 }
 
@@ -498,7 +495,7 @@ std::string XMP3_Bundle::getXMP3ProfileName() const {
   if (expoCoexistence) {
     return std::string("EXPO");
   } else {
-    char *profileName = &(xmpStruct.header.profileName3[0]);
+    char* profileName = &(xmpStruct.header.profileName3[0]);
     return std::string(profileName);
   }
 }
@@ -539,7 +536,7 @@ void XMP3_Bundle::setHeaderCRC(const unsigned short value) {
 }
 
 void XMP3_Bundle::fixHeaderCRC() {
-  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char *>(&xmpStruct.header), sizeof(XMP_HeaderStruct) - 2);
+  unsigned int crc = utilities::Crc16(reinterpret_cast<unsigned char*>(&xmpStruct.header), sizeof(XMP_HeaderStruct) - 2);
   setHeaderCRC(crc);
 }
 
@@ -581,7 +578,7 @@ void XMP3_Bundle::wipe() {
   }
 }
 
-XMP_ProfileStruct xmpProfileFromEXPO(const EXPO_ProfileStruct &expo) {
+XMP_ProfileStruct xmpProfileFromEXPO(const EXPO_ProfileStruct& expo) {
   XMP_ProfileStruct result{};
   result.vdd = expo.vdd;
   result.vddq = expo.vddq;

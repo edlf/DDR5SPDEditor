@@ -17,7 +17,7 @@ const QString xmpProfileFileFilter = "XMP profiles (*.xmp *.bin);;All files (*.*
 const QString expoProfileFileFilter = "EXPO profiles (*.expo *.bin);;All files (*.*)";
 
 // Throws std::runtime_error naming the file and the reason.
-QByteArray readFileBytes(const QString &fileName) {
+QByteArray readFileBytes(const QString& fileName) {
   QFile file(fileName);
   if (!file.open(QIODevice::ReadOnly)) {
     throw std::runtime_error(QString("Can't open %1: %2").arg(fileName, file.errorString()).toStdString());
@@ -27,7 +27,7 @@ QByteArray readFileBytes(const QString &fileName) {
 
 // Throws std::runtime_error naming the file and the reason, including a
 // partial write.
-void writeFileBytes(const QString &fileName, const QByteArray &bytes) {
+void writeFileBytes(const QString& fileName, const QByteArray& bytes) {
   QFile file(fileName);
   if (!file.open(QIODevice::WriteOnly)) {
     throw std::runtime_error(QString("Can't open %1 for writing: %2").arg(fileName, file.errorString()).toStdString());
@@ -39,7 +39,7 @@ void writeFileBytes(const QString &fileName, const QByteArray &bytes) {
 
 }  // namespace
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
+MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
   clearUI();
   ui->statusbar->showMessage("Welcome", 0);
@@ -83,7 +83,7 @@ void MainWindow::exit() {
 void MainWindow::openFile() {
   const std::optional<QByteArray> bytes = readChosenFile(tr("Open SPD"), spdFileFilter);
   if (bytes) {
-    SPDLoadError error;
+    SPDLoadError             error;
     std::unique_ptr<DDR5SPD> loaded = DDR5SPD::fromBytes(*bytes, error);
     switch (error) {
       case SPDLoadError::None:
@@ -98,7 +98,7 @@ void MainWindow::openFile() {
 
     // Only plain (non-hybrid) UDIMM and SODIMM modules have been tested.
     const FormFactor formFactor = loaded->getFormFactor();
-    const bool hybrid = loaded->getHybridMedia() != HybridMedia::None;
+    const bool       hybrid = loaded->getHybridMedia() != HybridMedia::None;
     if (!hybrid && formFactor == FormFactor::CUDIMM) {
       QMessageBox::warning(this, appName, tr("CUDIMM detected. High chance this will mangle your SPD!"));
     } else if (hybrid || (formFactor != FormFactor::UDIMM && formFactor != FormFactor::SODIMM)) {
@@ -174,10 +174,6 @@ void MainWindow::wipeEXPO() {
   reloadUI();
 }
 
-
-
-
-
 std::optional<XMP_ProfileStruct> MainWindow::readXMPProfileFile() {
   const std::optional<QByteArray> bytes = readChosenFile(tr("Import XMP profile"), xmpProfileFileFilter);
   if (!bytes) {
@@ -185,13 +181,13 @@ std::optional<XMP_ProfileStruct> MainWindow::readXMPProfileFile() {
   }
   try {
     return xmpProfileFromBytes(*bytes);
-  } catch (const std::invalid_argument &error) {
+  } catch (const std::invalid_argument& error) {
     showError(tr("This file isn't an XMP 3.0 profile."), error);
     return std::nullopt;
   }
 }
 
-void MainWindow::writeXMPProfileFile(const XMP_ProfileStruct &profile) {
+void MainWindow::writeXMPProfileFile(const XMP_ProfileStruct& profile) {
   writeChosenFile(tr("Export XMP profile"), xmpProfileFileFilter, toBytes(profile));
 }
 
@@ -202,45 +198,45 @@ std::optional<EXPO_ProfileStruct> MainWindow::readEXPOProfileFile() {
   }
   try {
     return expoProfileFromBytes(*bytes);
-  } catch (const std::invalid_argument &error) {
+  } catch (const std::invalid_argument& error) {
     showError(tr("This file isn't an EXPO profile."), error);
     return std::nullopt;
   }
 }
 
-void MainWindow::writeEXPOProfileFile(const EXPO_ProfileStruct &profile) {
+void MainWindow::writeEXPOProfileFile(const EXPO_ProfileStruct& profile) {
   writeChosenFile(tr("Export EXPO profile"), expoProfileFileFilter, toBytes(profile));
 }
 
-std::optional<QByteArray> MainWindow::readChosenFile(const QString &caption, const QString &filter) {
+std::optional<QByteArray> MainWindow::readChosenFile(const QString& caption, const QString& filter) {
   const QString fileName = QFileDialog::getOpenFileName(this, caption, QDir::currentPath(), filter);
   if (fileName.isEmpty()) {
     return std::nullopt;
   }
   try {
     return readFileBytes(fileName);
-  } catch (const std::runtime_error &error) {
+  } catch (const std::runtime_error& error) {
     showError(tr("Couldn't read the file."), error);
     return std::nullopt;
   }
 }
 
-void MainWindow::writeChosenFile(const QString &caption, const QString &filter, const QByteArray &bytes) {
+void MainWindow::writeChosenFile(const QString& caption, const QString& filter, const QByteArray& bytes) {
   const QString fileName = QFileDialog::getSaveFileName(this, caption, QDir::currentPath(), filter);
   if (!fileName.isEmpty()) {
     writeFileReportingErrors(fileName, bytes);
   }
 }
 
-void MainWindow::writeFileReportingErrors(const QString &fileName, const QByteArray &bytes) {
+void MainWindow::writeFileReportingErrors(const QString& fileName, const QByteArray& bytes) {
   try {
     writeFileBytes(fileName, bytes);
-  } catch (const std::runtime_error &error) {
+  } catch (const std::runtime_error& error) {
     showError(tr("Couldn't save the file."), error);
   }
 }
 
-void MainWindow::showError(const QString &what, const std::exception &error) {
+void MainWindow::showError(const QString& what, const std::exception& error) {
   QMessageBox::critical(this, appName, what + "\n\n" + QString::fromStdString(error.what()));
 }
 
@@ -288,14 +284,14 @@ void MainWindow::toggleUI(const bool status) {
 void MainWindow::toggleXMPUI(const bool status, const bool expoPresent) {
   bool disabled = !status;
 
-  for (const XMPTab &tab : xmpTabs) {
+  for (const XMPTab& tab : xmpTabs) {
     // Leave tabs that overlap the EXPO block alone while EXPO is present.
     if (expoPresent && tab.overlapsEXPO) {
       continue;
     }
 
     tab.tab->setDisabled(disabled);
-    for (QAction *action : {tab.wipe, tab.loadSample, tab.exportProfile, tab.importProfile}) {
+    for (QAction* action : {tab.actions.wipe, tab.actions.loadSample, tab.actions.exportProfile, tab.actions.importProfile}) {
       action->setDisabled(disabled);
     }
   }
@@ -306,7 +302,7 @@ void MainWindow::toggleEXPOUI(const bool status) {
 
   ui->actionWipeEXPOregion->setDisabled(disabled);
 
-  for (const EXPOTab &tab : expoTabs) {
+  for (const EXPOTab& tab : expoTabs) {
     tab.tab->setDisabled(disabled);
     tab.exportProfile->setDisabled(disabled);
     tab.importProfile->setDisabled(disabled);
@@ -372,7 +368,7 @@ void MainWindow::clearUI() {
 
   ui->casLatencies->clear();
 
-  for (auto *timing : ui->tabJEDEC->findChildren<TimingEdit *>()) {
+  for (auto* timing : ui->tabJEDEC->findChildren<TimingEdit*>()) {
     timing->clear();
   }
 }

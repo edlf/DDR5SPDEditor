@@ -46,29 +46,41 @@ CommandRate indexToCommandRate(int index) {
 void MainWindow::setupXMPTabs() {
   using B = XMP3_Bundle;
   xmpTabs = {
-      {&B::profile1, false, &B::isXMP1Enabled, &B::setXMP1Enabled, &B::getXMP1ProfileName, &B::setXMP1ProfileName, nullptr,
-       ui->tabXMPP1, ui->actionWipeProfile1, ui->actionLoadSampleProfile1, ui->actionExportProfile1, ui->actionImportProfile1},
-      {&B::profile2, false, &B::isXMP2Enabled, &B::setXMP2Enabled, &B::getXMP2ProfileName, &B::setXMP2ProfileName, nullptr,
-       ui->tabXMPP2, ui->actionWipeProfile2, ui->actionLoadSampleProfile2, ui->actionExportProfile2, ui->actionImportProfile2},
-      {&B::profile3, true, &B::isXMP3Enabled, &B::setXMP3Enabled, &B::getXMP3ProfileName, &B::setXMP3ProfileName, nullptr,
-       ui->tabXMPP3, ui->actionWipeProfile3, ui->actionLoadSampleProfile3, ui->actionExportProfile3, ui->actionImportProfile3},
-      {&B::profileUser1, true, nullptr, nullptr, nullptr, nullptr, "User Profile 1",
-       ui->tabXMPU1, ui->actionWipeProfileU1, ui->actionLoadSampleProfileU1, ui->actionExportUserProfile1, ui->actionImportUserProfile1},
-      {&B::profileUser2, false, nullptr, nullptr, nullptr, nullptr, "User Profile 2",
-       ui->tabXMPU2, ui->actionWipeProfileU2, ui->actionLoadSampleProfileU2, ui->actionExportUserProfile2, ui->actionImportUserProfile2},
+      {.profile = &B::profile1,
+       .header = {&B::isXMP1Enabled, &B::setXMP1Enabled, &B::getXMP1ProfileName, &B::setXMP1ProfileName},
+       .tab = ui->tabXMPP1,
+       .actions = {ui->actionWipeProfile1, ui->actionLoadSampleProfile1, ui->actionExportProfile1, ui->actionImportProfile1}},
+      {.profile = &B::profile2,
+       .header = {&B::isXMP2Enabled, &B::setXMP2Enabled, &B::getXMP2ProfileName, &B::setXMP2ProfileName},
+       .tab = ui->tabXMPP2,
+       .actions = {ui->actionWipeProfile2, ui->actionLoadSampleProfile2, ui->actionExportProfile2, ui->actionImportProfile2}},
+      {.profile = &B::profile3,
+       .overlapsEXPO = true,
+       .header = {&B::isXMP3Enabled, &B::setXMP3Enabled, &B::getXMP3ProfileName, &B::setXMP3ProfileName},
+       .tab = ui->tabXMPP3,
+       .actions = {ui->actionWipeProfile3, ui->actionLoadSampleProfile3, ui->actionExportProfile3, ui->actionImportProfile3}},
+      {.profile = &B::profileUser1,
+       .overlapsEXPO = true,
+       .fixedName = "User Profile 1",
+       .tab = ui->tabXMPU1,
+       .actions = {ui->actionWipeProfileU1, ui->actionLoadSampleProfileU1, ui->actionExportUserProfile1, ui->actionImportUserProfile1}},
+      {.profile = &B::profileUser2,
+       .fixedName = "User Profile 2",
+       .tab = ui->tabXMPU2,
+       .actions = {ui->actionWipeProfileU2, ui->actionLoadSampleProfileU2, ui->actionExportUserProfile2, ui->actionImportUserProfile2}},
   };
 
   for (size_t tabIndex = 0; tabIndex < xmpTabs.size(); tabIndex++) {
-    XMPTab &tab = xmpTabs[tabIndex];
+    XMPTab& tab = xmpTabs[tabIndex];
     tab.form = addProfileForm<Ui::XMPProfileWidget>(tab.tab);
-    QWidget *form = tab.form;
-    Accessor<XMP3_Profile> profile = [this, tabIndex]() -> XMP3_Profile & { return xmpProfile(xmpTabs[tabIndex]); };
+    QWidget*               form = tab.form;
+    Accessor<XMP3_Profile> profile = [this, tabIndex]() -> XMP3_Profile& { return xmpProfile(xmpTabs[tabIndex]); };
 
     // Menu actions
-    connect(tab.wipe, &QAction::triggered, this, [this, tabIndex] { wipeXMPProfile(xmpTabs[tabIndex]); });
-    connect(tab.loadSample, &QAction::triggered, this, [this, tabIndex] { loadSampleXMPProfile(xmpTabs[tabIndex]); });
-    connect(tab.exportProfile, &QAction::triggered, this, [this, tabIndex] { exportXMPProfile(xmpTabs[tabIndex]); });
-    connect(tab.importProfile, &QAction::triggered, this, [this, tabIndex] { importXMPProfile(xmpTabs[tabIndex]); });
+    connect(tab.actions.wipe, &QAction::triggered, this, [this, tabIndex] { wipeXMPProfile(xmpTabs[tabIndex]); });
+    connect(tab.actions.loadSample, &QAction::triggered, this, [this, tabIndex] { loadSampleXMPProfile(xmpTabs[tabIndex]); });
+    connect(tab.actions.exportProfile, &QAction::triggered, this, [this, tabIndex] { exportXMPProfile(xmpTabs[tabIndex]); });
+    connect(tab.actions.importProfile, &QAction::triggered, this, [this, tabIndex] { importXMPProfile(xmpTabs[tabIndex]); });
 
     // Header: profiles 1-3 have an editable name and an enable bit, user
     // profiles have neither.
@@ -76,17 +88,18 @@ void MainWindow::setupXMPTabs() {
       findWidget<QCheckBox>(form, "cbEnabled")->hide();
       // Without the Enabled column, keep the fields at their old width
       // instead of stretching across the header.
-      auto *header = findWidget<QWidget>(form, "headerLayoutWidget");
+      auto* header = findWidget<QWidget>(form, "headerLayoutWidget");
       header->resize(361, header->height());
-      auto *name = findWidget<QLineEdit>(form, "leProfileName");
+      auto* name = findWidget<QLineEdit>(form, "leProfileName");
       name->setReadOnly(true);
       name->setText(tab.fixedName);
     } else {
-      auto *enabled = findWidget<QCheckBox>(form, "cbEnabled");
-      connect(enabled, &QCheckBox::toggled, this, [this, tabIndex](bool value) { (spd->xmpBundle.*xmpTabs[tabIndex].setEnabled)(value); });
+      auto* enabled = findWidget<QCheckBox>(form, "cbEnabled");
+      connect(enabled, &QCheckBox::toggled, this, [this, tabIndex](bool value) { (spd->xmpBundle.*xmpTabs[tabIndex].header.setEnabled)(value); });
 
-      auto *name = findWidget<QLineEdit>(form, "leProfileName");
-      connect(name, &QLineEdit::editingFinished, this, [this, tabIndex, name] { (spd->xmpBundle.*xmpTabs[tabIndex].setName)(name->text().toStdString()); });
+      auto* name = findWidget<QLineEdit>(form, "leProfileName");
+      connect(name, &QLineEdit::editingFinished, this,
+              [this, tabIndex, name] { (spd->xmpBundle.*xmpTabs[tabIndex].header.setName)(name->text().toStdString()); });
     }
 
     // Profile
@@ -102,30 +115,30 @@ void MainWindow::setupXMPTabs() {
   }
 }
 
-XMP3_Profile &MainWindow::xmpProfile(const XMPTab &tab) {
+XMP3_Profile& MainWindow::xmpProfile(const XMPTab& tab) {
   return spd->xmpBundle.*tab.profile;
 }
 
 void MainWindow::reloadXMPTabs() {
-  for (const XMPTab &tab : xmpTabs) {
+  for (const XMPTab& tab : xmpTabs) {
     reloadXMPTab(tab);
   }
 }
 
-void MainWindow::reloadXMPTab(const XMPTab &tab) {
+void MainWindow::reloadXMPTab(const XMPTab& tab) {
   if (tab.overlapsEXPO && spd->isEXPOPresent()) {
     return;
   }
 
-  QWidget *form = tab.form;
+  QWidget*   form = tab.form;
   const auto blocked = blockSignalsIn(form);
 
-  if (tab.isEnabled != nullptr) {
-    findWidget<QLineEdit>(form, "leProfileName")->setText(QString::fromStdString((spd->xmpBundle.*tab.getName)()));
-    findWidget<QCheckBox>(form, "cbEnabled")->setChecked((spd->xmpBundle.*tab.isEnabled)());
+  if (tab.header.isEnabled != nullptr) {
+    findWidget<QLineEdit>(form, "leProfileName")->setText(QString::fromStdString((spd->xmpBundle.*tab.header.getName)()));
+    findWidget<QCheckBox>(form, "cbEnabled")->setChecked((spd->xmpBundle.*tab.header.isEnabled)());
   }
 
-  XMP3_Profile &profile = xmpProfile(tab);
+  XMP3_Profile& profile = xmpProfile(tab);
   reloadProfile(form, profile);
   reloadCASLatencies(form, profile);
 
@@ -134,23 +147,23 @@ void MainWindow::reloadXMPTab(const XMPTab &tab) {
   findWidget<QComboBox>(form, "cbCommandRate")->setCurrentIndex(commandRateToIndex(profile.getCommandRate()));
 }
 
-void MainWindow::wipeXMPProfile(const XMPTab &tab) {
-  if (tab.setEnabled != nullptr) {
-    (spd->xmpBundle.*tab.setEnabled)(false);
+void MainWindow::wipeXMPProfile(const XMPTab& tab) {
+  if (tab.header.setEnabled != nullptr) {
+    (spd->xmpBundle.*tab.header.setEnabled)(false);
   }
   xmpProfile(tab).wipeProfile();
   reloadXMPTab(tab);
 }
 
-void MainWindow::loadSampleXMPProfile(const XMPTab &tab) {
-  if (tab.setEnabled != nullptr) {
-    (spd->xmpBundle.*tab.setEnabled)(true);
+void MainWindow::loadSampleXMPProfile(const XMPTab& tab) {
+  if (tab.header.setEnabled != nullptr) {
+    (spd->xmpBundle.*tab.header.setEnabled)(true);
   }
   xmpProfile(tab).resetProfile();
   reloadXMPTab(tab);
 }
 
-void MainWindow::importXMPProfile(const XMPTab &tab) {
+void MainWindow::importXMPProfile(const XMPTab& tab) {
   if (spd == nullptr || (tab.overlapsEXPO && spd->isEXPOPresent())) {
     return;
   }
@@ -163,7 +176,7 @@ void MainWindow::importXMPProfile(const XMPTab &tab) {
   reloadXMPTab(tab);
 }
 
-void MainWindow::exportXMPProfile(const XMPTab &tab) {
+void MainWindow::exportXMPProfile(const XMPTab& tab) {
   if (spd == nullptr || (tab.overlapsEXPO && spd->isEXPOPresent())) {
     return;
   }

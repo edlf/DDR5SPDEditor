@@ -9,10 +9,10 @@
 #include "ddr5spd_structs.h"
 
 // Throw std::invalid_argument if bytes isn't exactly one profile long.
-ddr5_structs::XMP_ProfileStruct xmpProfileFromBytes(const QByteArray &bytes);
-ddr5_structs::EXPO_ProfileStruct expoProfileFromBytes(const QByteArray &bytes);
+ddr5_structs::XMP_ProfileStruct  xmpProfileFromBytes(const QByteArray& bytes);
+ddr5_structs::EXPO_ProfileStruct expoProfileFromBytes(const QByteArray& bytes);
 
-QByteArray toBytes(const ddr5_structs::XMP_ProfileStruct &profile);
-QByteArray toBytes(const ddr5_structs::EXPO_ProfileStruct &profile);
+QByteArray toBytes(const ddr5_structs::XMP_ProfileStruct& profile);
+QByteArray toBytes(const ddr5_structs::EXPO_ProfileStruct& profile);
 
 #endif  // PROFILEBYTES_H

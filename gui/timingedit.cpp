@@ -34,10 +34,10 @@ int spinBoxWidth(int maximum) {
 
 // Shared by TimingEdit and TimingHeader so rows and titles line up. Each
 // column fits both its widest content and its bold title.
-ColumnWidths columnWidths(const QWidget *widget) {
+ColumnWidths columnWidths(const QWidget* widget) {
   const QFontMetrics plain(widget->font());
   const QFontMetrics bold(boldFont(widget->font()));
-  constexpr int padding = 8;
+  constexpr int      padding = 8;
   return {
       std::max({80, plain.horizontalAdvance("tCCD_L_WR2") + padding, bold.horizontalAdvance("Name") + padding}),
       std::max(spinBoxWidth(timeMaximum), bold.horizontalAdvance("Value") + padding),
@@ -46,15 +46,15 @@ ColumnWidths columnWidths(const QWidget *widget) {
   };
 }
 
-QHBoxLayout *rowLayout(QWidget *widget) {
-  auto *layout = new QHBoxLayout(widget);
+QHBoxLayout* rowLayout(QWidget* widget) {
+  auto* layout = new QHBoxLayout(widget);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(6);
   return layout;
 }
 
-QSpinBox *makeSpinBox(QWidget *parent, const char *name, int maximum, int width) {
-  auto *box = new QSpinBox(parent);
+QSpinBox* makeSpinBox(QWidget* parent, const char* name, int maximum, int width) {
+  auto* box = new QSpinBox(parent);
   box->setObjectName(name);
   box->setMaximum(maximum);
   box->setFixedWidth(width);
@@ -63,7 +63,7 @@ QSpinBox *makeSpinBox(QWidget *parent, const char *name, int maximum, int width)
 
 }  // namespace
 
-TimingEdit::TimingEdit(QWidget *parent) : QWidget(parent) {
+TimingEdit::TimingEdit(QWidget* parent) : QWidget(parent) {
   const ColumnWidths widths = columnWidths(this);
 
   nameLabel = new QLabel(this);
@@ -78,12 +78,12 @@ TimingEdit::TimingEdit(QWidget *parent) : QWidget(parent) {
   lowerLimitColumn = new QWidget(this);
   lowerLimitColumn->setFixedWidth(widths.lowerLimit);
   lowerLimitBox = makeSpinBox(lowerLimitColumn, "lowerLimit", lowerLimitMaximum, spinBoxWidth(lowerLimitMaximum));
-  QHBoxLayout *lowerLimitLayout = rowLayout(lowerLimitColumn);
+  QHBoxLayout* lowerLimitLayout = rowLayout(lowerLimitColumn);
   lowerLimitLayout->addWidget(lowerLimitBox);
   lowerLimitLayout->addStretch();
   lowerLimitColumn->hide();
 
-  QHBoxLayout *layout = rowLayout(this);
+  QHBoxLayout* layout = rowLayout(this);
   layout->addWidget(nameLabel);
   layout->addWidget(timeBox);
   layout->addWidget(lowerLimitColumn);
@@ -102,7 +102,7 @@ QString TimingEdit::label() const {
   return nameLabel->text();
 }
 
-void TimingEdit::setLabel(const QString &text) {
+void TimingEdit::setLabel(const QString& text) {
   nameLabel->setText(text);
 }
 
@@ -155,19 +155,19 @@ void TimingEdit::clear() {
   setLowerLimit(0);
 }
 
-TimingHeader::TimingHeader(QWidget *parent) : QWidget(parent) {
+TimingHeader::TimingHeader(QWidget* parent) : QWidget(parent) {
   const ColumnWidths widths = columnWidths(this);
-  const QFont bold = boldFont(font());
+  const QFont        bold = boldFont(font());
 
-  auto title = [&](const char *text, int width, Qt::Alignment alignment) {
-    auto *label = new QLabel(text, this);
+  auto title = [&](const char* text, int width, Qt::Alignment alignment) {
+    auto* label = new QLabel(text, this);
     label->setFont(bold);
     label->setFixedWidth(width);
     label->setAlignment(alignment | Qt::AlignVCenter);
     return label;
   };
 
-  QHBoxLayout *layout = rowLayout(this);
+  QHBoxLayout* layout = rowLayout(this);
   layout->addWidget(title("Name", widths.name, Qt::AlignLeft));
   layout->addWidget(title("Value", widths.time, Qt::AlignHCenter));
   lowerLimitTitle = title("Lower Tick Limit", widths.lowerLimit, Qt::AlignLeft);

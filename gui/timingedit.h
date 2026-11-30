@@ -24,22 +24,22 @@ class TimingEdit : public QWidget {
   Q_PROPERTY(int ticksMaximum READ ticksMaximum WRITE setTicksMaximum)
 
  public:
-  explicit TimingEdit(QWidget *parent = nullptr);
+  explicit TimingEdit(QWidget* parent = nullptr);
 
   QString label() const;
-  void setLabel(const QString &);
+  void    setLabel(const QString&);
 
   bool isLowerLimitVisible() const;
   void setLowerLimitVisible(bool);
 
-  int ticksMaximum() const;
+  int  ticksMaximum() const;
   void setTicksMaximum(int);
 
-  int time() const;
+  int  time() const;
   void setTime(int);
-  int ticks() const;
+  int  ticks() const;
   void setTicks(int);
-  int lowerLimit() const;
+  int  lowerLimit() const;
   void setLowerLimit(int);
 
   // Resets all three values to zero.
@@ -58,11 +58,11 @@ class TimingEdit : public QWidget {
   void lowerLimitEditingFinished();
 
  private:
-  QLabel *nameLabel;
-  QSpinBox *timeBox;
-  QSpinBox *lowerLimitBox;
-  QWidget *lowerLimitColumn;  // as wide as its title, with the narrower box left-aligned
-  QSpinBox *ticksBox;
+  QLabel*   nameLabel;
+  QSpinBox* timeBox;
+  QSpinBox* lowerLimitBox;
+  QWidget*  lowerLimitColumn;  // as wide as its title, with the narrower box left-aligned
+  QSpinBox* ticksBox;
 };
 
 // Column titles for a stack of TimingEdit rows ("Name  Value  [Lower Tick
@@ -72,13 +72,13 @@ class TimingHeader : public QWidget {
   Q_PROPERTY(bool lowerLimitVisible READ isLowerLimitVisible WRITE setLowerLimitVisible)
 
  public:
-  explicit TimingHeader(QWidget *parent = nullptr);
+  explicit TimingHeader(QWidget* parent = nullptr);
 
   bool isLowerLimitVisible() const;
   void setLowerLimitVisible(bool);
 
  private:
-  QLabel *lowerLimitTitle;
+  QLabel* lowerLimitTitle;
 };
 
 #endif  // TIMINGEDIT_H

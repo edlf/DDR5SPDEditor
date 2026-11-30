@@ -12,7 +12,7 @@ using namespace profiletab;
 void MainWindow::setupJEDECTab() {
   setupSpeedBinMenu();
 
-  Accessor<DDR5SPD> jedec = [this]() -> DDR5SPD & { return *spd; };
+  Accessor<DDR5SPD> jedec = [this]() -> DDR5SPD& { return *spd; };
 
   connectCASLatencies(ui->tabJEDEC, jedec);
   connectVoltages(ui->tabJEDEC, jedec);
@@ -73,12 +73,12 @@ void MainWindow::setupSpeedBinMenu() {
 
   jedecMenu = new QMenu(tr("JEDEC"), this);
   ui->menubar->insertMenu(ui->menuXMP->menuAction(), jedecMenu);
-  QMenu *binMenu = jedecMenu->addMenu(tr("Load speed bin"));
+  QMenu* binMenu = jedecMenu->addMenu(tr("Load speed bin"));
 
-  QMenu *gradeMenu = nullptr;
+  QMenu*         gradeMenu = nullptr;
   unsigned short grade = 0;
-  bool threeDS = false;
-  for (const SpeedBin &bin : speedBins()) {
+  bool           threeDS = false;
+  for (const SpeedBin& bin : speedBins()) {
     if (bin.grade != grade) {
       grade = bin.grade;
       threeDS = false;
@@ -93,12 +93,12 @@ void MainWindow::setupSpeedBinMenu() {
     unsigned short cl = utilities::TimeToTicksDDR5(bin.tAA, bin.tCKmin);
     cl += cl % 2;
     const QString name = bin.package == SpeedBinPackage::ThreeDS ? QString("%1 3DS").arg(bin.name) : QString(bin.name);
-    QAction *action = gradeMenu->addAction(tr("%1: CL%2, tAA %3 ns").arg(name).arg(cl).arg(bin.tAA / 1000.0, 0, 'f', 3));
+    QAction*      action = gradeMenu->addAction(tr("%1: CL%2, tAA %3 ns").arg(name).arg(cl).arg(bin.tAA / 1000.0, 0, 'f', 3));
     connect(action, &QAction::triggered, this, [this, &bin] { loadSpeedBin(bin); });
   }
 }
 
-void MainWindow::loadSpeedBin(const ddr5_speedbins::SpeedBin &bin) {
+void MainWindow::loadSpeedBin(const ddr5_speedbins::SpeedBin& bin) {
   using namespace ddr5_speedbins;
   if (spd == nullptr) {
     return;

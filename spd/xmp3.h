@@ -7,99 +7,99 @@
 
 class XMP3_Profile {
  public:
-  XMP3_Profile(ddr5_structs::XMP_ProfileStruct &);
+  XMP3_Profile(ddr5_structs::XMP_ProfileStruct&);
 
   // Voltages
   unsigned short getVPP() const;
-  void setVPP(const unsigned short);
+  void           setVPP(const unsigned short);
 
   unsigned short getVDD() const;
-  void setVDD(const unsigned short);
+  void           setVDD(const unsigned short);
 
   unsigned short getVDDQ() const;
-  void setVDDQ(const unsigned short);
+  void           setVDDQ(const unsigned short);
 
   // Unkown byte 03 (0x00)
 
   unsigned short getVMEMCtrl() const;
-  void setVMEMCtrl(const unsigned short);
+  void           setVMEMCtrl(const unsigned short);
 
   // Cycle + CAS
   unsigned short getMinCycleTime() const;
-  void setMinCycleTime(const unsigned short);
-  unsigned int getFrequency() const;
-  unsigned int getMT() const;
+  void           setMinCycleTime(const unsigned short);
+  unsigned int   getFrequency() const;
+  unsigned int   getMT() const;
 
   void setCLSupported(int cl, bool supported);
   bool getCLSupported(int cl) const;
 
   // Timings
   unsigned short gettAA() const;
-  void settAA(const unsigned short);
+  void           settAA(const unsigned short);
 
   unsigned short gettRCD() const;
-  void settRCD(const unsigned short);
+  void           settRCD(const unsigned short);
 
   unsigned short gettRP() const;
-  void settRP(const unsigned short);
+  void           settRP(const unsigned short);
 
   unsigned short gettRAS() const;
-  void settRAS(const unsigned short);
+  void           settRAS(const unsigned short);
 
   unsigned short gettRC() const;
-  void settRC(const unsigned short);
+  void           settRC(const unsigned short);
 
   unsigned short gettWR() const;
-  void settWR(const unsigned short);
+  void           settWR(const unsigned short);
 
   unsigned short gettRFC1() const;
-  void settRFC1(const unsigned short);
+  void           settRFC1(const unsigned short);
 
   unsigned short gettRFC2() const;
-  void settRFC2(const unsigned short);
+  void           settRFC2(const unsigned short);
 
   unsigned short gettRFC() const;
-  void settRFC(const unsigned short);
+  void           settRFC(const unsigned short);
 
   unsigned short gettRRD_L() const;
-  void settRRD_L(const unsigned short);
+  void           settRRD_L(const unsigned short);
   unsigned short gettRRD_L_lowerLimit() const;
-  void settRRD_L_lowerLimit(const unsigned short);
+  void           settRRD_L_lowerLimit(const unsigned short);
 
   unsigned short gettCCD_L_WR() const;
-  void settCCD_L_WR(const unsigned short);
+  void           settCCD_L_WR(const unsigned short);
   unsigned short gettCCD_L_WR_lowerLimit() const;
-  void settCCD_L_WR_lowerLimit(const unsigned short);
+  void           settCCD_L_WR_lowerLimit(const unsigned short);
 
   unsigned short gettCCD_L_WR2() const;
-  void settCCD_L_WR2(const unsigned short);
+  void           settCCD_L_WR2(const unsigned short);
   unsigned short gettCCD_L_WR2_lowerLimit() const;
-  void settCCD_L_WR2_lowerLimit(const unsigned short);
+  void           settCCD_L_WR2_lowerLimit(const unsigned short);
 
   unsigned short gettCCD_L_WTR() const;
-  void settCCD_L_WTR(const unsigned short);
+  void           settCCD_L_WTR(const unsigned short);
   unsigned short gettCCD_L_WTR_lowerLimit() const;
-  void settCCD_L_WTR_lowerLimit(const unsigned short);
+  void           settCCD_L_WTR_lowerLimit(const unsigned short);
 
   unsigned short gettCCD_S_WTR() const;
-  void settCCD_S_WTR(const unsigned short);
+  void           settCCD_S_WTR(const unsigned short);
   unsigned short gettCCD_S_WTR_lowerLimit() const;
-  void settCCD_S_WTR_lowerLimit(const unsigned short);
+  void           settCCD_S_WTR_lowerLimit(const unsigned short);
 
   unsigned short gettCCD_L() const;
-  void settCCD_L(const unsigned short);
+  void           settCCD_L(const unsigned short);
   unsigned short gettCCD_L_lowerLimit() const;
-  void settCCD_L_lowerLimit(const unsigned short);
+  void           settCCD_L_lowerLimit(const unsigned short);
 
   unsigned short gettRTP() const;
-  void settRTP(const unsigned short);
+  void           settRTP(const unsigned short);
   unsigned short gettRTP_lowerLimit() const;
-  void settRTP_lowerLimit(const unsigned short);
+  void           settRTP_lowerLimit(const unsigned short);
 
   unsigned short gettFAW() const;
-  void settFAW(const unsigned short);
+  void           settFAW(const unsigned short);
   unsigned short gettFAW_lowerLimit() const;
-  void settFAW_lowerLimit(const unsigned short);
+  void           settFAW_lowerLimit(const unsigned short);
 
   // Unkown byte 07 (0x00)
   // Unkown byte 08 (0x00)
@@ -113,12 +113,12 @@ class XMP3_Profile {
   void setRealTimeMemoryFrequencyOC(const bool);
 
   ddr5_structs::CommandRate getCommandRate() const;
-  void setCommandRate(const ddr5_structs::CommandRate);
+  void                      setCommandRate(const ddr5_structs::CommandRate);
 
   // Unknown byte 0D (0x00)
 
   unsigned short getCRC() const;
-  void setCRC(const unsigned short);
+  void           setCRC(const unsigned short);
 
   void fixCRC();
 
@@ -128,16 +128,16 @@ class XMP3_Profile {
   bool hasData() const;
 
   ddr5_structs::XMP_ProfileStruct getCopy() const;
-  void import(const ddr5_structs::XMP_ProfileStruct);
+  void                            import(const ddr5_structs::XMP_ProfileStruct);
 
  private:
-  ddr5_structs::XMP_ProfileStruct &xmpProfileStruct;
+  ddr5_structs::XMP_ProfileStruct& xmpProfileStruct;
 };
 
 class XMP3_Bundle {
  public:
-  XMP3_Bundle(ddr5_structs::XMP_Struct &);
-  XMP3_Bundle(ddr5_structs::XMP_Struct &, bool);
+  XMP3_Bundle(ddr5_structs::XMP_Struct&);
+  XMP3_Bundle(ddr5_structs::XMP_Struct&, bool);
 
   bool isXMP1Enabled() const;
   void setXMP1Enabled(const bool);
@@ -153,13 +153,13 @@ class XMP3_Bundle {
   bool isXMPUser2Present() const;
 
   std::string getXMP1ProfileName() const;
-  void setXMP1ProfileName(const std::string);
+  void        setXMP1ProfileName(const std::string);
 
   std::string getXMP2ProfileName() const;
-  void setXMP2ProfileName(const std::string);
+  void        setXMP2ProfileName(const std::string);
 
   std::string getXMP3ProfileName() const;
-  void setXMP3ProfileName(const std::string);
+  void        setXMP3ProfileName(const std::string);
 
   void enableMagic();
   void clearMagic();
@@ -181,14 +181,14 @@ class XMP3_Bundle {
   XMP3_Profile profileUser2;
 
  private:
-  ddr5_structs::XMP_Struct &xmpStruct;
-  bool expoCoexistence;
+  ddr5_structs::XMP_Struct& xmpStruct;
+  bool                      expoCoexistence;
 };
 
 // Builds an XMP profile from an EXPO profile: voltages, cycle time and
 // timings are copied, VMEMCtrl is set to 1.1 V, the CL that tAA rounds to (made
 // even) is marked supported, and the lower clock limits get typical values.
 // Not wired to any UI action yet.
-ddr5_structs::XMP_ProfileStruct xmpProfileFromEXPO(const ddr5_structs::EXPO_ProfileStruct &expo);
+ddr5_structs::XMP_ProfileStruct xmpProfileFromEXPO(const ddr5_structs::EXPO_ProfileStruct& expo);
 
 #endif  // XMP3_H

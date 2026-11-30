@@ -11,13 +11,13 @@ namespace {
 
 // Value of a bit-field code, or 0 if the spec reserves that code.
 template <size_t N>
-unsigned short decodeField(const std::array<unsigned short, N> &values, unsigned int code) {
+unsigned short decodeField(const std::array<unsigned short, N>& values, unsigned int code) {
   return code < N ? values[code] : 0;
 }
 
 // Bit-field code for a value, or -1 if the value has no encoding.
 template <size_t N>
-int encodeField(const std::array<unsigned short, N> &values, unsigned short value) {
+int encodeField(const std::array<unsigned short, N>& values, unsigned short value) {
   const auto it = std::find(values.begin(), values.end(), value);
   return it == values.end() ? -1 : static_cast<int>(it - values.begin());
 }
@@ -25,15 +25,13 @@ int encodeField(const std::array<unsigned short, N> &values, unsigned short valu
 }  // namespace
 
 DDR5SPD::DDR5SPD(SPD_Struct value)
-    : spdStruct(value), expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct), xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, isEXPOPresentStatic(value)) {
-}
+    : spdStruct(value), xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, isEXPOPresentStatic(value)), expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct) {}
 
 DDR5SPD::DDR5SPD(SPD_Struct value, QByteArray extraBytesIn)
     : spdStruct(value),
-      expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct),
       xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, isEXPOPresentStatic(value)),
-      extraBytes(extraBytesIn) {
-}
+      expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct),
+      extraBytes(extraBytesIn) {}
 
 unsigned short DDR5SPD::getMinCycleTime() const {
   return spdStruct.minCycleTime;
@@ -427,32 +425,17 @@ void DDR5SPD::setManufacturingWeek(const char value) {
 
 std::string DDR5SPD::getPartNumber() const {
   // The field is 30 bytes and only NUL-terminated when shorter than that.
-  const char *begin = spdStruct.modulePartnumber;
+  const char* begin = spdStruct.modulePartnumber;
   return std::string(begin, std::find(begin, begin + partNumberSize, '\0'));
 }
 
 void DDR5SPD::setPartNumber(const std::string partNumber) {
-  unsigned int stringLen = partNumber.size();
-
-  // Check if string is too big
-  if (stringLen > partNumberSize) {
-    stringLen = partNumberSize;
-  }
-
-  std::string str = partNumber.substr(0, stringLen);
-
-  // Copy substring to partnumber
-  for (int index = 0; index < str.size(); ++index) {
-    spdStruct.modulePartnumber[index] = str[index];
-  }
-  // Terminate string with 0's, although JEDEC recomends spaces
-  for (int index = str.size(); index < partNumberSize; ++index) {
-    spdStruct.modulePartnumber[index] = 0;
-  }
+  // Pads with 0s, although JEDEC recommends spaces.
+  utilities::SetCString(partNumber, partNumberSize, spdStruct.modulePartnumber);
 }
 
 unsigned short DDR5SPD::calculateJedecCRC() const {
-  return utilities::Crc16(reinterpret_cast<const unsigned char *>(&spdStruct), jedecBlockSize - 2);
+  return utilities::Crc16(reinterpret_cast<const unsigned char*>(&spdStruct), jedecBlockSize - 2);
 }
 
 unsigned short DDR5SPD::getCRC() const {
@@ -489,7 +472,7 @@ bool DDR5SPD::isCRCValid() const {
   return (calculateJedecCRC() == spdStruct.checksum);
 }
 
-std::unique_ptr<DDR5SPD> DDR5SPD::fromBytes(const QByteArray &bytes, SPDLoadError &error) {
+std::unique_ptr<DDR5SPD> DDR5SPD::fromBytes(const QByteArray& bytes, SPDLoadError& error) {
   const qsizetype size = bytes.size();
   if (size != static_cast<qsizetype>(eepromBaseSize) && size != static_cast<qsizetype>(eepromExtendedSize)) {
     error = SPDLoadError::InvalidSize;
@@ -508,7 +491,7 @@ std::unique_ptr<DDR5SPD> DDR5SPD::fromBytes(const QByteArray &bytes, SPDLoadErro
 }
 
 QByteArray DDR5SPD::getBytes() const {
-  QByteArray res(reinterpret_cast<const char *>(&spdStruct), eepromBaseSize);
+  QByteArray res(reinterpret_cast<const char*>(&spdStruct), eepromBaseSize);
 
   if (extraBytes.length() != 0) {
     res.append(extraBytes);
@@ -594,7 +577,7 @@ void DDR5SPD::setStandardTimings(const bool val) {
   }
 }
 
-bool DDR5SPD::isEXPOPresentStatic(const SPD_Struct &spd) {
+bool DDR5SPD::isEXPOPresentStatic(const SPD_Struct& spd) {
   return (
       spd.xmpExpoBlock.hybrid.expo_struct.header.magic[0] == EXPOHeaderMagic[0] && spd.xmpExpoBlock.hybrid.expo_struct.header.magic[1] == EXPOHeaderMagic[1] &&
       spd.xmpExpoBlock.hybrid.expo_struct.header.magic[2] == EXPOHeaderMagic[2] && spd.xmpExpoBlock.hybrid.expo_struct.header.magic[3] == EXPOHeaderMagic[3]);
@@ -610,17 +593,17 @@ unsigned char bits(unsigned char byte, unsigned int shift, unsigned int width) {
   return (byte >> shift) & ((1u << width) - 1);
 }
 
-void setBits(unsigned char &byte, unsigned int shift, unsigned int width, unsigned int value) {
+void setBits(unsigned char& byte, unsigned int shift, unsigned int width, unsigned int value) {
   const unsigned char mask = ((1u << width) - 1) << shift;
   byte = (byte & ~mask) | ((value << shift) & mask);
 }
 
-DeviceInfo deviceInfo(const AuxDevice &device) {
-  return {utilities::GetBit(device.deviceType, 7), utilities::GetBit(device.deviceType, 6), bits(device.deviceType, 0, 4),
-          device.manufacturer, device.revision};
+DeviceInfo deviceInfo(const AuxDevice& device) {
+  return {utilities::GetBit(device.deviceType, 7), utilities::GetBit(device.deviceType, 6), bits(device.deviceType, 0, 4), device.manufacturer,
+          device.revision};
 }
 
-std::string typeName(const std::vector<std::string> &names, unsigned char type) {
+std::string typeName(const std::vector<std::string>& names, unsigned char type) {
   return type < names.size() ? names[type] : "";
 }
 
@@ -964,9 +947,9 @@ void DDR5SPD::setQCKSlewRate(const bool channelB, const QCKSlewRate value) {
 // timestamp packed as year(6) month(4) day(5) hour(5) minute(6) second(6).
 // The date and time must be valid, which filters out chance anchor matches.
 std::vector<size_t> DDR5SPD::findErrorLogs() const {
-  constexpr size_t endUserStart = 640;
-  constexpr size_t logSize = 24;
-  const auto *spd = reinterpret_cast<const unsigned char *>(&spdStruct);
+  constexpr size_t    endUserStart = 640;
+  constexpr size_t    logSize = 24;
+  const auto*         spd = reinterpret_cast<const unsigned char*>(&spdStruct);
   std::vector<size_t> logs;
 
   for (size_t offset = endUserStart; offset + logSize <= eepromBaseSize; offset++) {
@@ -977,12 +960,12 @@ std::vector<size_t> DDR5SPD::findErrorLogs() const {
     if ((header & 0xE0) != 0) {
       continue;
     }
-    const unsigned char *timestamp = spd + offset + 14;
-    const unsigned int month = ((timestamp[0] & 0x3) << 2) | (timestamp[1] >> 6);
-    const unsigned int day = (timestamp[1] >> 1) & 0x1F;
-    const unsigned int hour = ((timestamp[1] & 0x1) << 4) | (timestamp[2] >> 4);
-    const unsigned int minute = ((timestamp[2] & 0xF) << 2) | (timestamp[3] >> 6);
-    const unsigned int second = timestamp[3] & 0x3F;
+    const unsigned char* timestamp = spd + offset + 14;
+    const unsigned int   month = ((timestamp[0] & 0x3) << 2) | (timestamp[1] >> 6);
+    const unsigned int   day = (timestamp[1] >> 1) & 0x1F;
+    const unsigned int   hour = ((timestamp[1] & 0x1) << 4) | (timestamp[2] >> 4);
+    const unsigned int   minute = ((timestamp[2] & 0xF) << 2) | (timestamp[3] >> 6);
+    const unsigned int   second = timestamp[3] & 0x3F;
     if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour < 24 && minute < 60 && second < 60) {
       logs.push_back(offset);
     }

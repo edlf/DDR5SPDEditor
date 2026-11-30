@@ -17,10 +17,11 @@ using namespace test_helpers;
 
 namespace {
 
-TEST(SPDFromBytes, ReadsA1KBDump) {
+TEST(SPDFromBytes, ReadsA1KBDump)
+{
   const QByteArray bytes = sampleFile("Sample DDR5 5600.spd");
-  SPDLoadError error = SPDLoadError::InvalidSize;
-  auto spd = DDR5SPD::fromBytes(bytes, error);
+  SPDLoadError     error = SPDLoadError::InvalidSize;
+  auto             spd = DDR5SPD::fromBytes(bytes, error);
   ASSERT_NE(spd, nullptr);
   EXPECT_EQ(error, SPDLoadError::None);
   EXPECT_EQ(spd->getMinCycleTime(), 357);
@@ -28,32 +29,35 @@ TEST(SPDFromBytes, ReadsA1KBDump) {
   EXPECT_EQ(spd->getBytes(), bytes);
 }
 
-TEST(SPDFromBytes, KeepsTheSecondKilobyteOfA2KBDump) {
+TEST(SPDFromBytes, KeepsTheSecondKilobyteOfA2KBDump)
+{
   QByteArray bytes = sampleFile("Sample DDR5 5600.spd");
   QByteArray extra(1024, '\0');
   for (int index = 0; index < extra.size(); index++) extra[index] = static_cast<char>(index * 7);
   bytes += extra;
 
   SPDLoadError error;
-  auto spd = DDR5SPD::fromBytes(bytes, error);
+  auto         spd = DDR5SPD::fromBytes(bytes, error);
   ASSERT_NE(spd, nullptr);
   EXPECT_EQ(error, SPDLoadError::None);
   EXPECT_EQ(spd->extraBytes, extra);
   EXPECT_EQ(spd->getBytes(), bytes);
 }
 
-TEST(SPDFromBytes, RejectsOtherSizes) {
+TEST(SPDFromBytes, RejectsOtherSizes)
+{
   const QByteArray spd = sampleFile("Sample DDR5 5600.spd");
   for (qsizetype size : {0, 512, 1023, 1025, 2047, 2049, 4096}) {
     SPDLoadError error = SPDLoadError::None;
-    QByteArray bytes = spd.left(size);
+    QByteArray   bytes = spd.left(size);
     bytes.resize(size);
     EXPECT_EQ(DDR5SPD::fromBytes(bytes, error), nullptr) << size;
     EXPECT_EQ(error, SPDLoadError::InvalidSize) << size;
   }
 }
 
-TEST(SPDFromBytes, RejectsNonDDR5) {
+TEST(SPDFromBytes, RejectsNonDDR5)
+{
   QByteArray bytes = sampleFile("Sample DDR5 5600.spd");
   bytes[2] = 0x0C;  // DDR4 SDRAM
   SPDLoadError error = SPDLoadError::None;
@@ -61,15 +65,17 @@ TEST(SPDFromBytes, RejectsNonDDR5) {
   EXPECT_EQ(error, SPDLoadError::NotDDR5);
 }
 
-TEST(SPDFromBytes, DetectsXMPAndEXPOBlocks) {
+TEST(SPDFromBytes, DetectsXMPAndEXPOBlocks)
+{
   SPDLoadError error;
-  auto spd = DDR5SPD::fromBytes(sampleFile("Sample DDR5 5600 - EXPO XMP Hybrid.spd"), error);
+  auto         spd = DDR5SPD::fromBytes(sampleFile("Sample DDR5 5600 - EXPO XMP Hybrid.spd"), error);
   ASSERT_NE(spd, nullptr);
   EXPECT_TRUE(spd->isXMPPresent());
   EXPECT_TRUE(spd->isEXPOPresent());
 }
 
-TEST(XMPProfileFromEXPO, CopiesVoltagesAndTimings) {
+TEST(XMPProfileFromEXPO, CopiesVoltagesAndTimings)
+{
   EXPO_ProfileStruct expo{};
   expo.vdd = 0x2A;
   expo.vddq = 0x2A;
@@ -109,7 +115,8 @@ TEST(XMPProfileFromEXPO, CopiesVoltagesAndTimings) {
   EXPECT_EQ(xmp.tFAW_lowerLimit, 32);
 }
 
-TEST(XMPProfileFromEXPO, MarksTheRoundedCLSupported) {
+TEST(XMPProfileFromEXPO, MarksTheRoundedCLSupported)
+{
   EXPO_ProfileStruct expo{};
   expo.minCycleTime = 357;
   expo.tAA = 16428;  // 46 ticks: already even
@@ -124,7 +131,8 @@ TEST(XMPProfileFromEXPO, MarksTheRoundedCLSupported) {
   EXPECT_FALSE(utilities::IsCLSupportedDDR5(xmp.clSupported, 44));
 }
 
-TEST(XMPProfileFromEXPO, LeavesOtherBytesZero) {
+TEST(XMPProfileFromEXPO, LeavesOtherBytesZero)
+{
   // The result starts zeroed, so bytes EXPO has no value for aren't garbage.
   const XMP_ProfileStruct xmp = xmpProfileFromEXPO(EXPO_ProfileStruct{});
   EXPECT_EQ(xmp.unknown_03, 0);

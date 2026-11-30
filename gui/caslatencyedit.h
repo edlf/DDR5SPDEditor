@@ -18,7 +18,7 @@ class CASLatencyEdit : public QWidget {
   static constexpr int minCL = 20;
   static constexpr int maxCL = 98;
 
-  explicit CASLatencyEdit(QWidget *parent = nullptr);
+  explicit CASLatencyEdit(QWidget* parent = nullptr);
 
   bool isSupported(int cl) const;
   void setSupported(int cl, bool supported);
@@ -31,9 +31,9 @@ class CASLatencyEdit : public QWidget {
   void supportedChanged(int cl, bool supported);
 
  private:
-  QCheckBox *checkBox(int cl) const;
+  QCheckBox* checkBox(int cl) const;
 
-  std::vector<QCheckBox *> checkBoxes;  // index (cl - minCL) / 2
+  std::vector<QCheckBox*> checkBoxes;  // index (cl - minCL) / 2
 };
 
 #endif  // CASLATENCYEDIT_H

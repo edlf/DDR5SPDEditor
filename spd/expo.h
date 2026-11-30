@@ -7,95 +7,95 @@
 
 class EXPO_Profile {
  public:
-  EXPO_Profile(ddr5_structs::EXPO_ProfileStruct &);
+  EXPO_Profile(ddr5_structs::EXPO_ProfileStruct&);
 
   // Voltages
   unsigned short getVPP() const;
-  void setVPP(const unsigned short);
+  void           setVPP(const unsigned short);
 
   unsigned short getVDD() const;
-  void setVDD(const unsigned short);
+  void           setVDD(const unsigned short);
 
   unsigned short getVDDQ() const;
-  void setVDDQ(const unsigned short);
+  void           setVDDQ(const unsigned short);
 
   // Cycle + CAS
   unsigned short getMinCycleTime() const;
-  void setMinCycleTime(const unsigned short);
-  unsigned int getFrequency() const;
-  unsigned int getMT() const;
+  void           setMinCycleTime(const unsigned short);
+  unsigned int   getFrequency() const;
+  unsigned int   getMT() const;
 
   // Timings
   unsigned short gettAA() const;
-  void settAA(const unsigned short);
+  void           settAA(const unsigned short);
 
   unsigned short gettRCD() const;
-  void settRCD(const unsigned short);
+  void           settRCD(const unsigned short);
 
   unsigned short gettRP() const;
-  void settRP(const unsigned short);
+  void           settRP(const unsigned short);
 
   unsigned short gettRAS() const;
-  void settRAS(const unsigned short);
+  void           settRAS(const unsigned short);
 
   unsigned short gettRC() const;
-  void settRC(const unsigned short);
+  void           settRC(const unsigned short);
 
   unsigned short gettWR() const;
-  void settWR(const unsigned short);
+  void           settWR(const unsigned short);
 
   unsigned short gettRFC1() const;
-  void settRFC1(const unsigned short);
+  void           settRFC1(const unsigned short);
 
   unsigned short gettRFC2() const;
-  void settRFC2(const unsigned short);
+  void           settRFC2(const unsigned short);
 
   unsigned short gettRFC() const;
-  void settRFC(const unsigned short);
+  void           settRFC(const unsigned short);
 
   unsigned short gettRRD_L() const;
-  void settRRD_L(const unsigned short);
+  void           settRRD_L(const unsigned short);
 
   unsigned short gettCCD_L_WR() const;
-  void settCCD_L_WR(const unsigned short);
+  void           settCCD_L_WR(const unsigned short);
 
   unsigned short gettCCD_L_WR2() const;
-  void settCCD_L_WR2(const unsigned short);
+  void           settCCD_L_WR2(const unsigned short);
 
   unsigned short gettCCD_L_WTR() const;
-  void settCCD_L_WTR(const unsigned short);
+  void           settCCD_L_WTR(const unsigned short);
 
   unsigned short gettCCD_S_WTR() const;
-  void settCCD_S_WTR(const unsigned short);
+  void           settCCD_S_WTR(const unsigned short);
 
   unsigned short gettCCD_L() const;
-  void settCCD_L(const unsigned short);
+  void           settCCD_L(const unsigned short);
 
   unsigned short gettRTP() const;
-  void settRTP(const unsigned short);
+  void           settRTP(const unsigned short);
 
   unsigned short gettFAW() const;
-  void settFAW(const unsigned short);
+  void           settFAW(const unsigned short);
 
   unsigned short getCRC() const;
-  void setCRC(const unsigned short);
+  void           setCRC(const unsigned short);
 
   void wipeProfile();
   void resetProfile();
-  void copyFromXMP(const ddr5_structs::XMP_ProfileStruct &xmpProfile);
+  void copyFromXMP(const ddr5_structs::XMP_ProfileStruct& xmpProfile);
 
   bool hasData() const;
 
   ddr5_structs::EXPO_ProfileStruct getCopy() const;
-  void import(const ddr5_structs::EXPO_ProfileStruct);
+  void                             import(const ddr5_structs::EXPO_ProfileStruct);
 
  private:
-  ddr5_structs::EXPO_ProfileStruct &expoProfileStruct;
+  ddr5_structs::EXPO_ProfileStruct& expoProfileStruct;
 };
 
 class EXPO_Bundle {
  public:
-  EXPO_Bundle(ddr5_structs::EXPO_Struct &);
+  EXPO_Bundle(ddr5_structs::EXPO_Struct&);
 
   void enableMagic();
   void clearMagic();
@@ -108,7 +108,7 @@ class EXPO_Bundle {
   void setEXPO2Enabled(const bool);
 
   unsigned short getCRC() const;
-  void setCRC(const unsigned short);
+  void           setCRC(const unsigned short);
 
   void fixCRC();
 
@@ -119,7 +119,7 @@ class EXPO_Bundle {
   EXPO_Profile profile2;
 
  private:
-  ddr5_structs::EXPO_Struct &expoStruct;
+  ddr5_structs::EXPO_Struct& expoStruct;
 };
 
 #endif  // EXPO_H

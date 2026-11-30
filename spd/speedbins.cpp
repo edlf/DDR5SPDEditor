@@ -4,8 +4,8 @@ using namespace ddr5_structs;
 
 namespace ddr5_speedbins {
 
-const LowerLimitTimings *findLowerLimitTimings(unsigned short grade, SpeedBinPackage package) {
-  for (const LowerLimitTimings &timings : lowerLimitTimings()) {
+const LowerLimitTimings* findLowerLimitTimings(unsigned short grade, SpeedBinPackage package) {
+  for (const LowerLimitTimings& timings : lowerLimitTimings()) {
     if (timings.grade == grade && timings.package == package) {
       return &timings;
     }
@@ -13,8 +13,8 @@ const LowerLimitTimings *findLowerLimitTimings(unsigned short grade, SpeedBinPac
   return nullptr;
 }
 
-const RefreshTimings *findRefreshTimings(unsigned short densityGb, SpeedBinPackage package) {
-  for (const RefreshTimings &timings : refreshTimings()) {
+const RefreshTimings* findRefreshTimings(unsigned short densityGb, SpeedBinPackage package) {
+  for (const RefreshTimings& timings : refreshTimings()) {
     if (timings.densityGb == densityGb && timings.package == package) {
       return &timings;
     }
@@ -45,7 +45,7 @@ unsigned short densityGb(Density density) {
   }
 }
 
-SpeedBinResult applySpeedBin(DDR5SPD &spd, const SpeedBin &bin) {
+SpeedBinResult applySpeedBin(DDR5SPD& spd, const SpeedBin& bin) {
   SpeedBinResult result{false, false};
 
   spd.setMinCycleTime(bin.tCKmin);
@@ -57,18 +57,18 @@ SpeedBinResult applySpeedBin(DDR5SPD &spd, const SpeedBin &bin) {
   spd.settRC(bin.tRC);
   spd.settWR(bin.tWR);
 
-  CAS &cas = spd.spdStruct.clSupported;
+  CAS& cas = spd.spdStruct.clSupported;
   cas.byte1 = bin.casLatencies[0];
   cas.byte2 = bin.casLatencies[1];
   cas.byte3 = bin.casLatencies[2];
   cas.byte4 = bin.casLatencies[3];
   cas.byte5 = bin.casLatencies[4];
 
-  if (const LowerLimitTimings *lower = findLowerLimitTimings(bin.grade, bin.package)) {
+  if (const LowerLimitTimings* lower = findLowerLimitTimings(bin.grade, bin.package)) {
     // x16 devices have a 2K page; 3DS packages are only listed with 1K pages.
     result.twoKPage = bin.package == SpeedBinPackage::Monolithic && spd.getDeviceWidth() == 16;
-    const LimitedTiming &tRRD_L = result.twoKPage ? lower->tRRD_L_2K : lower->tRRD_L_1K;
-    const LimitedTiming &tFAW = result.twoKPage ? lower->tFAW_2K : lower->tFAW_1K;
+    const LimitedTiming& tRRD_L = result.twoKPage ? lower->tRRD_L_2K : lower->tRRD_L_1K;
+    const LimitedTiming& tFAW = result.twoKPage ? lower->tFAW_2K : lower->tFAW_1K;
 
     spd.settRRD_L(tRRD_L.ps);
     spd.settRRD_L_lowerLimit(tRRD_L.nCK);
@@ -94,7 +94,7 @@ SpeedBinResult applySpeedBin(DDR5SPD &spd, const SpeedBin &bin) {
     spd.settCCD_M_WTR_lowerLimit(lower->tCCD_M_WTR.nCK);
   }
 
-  if (const RefreshTimings *refresh = findRefreshTimings(densityGb(spd.getDensity()), bin.package)) {
+  if (const RefreshTimings* refresh = findRefreshTimings(densityGb(spd.getDensity()), bin.package)) {
     spd.settRFC1_slr(refresh->tRFC1_slr);
     spd.settRFC2_slr(refresh->tRFC2_slr);
     spd.settRFCsb_slr(refresh->tRFCsb_slr);

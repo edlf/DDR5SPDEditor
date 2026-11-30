@@ -59,8 +59,8 @@ unsigned short TicksToNanosecondsDDR5(const unsigned int ticks, const unsigned i
 
   // Start from the exact picosecond inverse, then step to the smallest whole
   // nanosecond value that converts back to at least `ticks`.
-  const double picoseconds = (ticks - 1) * minCycleTime * 1000.0 / (1000 - correctionFactor);
-  unsigned int ns = static_cast<unsigned int>(picoseconds / 1000);
+  const double           picoseconds = (ticks - 1) * minCycleTime * 1000.0 / (1000 - correctionFactor);
+  unsigned int           ns = static_cast<unsigned int>(picoseconds / 1000);
   constexpr unsigned int maxNs = 65535;
 
   while (ns < maxNs && TimeToTicksDDR5(ns * 1000, minCycleTime) < ticks) {
@@ -72,7 +72,7 @@ unsigned short TicksToNanosecondsDDR5(const unsigned int ticks, const unsigned i
   return static_cast<unsigned short>(ns);
 }
 
-void SetCLSupportedDDR5(ddr5_structs::CAS &clSupported, unsigned short cl, bool supported) {
+void SetCLSupportedDDR5(ddr5_structs::CAS& clSupported, unsigned short cl, bool supported) {
   // All valid CAS latencies are even numbers between 20 and 98
   if ((cl < 20) || (cl > 98) || (cl % 2 != 0)) {
     return;
@@ -81,7 +81,7 @@ void SetCLSupportedDDR5(ddr5_structs::CAS &clSupported, unsigned short cl, bool 
   unsigned int mask[] = {1, 2, 4, 8, 16, 32, 64, 128};
 
   const int offset = 20;
-  int bit = (cl - offset) / 2;
+  int       bit = (cl - offset) / 2;
 
   if (cl >= 20 && cl <= 34) {
     int index = bit;
@@ -121,7 +121,7 @@ void SetCLSupportedDDR5(ddr5_structs::CAS &clSupported, unsigned short cl, bool 
   }
 }
 
-bool IsCLSupportedDDR5(const ddr5_structs::CAS &clSupported, unsigned short cl) {
+bool IsCLSupportedDDR5(const ddr5_structs::CAS& clSupported, unsigned short cl) {
   unsigned int mask[] = {1, 2, 4, 8, 16, 32, 64, 128};
 
   // All valid CAS latencies are even numbers between 20 and 98
@@ -130,7 +130,7 @@ bool IsCLSupportedDDR5(const ddr5_structs::CAS &clSupported, unsigned short cl) 
   }
 
   const int offset = 20;
-  int bit = (cl - offset) / 2;
+  int       bit = (cl - offset) / 2;
 
   if (cl >= 20 && cl <= 34) {
     int index = bit;
@@ -167,7 +167,7 @@ unsigned char ConvertVoltageToByteDDR5(const unsigned short voltage) {
   return ((ones << 5) + (hundredths / 5));
 }
 
-void SetBit(unsigned char &bits, const unsigned short bitNumber, const bool value) {
+void SetBit(unsigned char& bits, const unsigned short bitNumber, const bool value) {
   if (value) {
     bits |= (1 << bitNumber);
   } else {
@@ -179,13 +179,13 @@ bool GetBit(unsigned char bits, unsigned short bitNumber) {
   return ((bits & (1 << bitNumber)) != 0);
 }
 
-void SetCString(const std::string value, const size_t maxLength, char *destination) {
+void SetCString(const std::string value, const size_t maxLength, char* destination) {
   std::string str = value.substr(0, std::min(maxLength, value.size()));
 
-  for (int index = 0; index < str.size(); ++index) {
+  for (size_t index = 0; index < str.size(); ++index) {
     destination[index] = str[index];
   }
-  for (int index = str.size(); index < maxLength; ++index) {
+  for (size_t index = str.size(); index < maxLength; ++index) {
     destination[index] = 0;
   }
 }
