@@ -68,6 +68,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
   setupXMPTabs();
   setupEXPOTabs();
   setupModuleTab();
+  setupOrganizationTab();
   setupSpeedBinMenus();
   setupCopyEXPOToXMPMenu();
 
@@ -275,6 +276,8 @@ void MainWindow::toggleUI(const bool status) {
 
   ui->tabJEDEC->setDisabled(disabled);
   ui->tabModule->setDisabled(disabled);
+  ui->tabOrganization->setDisabled(disabled);
+  ui->tabErrorLogs->setDisabled(disabled);
   // Without a file nothing in these menus can work (some actions would
   // dereference a null SPD), so the whole menus are off. With a file open,
   // their actions are enabled one by one as XMP/EXPO blocks exist.
@@ -377,4 +380,6 @@ void MainWindow::reloadUI() {
   reloadXMPTabs();
   reloadEXPOTabs();
   reloadModuleTab();
+  organizationTab->reload();
+  errorLogTab->reload();
 }

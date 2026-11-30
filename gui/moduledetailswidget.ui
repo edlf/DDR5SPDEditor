@@ -169,6 +169,137 @@
           </property>
          </widget>
         </item>
+        <item row="6" column="0">
+         <widget class="QLabel" name="labelModuleManufacturer">
+          <property name="text">
+           <string>Module manufacturer</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="1">
+         <widget class="QLineEdit" name="leModuleManufacturer">
+          <property name="toolTip">
+           <string>Bytes 512-513: JEP106 continuation count and code. The parity bit is set on save.</string>
+          </property>
+          <property name="inputMask">
+           <string>HH HH</string>
+          </property>
+         </widget>
+        </item>
+        <item row="7" column="0">
+         <widget class="QLabel" name="labelManufacturingLocation">
+          <property name="text">
+           <string>Manufacturing location</string>
+          </property>
+         </widget>
+        </item>
+        <item row="7" column="1">
+         <widget class="QSpinBox" name="sbManufacturingLocation">
+          <property name="toolTip">
+           <string>Byte 514: manufacturer-defined site code</string>
+          </property>
+          <property name="prefix">
+           <string>0x</string>
+          </property>
+          <property name="maximum">
+           <number>255</number>
+          </property>
+          <property name="displayIntegerBase">
+           <number>16</number>
+          </property>
+         </widget>
+        </item>
+        <item row="8" column="0">
+         <widget class="QLabel" name="labelSerialNumber">
+          <property name="text">
+           <string>Serial number</string>
+          </property>
+         </widget>
+        </item>
+        <item row="8" column="1">
+         <widget class="QLineEdit" name="leSerialNumber">
+          <property name="toolTip">
+           <string>Bytes 517-520</string>
+          </property>
+          <property name="inputMask">
+           <string>HHHHHHHH</string>
+          </property>
+         </widget>
+        </item>
+        <item row="9" column="0">
+         <widget class="QLabel" name="labelModuleRevisionCode">
+          <property name="text">
+           <string>Module revision code</string>
+          </property>
+         </widget>
+        </item>
+        <item row="9" column="1">
+         <widget class="QSpinBox" name="sbModuleRevisionCode">
+          <property name="toolTip">
+           <string>Byte 551: manufacturer's assembly revision</string>
+          </property>
+          <property name="prefix">
+           <string>0x</string>
+          </property>
+          <property name="maximum">
+           <number>255</number>
+          </property>
+          <property name="displayIntegerBase">
+           <number>16</number>
+          </property>
+         </widget>
+        </item>
+        <item row="10" column="0">
+         <widget class="QLabel" name="labelDRAMManufacturer">
+          <property name="text">
+           <string>DRAM manufacturer</string>
+          </property>
+         </widget>
+        </item>
+        <item row="10" column="1">
+         <widget class="QLineEdit" name="leDRAMManufacturer">
+          <property name="toolTip">
+           <string>Bytes 552-553: JEP106 continuation count and code. The parity bit is set on save.</string>
+          </property>
+          <property name="inputMask">
+           <string>HH HH</string>
+          </property>
+         </widget>
+        </item>
+        <item row="11" column="0">
+         <widget class="QLabel" name="labelDRAMStepping">
+          <property name="text">
+           <string>DRAM stepping</string>
+          </property>
+         </widget>
+        </item>
+        <item row="11" column="1">
+         <widget class="QLineEdit" name="leDRAMStepping">
+          <property name="toolTip">
+           <string>Byte 554: die revision, e.g. 41 = A. FF = not provided.</string>
+          </property>
+          <property name="inputMask">
+           <string>HH</string>
+          </property>
+         </widget>
+        </item>
+        <item row="12" column="0">
+         <widget class="QLabel" name="labelSPDDevice">
+          <property name="text">
+           <string>SPD device</string>
+          </property>
+         </widget>
+        </item>
+        <item row="12" column="1">
+         <widget class="QLabel" name="lSPDDeviceValue">
+          <property name="toolTip">
+           <string>Byte 0: bits 6-4 SPD device size, bits 7 and 3-0 beta level</string>
+          </property>
+          <property name="text">
+           <string>-</string>
+          </property>
+         </widget>
+        </item>
        </layout>
       </widget>
      </item>
@@ -732,6 +863,30 @@
           </item>
          </widget>
         </item>
+        <item row="7" column="0">
+         <widget class="QLabel" name="labelHashingSequence">
+          <property name="text">
+           <string>Authentication hashing</string>
+          </property>
+         </widget>
+        </item>
+        <item row="7" column="1">
+         <widget class="QComboBox" name="cbHashingSequence">
+          <property name="toolTip">
+           <string>Byte 193 bits 2-0: serial numbers hashed to authenticate the module (JESD316-5)</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>None</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Algorithm 1</string>
+           </property>
+          </item>
+         </widget>
+        </item>
        </layout>
       </widget>
      </item>
@@ -849,14 +1004,34 @@
          </widget>
         </item>
         <item row="5" column="0">
-         <widget class="QLabel" name="labelClockDriver">
+         <widget class="QLabel" name="labelModuleDevice0">
           <property name="text">
-           <string>Clock driver</string>
+           <string>Module device 0</string>
           </property>
          </widget>
         </item>
         <item row="5" column="1">
-         <widget class="QLabel" name="lClockDriverValue">
+         <widget class="QLabel" name="lModuleDevice0Value">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="textInteractionFlags">
+           <set>Qt::TextSelectableByMouse</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="0">
+         <widget class="QLabel" name="labelModuleDevice1">
+          <property name="text">
+           <string>Module device 1</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="1">
+         <widget class="QLabel" name="lModuleDevice1Value">
           <property name="text">
            <string>-</string>
           </property>
@@ -878,34 +1053,58 @@
        </property>
        <layout class="QGridLayout" name="groupBoxClockDriverLayout">
         <item row="0" column="0">
+         <widget class="QLabel" name="labelClockDriverIndex">
+          <property name="text">
+           <string>Clock driver</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1" colspan="2">
+         <widget class="QComboBox" name="cbClockDriver">
+          <property name="toolTip">
+           <string>CAMM2 modules have two clock drivers, with settings in bytes 256-258 and 259-261</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Clock driver 0</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Clock driver 1</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="1" column="0">
          <widget class="QLabel" name="labelQCKOutput">
           <property name="text">
            <string>Output</string>
           </property>
          </widget>
         </item>
-        <item row="0" column="1">
+        <item row="1" column="1">
          <widget class="QLabel" name="labelQCKEnabled">
           <property name="text">
            <string>On</string>
           </property>
          </widget>
         </item>
-        <item row="0" column="2">
+        <item row="1" column="2">
          <widget class="QLabel" name="labelQCKDrive">
           <property name="text">
            <string>Drive strength</string>
           </property>
          </widget>
         </item>
-        <item row="1" column="0">
+        <item row="2" column="0">
          <widget class="QLabel" name="labelQCK0_A">
           <property name="text">
            <string>QCK0 ch. A</string>
           </property>
          </widget>
         </item>
-        <item row="1" column="1">
+        <item row="2" column="1">
          <widget class="QCheckBox" name="cbEnabled_QCK0_A">
           <property name="text">
            <string></string>
@@ -915,7 +1114,7 @@
           </property>
          </widget>
         </item>
-        <item row="1" column="2">
+        <item row="2" column="2">
          <widget class="QComboBox" name="cbDrive_QCK0_A">
           <property name="toolTip">
            <string>Byte 245</string>
@@ -942,14 +1141,14 @@
           </item>
          </widget>
         </item>
-        <item row="2" column="0">
+        <item row="3" column="0">
          <widget class="QLabel" name="labelQCK1_A">
           <property name="text">
            <string>QCK1 ch. A</string>
           </property>
          </widget>
         </item>
-        <item row="2" column="1">
+        <item row="3" column="1">
          <widget class="QCheckBox" name="cbEnabled_QCK1_A">
           <property name="text">
            <string></string>
@@ -959,7 +1158,7 @@
           </property>
          </widget>
         </item>
-        <item row="2" column="2">
+        <item row="3" column="2">
          <widget class="QComboBox" name="cbDrive_QCK1_A">
           <property name="toolTip">
            <string>Byte 245</string>
@@ -986,14 +1185,14 @@
           </item>
          </widget>
         </item>
-        <item row="3" column="0">
+        <item row="4" column="0">
          <widget class="QLabel" name="labelQCK0_B">
           <property name="text">
            <string>QCK0 ch. B</string>
           </property>
          </widget>
         </item>
-        <item row="3" column="1">
+        <item row="4" column="1">
          <widget class="QCheckBox" name="cbEnabled_QCK0_B">
           <property name="text">
            <string></string>
@@ -1003,7 +1202,7 @@
           </property>
          </widget>
         </item>
-        <item row="3" column="2">
+        <item row="4" column="2">
          <widget class="QComboBox" name="cbDrive_QCK0_B">
           <property name="toolTip">
            <string>Byte 245</string>
@@ -1030,14 +1229,14 @@
           </item>
          </widget>
         </item>
-        <item row="4" column="0">
+        <item row="5" column="0">
          <widget class="QLabel" name="labelQCK1_B">
           <property name="text">
            <string>QCK1 ch. B</string>
           </property>
          </widget>
         </item>
-        <item row="4" column="1">
+        <item row="5" column="1">
          <widget class="QCheckBox" name="cbEnabled_QCK1_B">
           <property name="text">
            <string></string>
@@ -1047,7 +1246,7 @@
           </property>
          </widget>
         </item>
-        <item row="4" column="2">
+        <item row="5" column="2">
          <widget class="QComboBox" name="cbDrive_QCK1_B">
           <property name="toolTip">
            <string>Byte 245</string>
@@ -1074,14 +1273,14 @@
           </item>
          </widget>
         </item>
-        <item row="5" column="0" colspan="2">
+        <item row="6" column="0" colspan="2">
          <widget class="QLabel" name="labelSlewRateA">
           <property name="text">
            <string>Slew rate ch. A</string>
           </property>
          </widget>
         </item>
-        <item row="5" column="2">
+        <item row="6" column="2">
          <widget class="QComboBox" name="cbSlewRate_A">
           <property name="toolTip">
            <string>Byte 246 bits 1-0</string>
@@ -1098,14 +1297,14 @@
           </item>
          </widget>
         </item>
-        <item row="6" column="0" colspan="2">
+        <item row="7" column="0" colspan="2">
          <widget class="QLabel" name="labelSlewRateB">
           <property name="text">
            <string>Slew rate ch. B</string>
           </property>
          </widget>
         </item>
-        <item row="6" column="2">
+        <item row="7" column="2">
          <widget class="QComboBox" name="cbSlewRate_B">
           <property name="toolTip">
            <string>Byte 246 bits 5-4</string>
@@ -1122,10 +1321,10 @@
           </item>
          </widget>
         </item>
-        <item row="7" column="0" colspan="3">
+        <item row="8" column="0" colspan="3">
          <widget class="QLabel" name="labelClockDriverNote">
           <property name="text">
-           <string>Only CUDIMM and CSODIMM modules have a clock driver.</string>
+           <string>Only CUDIMM, CSODIMM (bytes 244-246) and CAMM2 (two clock drivers) modules have clock drivers.</string>
           </property>
           <property name="wordWrap">
            <bool>true</bool>
@@ -1136,12 +1335,27 @@
       </widget>
      </item>
      <item>
+      <widget class="RegisteredAnnexGroup" name="groupBoxRegisters">
+       <property name="title">
+        <string>Registering clock driver and data buffers</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <spacer name="rightColumnSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer>
      </item>
     </layout>
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>RegisteredAnnexGroup</class>
+   <extends>QGroupBox</extends>
+   <header>registeredannexgroup.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

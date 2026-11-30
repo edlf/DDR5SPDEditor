@@ -5,8 +5,14 @@
 add_library(ddr5spd STATIC
         ddr5spd.h ddr5spd.cpp
         ddr5spd_structs.h
+        deviceinfo.h deviceinfo.cpp
+        bitfield.h
+        clockdriver.h clockdriver.cpp
+        errorlog.h errorlog.cpp
         expo.h expo.cpp
         profilebytes.h profilebytes.cpp
+        registeredannex.h registeredannex.cpp
+        sdrampackage.h sdrampackage.cpp
         speedbins.h speedbins.cpp speedbins_data.cpp
         timingticks.h
         utilities.h utilities.cpp

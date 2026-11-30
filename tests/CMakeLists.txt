@@ -1,6 +1,11 @@
 add_executable(ddr5spd_tests
+        error_log_test.cpp
         le16_test.cpp
+        module_annexes_test.cpp
+        module_common_fields_test.cpp
         profile_files_and_crc_test.cpp
+        registered_annex_test.cpp
+        sdram_package_test.cpp
         spd_load_test.cpp
         spd_spec_fields_test.cpp
         spd_struct_test.cpp

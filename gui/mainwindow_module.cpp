@@ -1,7 +1,9 @@
 // "Module" tab: module type and manufacturing data, SDRAM configuration and
-// feature bits, module attributes, support devices and the CUDIMM/CSODIMM
-// clock driver outputs (JESD400-5D bytes 1, 3-7, 12-14, 192-213, 229, 233,
-// 240-246, 515-550). The form is moduledetailswidget.ui.
+// feature bits, module attributes, support devices, the CUDIMM/CSODIMM clock
+// driver outputs and the RDIMM/LRDIMM register settings (JESD400-5D bytes 1,
+// 3-7, 12-14, 192-213, 229, 233, 240-256, 512-554). The form is
+// moduledetailswidget.ui. Also sets up the "Organization" and "Error logs"
+// tabs.
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -15,16 +17,25 @@
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <utility>
 #include <vector>
 
 #include "./ui_mainwindow.h"
 #include "./ui_moduledetailswidget.h"
 #include "mainwindow.h"
+#include "formhelpers.h"
 #include "profiletab.h"
+#include "registeredannexgroup.h"
 
 using namespace ddr5_structs;
 
 using namespace profiletab;
+using formhelpers::comboIndex;
+using formhelpers::deviceText;
+using formhelpers::indexOf;
+using formhelpers::manufacturerText;
+using formhelpers::moduleDeviceRoleName;
+using formhelpers::parseManufacturer;
 
 namespace {
 
@@ -68,52 +79,6 @@ constexpr std::array<FormFactor, 11> formFactorComboItems{FormFactor::RDIMM,   F
                                                           FormFactor::CUDIMM,  FormFactor::CSODIMM, FormFactor::MRDIMM,     FormFactor::CAMM2,
                                                           FormFactor::SOCAMM2, FormFactor::DDIMM,   FormFactor::Solder_down};
 
-// SDRAM configuration combos (bytes 5-7): item i shows values[i].
-struct ValueCombo {
-  const char*                 widget;
-  std::vector<unsigned short> values;
-  unsigned short (DDR5SPD::*get)() const;
-  void (DDR5SPD::*set)(const unsigned short);
-};
-
-const ValueCombo valueCombos[] = {
-    {"cbBankGroups",        {bankGroupsBitsMap.begin(), bankGroupsBitsMap.end()},               &DDR5SPD::getBankGroups,        &DDR5SPD::setBankGroups       },
-    {"cbBanksPerBankGroup", {banksPerBankGroupBitsMap.begin(), banksPerBankGroupBitsMap.end()}, &DDR5SPD::getBanksPerBankGroup, &DDR5SPD::setBanksPerBankGroup},
-    {"cbColumnAddresses",   {columnAddressBitsMap.begin(), columnAddressBitsMap.end()},         &DDR5SPD::getColumnAddresses,   &DDR5SPD::setColumnAddresses  },
-    {"cbRowAddresses",      {rowAddressBitsMap.begin(), rowAddressBitsMap.end()},               &DDR5SPD::getRowAddresses,      &DDR5SPD::setRowAddresses     },
-    {"cbDeviceWidth",       {deviceWidthMap.begin(), deviceWidthMap.end()},                     &DDR5SPD::getDeviceWidth,       &DDR5SPD::setDeviceWidth      },
-};
-
-// Index of value in values, or -1 (no selection) for one the spec reserves.
-template <class Container, class T>
-int indexOf(const Container& values, const T& value) {
-  const auto it = std::find(values.begin(), values.end(), value);
-  return it == values.end() ? -1 : static_cast<int>(it - values.begin());
-}
-
-// Combo boxes list their values in code order, so index == code. A value the
-// spec reserves shows no selection.
-template <class E>
-int comboIndex(E value, E reserved) {
-  return value == reserved ? -1 : static_cast<int>(value);
-}
-
-// Manufacturer ID bytes in SPD order (JEP106: continuation count, then code).
-QString manufacturerText(unsigned short id) {
-  return QString("%1 %2").arg(id & 0xFF, 2, 16, QChar('0')).arg(id >> 8, 2, 16, QChar('0')).toUpper();
-}
-
-QString deviceText(const DeviceInfo& device, std::string (*typeName)(unsigned char), bool installed) {
-  if (!installed) {
-    return QObject::tr("Not installed");
-  }
-  QString name = QString::fromStdString(typeName(device.type));
-  if (name.isEmpty()) {
-    name = QObject::tr("Reserved type %1").arg(device.type);
-  }
-  return QObject::tr("%1 rev %2, ID %3").arg(name, QString::fromStdString(revisionToString(device.revision)), manufacturerText(device.manufacturer));
-}
-
 }  // namespace
 
 void MainWindow::setupModuleTab() {
@@ -141,10 +106,10 @@ void MainWindow::setupModuleTab() {
     if (index < 0 || index >= static_cast<int>(formFactorComboItems.size())) {
       return;
     }
-    const FormFactor previous = spd->getFormFactor();
-    const bool       wasUnbuffered = spd->usesUnbufferedAnnex();
+    const FormFactor  previous = spd->getFormFactor();
+    const ModuleAnnex previousAnnex = spd->getModuleAnnex();
     spd->setFormFactor(formFactorComboItems[index]);
-    if (!confirmModuleAnnexChange(wasUnbuffered)) {
+    if (!confirmModuleAnnexChange(previousAnnex)) {
       spd->setFormFactor(previous);
     }
     refreshCombo(formFactor, indexOf(formFactorComboItems, spd->getFormFactor()));
@@ -162,34 +127,10 @@ void MainWindow::setupModuleTab() {
     partNumber->setText(QString::fromStdString(spd->getPartNumber()));
   });
 
-  // SDRAM (bytes 4-7)
-  auto* density = findWidget<QComboBox>(moduleForm, "cbDensity");
-  connect(density, &QComboBox::currentIndexChanged, this, [this, density, refreshCombo](int index) {
-    if (index < 0 || index >= static_cast<int>(densityMap.size())) {
-      return;
-    }
-    spd->setDensity(densityMap[index]);
-    refreshCombo(density, indexOf(densityMap, spd->getDensity()));
-  });
-  auto* dies = findWidget<QComboBox>(moduleForm, "cbDiesPerPackage");
-  connect(dies, &QComboBox::currentIndexChanged, this, [this, dies, refreshCombo](int index) {
-    if (index < 0 || index > static_cast<int>(DiesPerPackage::_16H_3DS)) {
-      return;
-    }
-    spd->setDiesPerPackage(static_cast<DiesPerPackage>(index));
-    refreshCombo(dies, comboIndex(spd->getDiesPerPackage(), DiesPerPackage::Reserved));
-  });
-  for (const ValueCombo& combo : valueCombos) {
-    auto* box = findWidget<QComboBox>(moduleForm, combo.widget);
-    connect(box, &QComboBox::currentIndexChanged, this, [this, box, &combo, refreshCombo](int index) {
-      if (index < 0 || index >= static_cast<int>(combo.values.size())) {
-        return;
-      }
-      ((*spd).*combo.set)(combo.values[index]);
-      refreshCombo(box, indexOf(combo.values, ((*spd).*combo.get)()));
-    });
-  }
+  connectManufacturingFields();
 
+  // SDRAM (bytes 4-7)
+  firstSDRAMForm = std::make_unique<SDRAMPackageForm>(moduleForm, "", [this]() -> SDRAMPackage* { return spd ? &spd->firstSDRAM : nullptr; });
   for (const FlagCheckBox& flag : flagCheckBoxes) {
     connect(findWidget<QCheckBox>(moduleForm, flag.widget), &QCheckBox::toggled, this, [this, flag](bool checked) { ((*spd).*flag.set)(checked); });
   }
@@ -201,15 +142,18 @@ void MainWindow::setupModuleTab() {
   connect(findWidget<QComboBox>(moduleForm, "cbDCAType"), &QComboBox::currentIndexChanged, this, [this](int index) {
     if (index >= 0) spd->setDCAType(static_cast<DCAType>(index));
   });
+  connect(findWidget<QComboBox>(moduleForm, "cbHashingSequence"), &QComboBox::currentIndexChanged, this, [this](int index) {
+    if (index >= 0) spd->setHashingSequence(static_cast<HashingSequence>(index));
+  });
   auto* hybridMedia = findWidget<QComboBox>(moduleForm, "cbHybridMedia");
   connect(hybridMedia, &QComboBox::currentIndexChanged, this, [this, hybridMedia, refreshCombo](int index) {
     if (index < 0) {
       return;
     }
     const HybridMedia previous = spd->getHybridMedia();
-    const bool        wasUnbuffered = spd->usesUnbufferedAnnex();
+    const ModuleAnnex previousAnnex = spd->getModuleAnnex();
     spd->setHybridMedia(static_cast<HybridMedia>(index));
-    if (!confirmModuleAnnexChange(wasUnbuffered)) {
+    if (!confirmModuleAnnexChange(previousAnnex)) {
       spd->setHybridMedia(previous);
     }
     refreshCombo(hybridMedia, comboIndex(spd->getHybridMedia(), HybridMedia::Reserved));
@@ -224,19 +168,86 @@ void MainWindow::setupModuleTab() {
     if (index >= 0) spd->setDRAMRows(index + 1);  // items are 1, 2, 3, 4 rows
   });
 
+  connect(findWidget<QComboBox>(moduleForm, "cbClockDriver"), &QComboBox::currentIndexChanged, this,
+          [this] { showQCKSettings(findWidget<QGroupBox>(moduleForm, "groupBoxClockDriver")); });
   for (const QCKOutputWidgets& qck : qckOutputs) {
     const QCKOutput output = qck.output;
     connect(findWidget<QCheckBox>(moduleForm, QString("cbEnabled_%1").arg(qck.suffix)), &QCheckBox::toggled, this,
-            [this, output](bool enabled) { spd->setQCKOutputEnabled(output, enabled); });
+            [this, output](bool enabled) { selectedClockDriver().setQCKOutputEnabled(output, enabled); });
     connect(findWidget<QComboBox>(moduleForm, QString("cbDrive_%1").arg(qck.suffix)), &QComboBox::currentIndexChanged, this, [this, output](int index) {
-      if (index >= 0) spd->setQCKDriveStrength(output, static_cast<QCKDriveStrength>(index));
+      if (index >= 0) selectedClockDriver().setQCKDriveStrength(output, static_cast<QCKDriveStrength>(index));
     });
   }
   for (const bool channelB : {false, true}) {
     connect(findWidget<QComboBox>(moduleForm, channelB ? "cbSlewRate_B" : "cbSlewRate_A"), &QComboBox::currentIndexChanged, this, [this, channelB](int index) {
-      if (index >= 0) spd->setQCKSlewRate(channelB, static_cast<QCKSlewRate>(index));
+      if (index >= 0) selectedClockDriver().setQCKSlewRate(channelB, static_cast<QCKSlewRate>(index));
     });
   }
+
+  findWidget<RegisteredAnnexGroup>(moduleForm, "groupBoxRegisters")->setSPDSource([this] { return spd.get(); });
+}
+
+// Bytes 512-514, 517-520 and 551-554. Hex fields take effect when editing
+// finishes; text that isn't a full value shows the SPD's value again.
+void MainWindow::connectManufacturingFields() {
+  auto* moduleManufacturer = findWidget<QLineEdit>(moduleForm, "leModuleManufacturer");
+  connect(moduleManufacturer, &QLineEdit::editingFinished, this, [this, moduleManufacturer] {
+    unsigned short id = 0;
+    if (parseManufacturer(moduleManufacturer->text(), id)) spd->setModuleManufacturer(id);
+    reloadManufacturingFields();
+  });
+  auto* dramManufacturer = findWidget<QLineEdit>(moduleForm, "leDRAMManufacturer");
+  connect(dramManufacturer, &QLineEdit::editingFinished, this, [this, dramManufacturer] {
+    unsigned short id = 0;
+    if (parseManufacturer(dramManufacturer->text(), id)) spd->setDRAMManufacturer(id);
+    reloadManufacturingFields();
+  });
+  auto* serial = findWidget<QLineEdit>(moduleForm, "leSerialNumber");
+  connect(serial, &QLineEdit::editingFinished, this, [this, serial] {
+    bool               valid = false;
+    const unsigned int value = serial->text().toUInt(&valid, 16);
+    if (valid && serial->hasAcceptableInput()) spd->setSerialNumber(value);
+    reloadManufacturingFields();
+  });
+  auto* stepping = findWidget<QLineEdit>(moduleForm, "leDRAMStepping");
+  connect(stepping, &QLineEdit::editingFinished, this, [this, stepping] {
+    bool       valid = false;
+    const uint value = stepping->text().toUInt(&valid, 16);
+    if (valid && stepping->hasAcceptableInput()) spd->setDRAMStepping(static_cast<unsigned char>(value));
+    reloadManufacturingFields();
+  });
+  connect(findWidget<QSpinBox>(moduleForm, "sbManufacturingLocation"), &QSpinBox::valueChanged, this,
+          [this](int value) { spd->setManufacturingLocation(static_cast<unsigned char>(value)); });
+  connect(findWidget<QSpinBox>(moduleForm, "sbModuleRevisionCode"), &QSpinBox::valueChanged, this,
+          [this](int value) { spd->setModuleRevisionCode(static_cast<unsigned char>(value)); });
+}
+
+void MainWindow::reloadManufacturingFields() {
+  const auto blocked = blockSignalsIn(findWidget<QGroupBox>(moduleForm, "groupBoxModule"));
+  findWidget<QLineEdit>(moduleForm, "leModuleManufacturer")->setText(manufacturerText(spd->getModuleManufacturer()));
+  findWidget<QSpinBox>(moduleForm, "sbManufacturingLocation")->setValue(spd->getManufacturingLocation());
+  findWidget<QLineEdit>(moduleForm, "leSerialNumber")->setText(QString("%1").arg(spd->getSerialNumber(), 8, 16, QChar('0')).toUpper());
+  findWidget<QSpinBox>(moduleForm, "sbModuleRevisionCode")->setValue(spd->getModuleRevisionCode());
+  findWidget<QLineEdit>(moduleForm, "leDRAMManufacturer")->setText(manufacturerText(spd->getDRAMManufacturer()));
+  findWidget<QLineEdit>(moduleForm, "leDRAMStepping")->setText(QString("%1").arg(spd->getDRAMStepping(), 2, 16, QChar('0')).toUpper());
+}
+
+void MainWindow::setupOrganizationTab() {
+  auto* scroll = new QScrollArea(ui->tabOrganization);
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  organizationTab = new OrganizationTab;
+  organizationTab->setSPDSource([this] { return spd.get(); });
+  scroll->setWidget(organizationTab);
+  auto* layout = new QVBoxLayout(ui->tabOrganization);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(scroll);
+
+  errorLogTab = new ErrorLogTab;
+  errorLogTab->setSPDSource([this] { return spd.get(); });
+  auto* errorLogLayout = new QVBoxLayout(ui->tabErrorLogs);
+  errorLogLayout->setContentsMargins(0, 0, 0, 0);
+  errorLogLayout->addWidget(errorLogTab);
 }
 
 void MainWindow::reloadModuleTab() {
@@ -249,24 +260,25 @@ void MainWindow::reloadModuleTab() {
   findWidget<QSpinBox>(moduleForm, "sbManufacturingWeek")->setValue(spd->getManufacturingWeek());
   findWidget<QLineEdit>(moduleForm, "lePartNumber")->setText(QString::fromStdString(spd->getPartNumber()));
   // Read-only: JESD400-5D is base 1.4, unbuffered module section 1.2.
+  const unsigned short deviceSize = spd->getSPDDeviceSize();
+  findWidget<QLabel>(moduleForm, "lSPDDeviceValue")
+      ->setText(tr("%1, beta level %2").arg(deviceSize == 0 ? tr("Size undefined") : tr("%1 bytes").arg(deviceSize)).arg(spd->getBetaLevel()));
   findWidget<QLabel>(moduleForm, "lSPDRevisionValue")
       ->setText(tr("Base %1, module %2 (JESD400-5D: %3, %4)")
                     .arg(QString::fromStdString(revisionToString(spd->getBaseRevision())), QString::fromStdString(revisionToString(spd->getModuleRevision())),
                          QString::fromStdString(revisionToString(latestBaseRevision)),
                          QString::fromStdString(revisionToString(latestUnbufferedModuleRevision))));
 
-  // SDRAM
-  findWidget<QComboBox>(moduleForm, "cbDensity")->setCurrentIndex(indexOf(densityMap, spd->getDensity()));
-  findWidget<QComboBox>(moduleForm, "cbDiesPerPackage")->setCurrentIndex(comboIndex(spd->getDiesPerPackage(), DiesPerPackage::Reserved));
-  for (const ValueCombo& combo : valueCombos) {
-    findWidget<QComboBox>(moduleForm, combo.widget)->setCurrentIndex(indexOf(combo.values, ((*spd).*combo.get)()));
-  }
+  reloadManufacturingFields();
+
+  firstSDRAMForm->reload();
 
   for (const FlagCheckBox& flag : flagCheckBoxes) {
     findWidget<QCheckBox>(moduleForm, flag.widget)->setChecked(((*spd).*flag.get)());
   }
   findWidget<QComboBox>(moduleForm, "cbWritebackSuppressionMR")->setCurrentIndex(spd->isWritebackSuppressionInMR15() ? 1 : 0);
   findWidget<QComboBox>(moduleForm, "cbDCAType")->setCurrentIndex(comboIndex(spd->getDCAType(), DCAType::Reserved));
+  findWidget<QComboBox>(moduleForm, "cbHashingSequence")->setCurrentIndex(comboIndex(spd->getHashingSequence(), HashingSequence::Reserved));
   findWidget<QComboBox>(moduleForm, "cbHybridMedia")->setCurrentIndex(comboIndex(spd->getHybridMedia(), HybridMedia::Reserved));
   findWidget<QComboBox>(moduleForm, "cbTemperatureRange")
       ->setCurrentIndex(comboIndex(spd->getOperatingTemperatureRange(), OperatingTemperatureRange::Reserved));
@@ -290,34 +302,72 @@ void MainWindow::reloadModuleTab() {
 }
 
 // Bytes 240-447 mean different things per module type (e.g. RCD settings on
-// an RDIMM), so the clock driver fields only apply to unbuffered annex types.
+// an RDIMM), so each group only applies to the module types whose annex it
+// describes.
 void MainWindow::updateModuleTypeDependentFields() {
-  const DeviceInfo ckd = spd->getClockDriver();
-  findWidget<QLabel>(moduleForm, "lClockDriverValue")
-      ->setText(spd->usesUnbufferedAnnex() ? deviceText(ckd, clockDriverTypeName, ckd.installed) : tr("Not applicable to this module type"));
+  showModuleDevices();
   auto* clockDriverGroup = findWidget<QGroupBox>(moduleForm, "groupBoxClockDriver");
   clockDriverGroup->setEnabled(spd->hasClockDriver());
   showQCKSettings(clockDriverGroup);
+  findWidget<RegisteredAnnexGroup>(moduleForm, "groupBoxRegisters")->reload();
 }
 
-// Without a clock driver, bytes 244-246 aren't QCK settings, so the controls
-// are left blank instead of showing another annex's bytes.
+// Bytes 240-247: up to two devices, depending on the module type.
+void MainWindow::showModuleDevices() {
+  const std::vector<ModuleDevice> devices = spd->getModuleDevices();
+  for (size_t row = 0; row < 2; row++) {
+    auto*      label = findWidget<QLabel>(moduleForm, QString("labelModuleDevice%1").arg(row));
+    auto*      value = findWidget<QLabel>(moduleForm, QString("lModuleDevice%1Value").arg(row));
+    const bool shown = row < devices.size();
+    label->setVisible(shown || row == 0);
+    value->setVisible(shown || row == 0);
+    label->setText(shown ? moduleDeviceRoleName(devices[row].role) : tr("Module devices"));
+    value->setText(shown ? deviceText(devices[row]) : tr("None for this module type"));
+  }
+}
+
+// The clock driver the QCK controls edit: CAMM2 modules have two.
+ClockDriverSettings MainWindow::selectedClockDriver() {
+  const int index = findWidget<QComboBox>(moduleForm, "cbClockDriver")->currentIndex();
+  return spd->clockDriverSettings(index < 0 ? 0 : static_cast<unsigned int>(index));
+}
+
+// Without a clock driver, the QCK bytes don't exist, so the controls are left
+// blank instead of showing another annex's bytes.
 void MainWindow::showQCKSettings(QGroupBox* clockDriverGroup) {
   const auto blocked = blockSignalsIn(clockDriverGroup);
-  const bool known = spd->hasClockDriver();
-  for (const QCKOutputWidgets& qck : qckOutputs) {
-    findWidget<QCheckBox>(moduleForm, QString("cbEnabled_%1").arg(qck.suffix))->setChecked(known && spd->isQCKOutputEnabled(qck.output));
-    findWidget<QComboBox>(moduleForm, QString("cbDrive_%1").arg(qck.suffix))
-        ->setCurrentIndex(known ? static_cast<int>(spd->getQCKDriveStrength(qck.output)) : -1);
+  auto*      driverChoice = findWidget<QComboBox>(moduleForm, "cbClockDriver");
+  const int  drivers = static_cast<int>(spd->getClockDriverCount());
+  driverChoice->setEnabled(drivers > 1);
+  if (driverChoice->currentIndex() < 0 || driverChoice->currentIndex() >= drivers) {
+    driverChoice->setCurrentIndex(drivers > 0 ? 0 : -1);
   }
-  findWidget<QComboBox>(moduleForm, "cbSlewRate_A")->setCurrentIndex(known ? comboIndex(spd->getQCKSlewRate(false), QCKSlewRate::Reserved) : -1);
-  findWidget<QComboBox>(moduleForm, "cbSlewRate_B")->setCurrentIndex(known ? comboIndex(spd->getQCKSlewRate(true), QCKSlewRate::Reserved) : -1);
+  if (drivers == 0) {
+    showNoQCKSettings();
+    return;
+  }
+  const ClockDriverSettings settings = std::as_const(*spd).clockDriverSettings(driverChoice->currentIndex());
+  for (const QCKOutputWidgets& qck : qckOutputs) {
+    findWidget<QCheckBox>(moduleForm, QString("cbEnabled_%1").arg(qck.suffix))->setChecked(settings.isQCKOutputEnabled(qck.output));
+    findWidget<QComboBox>(moduleForm, QString("cbDrive_%1").arg(qck.suffix))->setCurrentIndex(static_cast<int>(settings.getQCKDriveStrength(qck.output)));
+  }
+  findWidget<QComboBox>(moduleForm, "cbSlewRate_A")->setCurrentIndex(comboIndex(settings.getQCKSlewRate(false), QCKSlewRate::Reserved));
+  findWidget<QComboBox>(moduleForm, "cbSlewRate_B")->setCurrentIndex(comboIndex(settings.getQCKSlewRate(true), QCKSlewRate::Reserved));
 }
 
-// Bytes 240-447 aren't converted when byte 3 changes, so moving between the
-// unbuffered annex and another one reinterprets them. Returns false to cancel.
-bool MainWindow::confirmModuleAnnexChange(const bool wasUnbuffered) {
-  if (spd->usesUnbufferedAnnex() == wasUnbuffered) {
+void MainWindow::showNoQCKSettings() {
+  for (const QCKOutputWidgets& qck : qckOutputs) {
+    findWidget<QCheckBox>(moduleForm, QString("cbEnabled_%1").arg(qck.suffix))->setChecked(false);
+    findWidget<QComboBox>(moduleForm, QString("cbDrive_%1").arg(qck.suffix))->setCurrentIndex(-1);
+  }
+  findWidget<QComboBox>(moduleForm, "cbSlewRate_A")->setCurrentIndex(-1);
+  findWidget<QComboBox>(moduleForm, "cbSlewRate_B")->setCurrentIndex(-1);
+}
+
+// Bytes 240-447 aren't converted when byte 3 changes, so moving to a module
+// type with another annex reinterprets them. Returns false to cancel.
+bool MainWindow::confirmModuleAnnexChange(const ModuleAnnex previous) {
+  if (spd->getModuleAnnex() == previous) {
     return true;
   }
   const QMessageBox::StandardButton answer = QMessageBox::question(

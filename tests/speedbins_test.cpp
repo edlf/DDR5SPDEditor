@@ -141,8 +141,8 @@ TEST(SpeedBinTables, KnownValues)
 std::unique_ptr<DDR5SPD> blankSPD(Density density, unsigned short width) {
   auto spd = std::make_unique<DDR5SPD>(SPD_Struct{});
   spd->spdStruct.memoryType = 0x12;
-  spd->setDensity(density);
-  spd->setDeviceWidth(width);
+  spd->firstSDRAM.setDensity(density);
+  spd->firstSDRAM.setDeviceWidth(width);
   return spd;
 }
 

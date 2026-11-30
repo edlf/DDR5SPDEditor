@@ -48,14 +48,14 @@ TEST(SPDStructLayout, FieldsAreAtSpecByteOffsets)
       FIELD(revision_BaseConfig, 1),
       FIELD(memoryType, 2),
       FIELD(moduleType, 3),
-      FIELD(firstDensityPackage, 4),
-      FIELD(firstAddressing, 5),
-      FIELD(firstIOWitdth, 6),
-      FIELD(firstBankGroups, 7),
-      FIELD(secondDensityPackage, 8),
-      FIELD(secondAddressing, 9),
-      FIELD(secondIOWitdth, 10),
-      FIELD(secondBankGroups, 11),
+      FIELD(sdramPackage[0].densityPackage, 4),
+      FIELD(sdramPackage[0].addressing, 5),
+      FIELD(sdramPackage[0].ioWidth, 6),
+      FIELD(sdramPackage[0].bankGroups, 7),
+      FIELD(sdramPackage[1].densityPackage, 8),
+      FIELD(sdramPackage[1].addressing, 9),
+      FIELD(sdramPackage[1].ioWidth, 10),
+      FIELD(sdramPackage[1].bankGroups, 11),
       FIELD(sdramBL32, 12),
       FIELD(sdramDutyCycle, 13),
       FIELD(sdramFaultHandling, 14),
@@ -78,10 +78,11 @@ TEST(SPDStructLayout, FieldsAreAtSpecByteOffsets)
       FIELD(tRFC1_dlr, 48),
       FIELD(tRFC2_dlr, 50),
       FIELD(tRFCsb_dlr, 52),
-      FIELD(refreshManagementFirst, 54),
-      FIELD(adaptiveRefreshManagementAFirst, 58),
-      FIELD(adaptiveRefreshManagementBFirst, 62),
-      FIELD(adaptiveRefreshManagementCFirst, 66),
+      FIELD(refreshManagement[0][0], 54),
+      FIELD(refreshManagement[0][1], 56),
+      FIELD(refreshManagement[1][0], 58),
+      FIELD(refreshManagement[2][0], 62),
+      FIELD(refreshManagement[3][1], 68),
       FIELD(tRRD_L, 70),
       FIELD(tRRD_L_lowerLimit, 72),
       FIELD(tCCD_L, 73),
@@ -193,12 +194,12 @@ TEST_P(SampleFileTest, DecodesCommonFields) {
 
   EXPECT_EQ(spd->spdStruct.memoryType, 0x12);  // DDR5
   EXPECT_EQ(spd->getFormFactor(), FormFactor::UDIMM);
-  EXPECT_EQ(spd->getDensity(), Density::_16Gb);
-  EXPECT_EQ(spd->getDeviceWidth(), 8);
-  EXPECT_EQ(spd->getBankGroups(), 8);
-  EXPECT_EQ(spd->getBanksPerBankGroup(), 4);
-  EXPECT_EQ(spd->getColumnAddresses(), 10);
-  EXPECT_EQ(spd->getRowAddresses(), 16);
+  EXPECT_EQ(spd->firstSDRAM.getDensity(), Density::_16Gb);
+  EXPECT_EQ(spd->firstSDRAM.getDeviceWidth(), 8);
+  EXPECT_EQ(spd->firstSDRAM.getBankGroups(), 8);
+  EXPECT_EQ(spd->firstSDRAM.getBanksPerBankGroup(), 4);
+  EXPECT_EQ(spd->firstSDRAM.getColumnAddresses(), 10);
+  EXPECT_EQ(spd->firstSDRAM.getRowAddresses(), 16);
   EXPECT_EQ(spd->getVDD(), 110);
   EXPECT_EQ(spd->getVDDQ(), 110);
   EXPECT_EQ(spd->getVPP(), 180);
@@ -409,10 +410,10 @@ TEST(SPDAccessors, FormFactorAndDensityKeepOtherBits)
   EXPECT_EQ(spd->spdStruct.moduleType, 0xA3);
   EXPECT_EQ(spd->getFormFactor(), FormFactor::SODIMM);
 
-  spd->spdStruct.firstDensityPackage = 0xE0;
-  spd->setDensity(Density::_32Gb);
-  EXPECT_EQ(spd->spdStruct.firstDensityPackage, 0xE6);
-  EXPECT_EQ(spd->getDensity(), Density::_32Gb);
+  spd->spdStruct.sdramPackage[0].densityPackage = 0xE0;
+  spd->firstSDRAM.setDensity(Density::_32Gb);
+  EXPECT_EQ(spd->spdStruct.sdramPackage[0].densityPackage, 0xE6);
+  EXPECT_EQ(spd->firstSDRAM.getDensity(), Density::_32Gb);
 }
 
 // Byte 5: bits 7-5 column address bits (10, 11), bits 4-0 row address bits (16-18).
@@ -421,11 +422,11 @@ TEST(SPDAccessors, AddressingRoundTrips)
   for (unsigned short columns : {10, 11}) {
     for (unsigned short rows : {16, 17, 18}) {
       auto spd = emptySPD();
-      spd->setColumnAddresses(columns);
-      spd->setRowAddresses(rows);
-      EXPECT_EQ(spd->getColumnAddresses(), columns);
-      EXPECT_EQ(spd->getRowAddresses(), rows);
-      EXPECT_EQ(spd->spdStruct.firstAddressing, ((columns - 10) << 5) | (rows - 16)) << columns << "/" << rows;
+      spd->firstSDRAM.setColumnAddresses(columns);
+      spd->firstSDRAM.setRowAddresses(rows);
+      EXPECT_EQ(spd->firstSDRAM.getColumnAddresses(), columns);
+      EXPECT_EQ(spd->firstSDRAM.getRowAddresses(), rows);
+      EXPECT_EQ(spd->spdStruct.sdramPackage[0].addressing, ((columns - 10) << 5) | (rows - 16)) << columns << "/" << rows;
     }
   }
 }
@@ -436,10 +437,10 @@ TEST(SPDAccessors, DeviceWidthRoundTrips)
   const unsigned short widths[] = {4, 8, 16, 32};
   for (int widthCode = 0; widthCode < 4; widthCode++) {
     auto spd = emptySPD();
-    spd->spdStruct.firstIOWitdth = 0x1F;  // low bits must survive
-    spd->setDeviceWidth(widths[widthCode]);
-    EXPECT_EQ(spd->getDeviceWidth(), widths[widthCode]);
-    EXPECT_EQ(spd->spdStruct.firstIOWitdth, (widthCode << 5) | 0x1F) << "x" << widths[widthCode];
+    spd->spdStruct.sdramPackage[0].ioWidth = 0x1F;  // low bits must survive
+    spd->firstSDRAM.setDeviceWidth(widths[widthCode]);
+    EXPECT_EQ(spd->firstSDRAM.getDeviceWidth(), widths[widthCode]);
+    EXPECT_EQ(spd->spdStruct.sdramPackage[0].ioWidth, (widthCode << 5) | 0x1F) << "x" << widths[widthCode];
   }
 }
 
@@ -451,11 +452,11 @@ TEST(SPDAccessors, BankGroupsRoundTrip)
   for (int groupCode = 0; groupCode < 4; groupCode++) {
     for (int bankCode = 0; bankCode < 3; bankCode++) {
       auto spd = emptySPD();
-      spd->setBankGroups(groups[groupCode]);
-      spd->setBanksPerBankGroup(banks[bankCode]);
-      EXPECT_EQ(spd->getBankGroups(), groups[groupCode]);
-      EXPECT_EQ(spd->getBanksPerBankGroup(), banks[bankCode]);
-      EXPECT_EQ(spd->spdStruct.firstBankGroups, (groupCode << 5) | bankCode) << groups[groupCode] << " groups, " << banks[bankCode] << " banks";
+      spd->firstSDRAM.setBankGroups(groups[groupCode]);
+      spd->firstSDRAM.setBanksPerBankGroup(banks[bankCode]);
+      EXPECT_EQ(spd->firstSDRAM.getBankGroups(), groups[groupCode]);
+      EXPECT_EQ(spd->firstSDRAM.getBanksPerBankGroup(), banks[bankCode]);
+      EXPECT_EQ(spd->spdStruct.sdramPackage[0].bankGroups, (groupCode << 5) | bankCode) << groups[groupCode] << " groups, " << banks[bankCode] << " banks";
     }
   }
 }
@@ -463,30 +464,30 @@ TEST(SPDAccessors, BankGroupsRoundTrip)
 TEST(SPDAccessors, ReservedDieEncodingsReadAsZero)
 {
   auto spd = emptySPD();
-  spd->spdStruct.firstAddressing = (2 << 5) | 3;  // column code 2, row code 3: both reserved
-  spd->spdStruct.firstIOWitdth = 4 << 5;          // width code 4: reserved
-  spd->spdStruct.firstBankGroups = (4 << 5) | 3;  // bank group code 4, banks code 3: reserved
-  EXPECT_EQ(spd->getColumnAddresses(), 0);
-  EXPECT_EQ(spd->getRowAddresses(), 0);
-  EXPECT_EQ(spd->getDeviceWidth(), 0);
-  EXPECT_EQ(spd->getBankGroups(), 0);
-  EXPECT_EQ(spd->getBanksPerBankGroup(), 0);
+  spd->spdStruct.sdramPackage[0].addressing = (2 << 5) | 3;  // column code 2, row code 3: both reserved
+  spd->spdStruct.sdramPackage[0].ioWidth = 4 << 5;           // width code 4: reserved
+  spd->spdStruct.sdramPackage[0].bankGroups = (4 << 5) | 3;  // bank group code 4, banks code 3: reserved
+  EXPECT_EQ(spd->firstSDRAM.getColumnAddresses(), 0);
+  EXPECT_EQ(spd->firstSDRAM.getRowAddresses(), 0);
+  EXPECT_EQ(spd->firstSDRAM.getDeviceWidth(), 0);
+  EXPECT_EQ(spd->firstSDRAM.getBankGroups(), 0);
+  EXPECT_EQ(spd->firstSDRAM.getBanksPerBankGroup(), 0);
 }
 
 TEST(SPDAccessors, DieSettersIgnoreValuesWithoutAnEncoding)
 {
   auto spd = emptySPD();
-  spd->spdStruct.firstAddressing = 0x21;
-  spd->spdStruct.firstIOWitdth = 0x20;
-  spd->spdStruct.firstBankGroups = 0x62;
-  spd->setColumnAddresses(12);
-  spd->setRowAddresses(15);
-  spd->setDeviceWidth(64);
-  spd->setBankGroups(3);
-  spd->setBanksPerBankGroup(8);
-  EXPECT_EQ(spd->spdStruct.firstAddressing, 0x21);
-  EXPECT_EQ(spd->spdStruct.firstIOWitdth, 0x20);
-  EXPECT_EQ(spd->spdStruct.firstBankGroups, 0x62);
+  spd->spdStruct.sdramPackage[0].addressing = 0x21;
+  spd->spdStruct.sdramPackage[0].ioWidth = 0x20;
+  spd->spdStruct.sdramPackage[0].bankGroups = 0x62;
+  spd->firstSDRAM.setColumnAddresses(12);
+  spd->firstSDRAM.setRowAddresses(15);
+  spd->firstSDRAM.setDeviceWidth(64);
+  spd->firstSDRAM.setBankGroups(3);
+  spd->firstSDRAM.setBanksPerBankGroup(8);
+  EXPECT_EQ(spd->spdStruct.sdramPackage[0].addressing, 0x21);
+  EXPECT_EQ(spd->spdStruct.sdramPackage[0].ioWidth, 0x20);
+  EXPECT_EQ(spd->spdStruct.sdramPackage[0].bankGroups, 0x62);
 }
 
 TEST(SPDAccessors, ManufacturingDateIsBCD)

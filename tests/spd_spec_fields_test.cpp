@@ -53,12 +53,12 @@ std::vector<unsigned char> moduleSpecificBytes(const DDR5SPD& spd) {
 TEST(SpecLayout, NewFieldsAreAtSpecOffsets)
 {
   EXPECT_EQ(offsetof(SPD_Struct, reserved_214_228), 214u);
-  EXPECT_EQ(offsetof(SPD_Struct, additionalSupportDevices), 229u);  // section 11.5
-  EXPECT_EQ(offsetof(SPD_Struct, clockDriver), 240u);               // Table 108
-  EXPECT_EQ(offsetof(SPD_Struct, ckdConfiguration), 244u);
-  EXPECT_EQ(offsetof(SPD_Struct, ckdQckDriveStrength), 245u);
-  EXPECT_EQ(offsetof(SPD_Struct, ckdQckSlewRate), 246u);
-  EXPECT_EQ(offsetof(SPD_Struct, reserved_247_447), 247u);
+  EXPECT_EQ(offsetof(SPD_Struct, additionalSupportDevices), 229u);               // section 11.5
+  EXPECT_EQ(offsetof(SPD_Struct, moduleSpecific.unbuffered.clockDriver), 240u);  // Table 108
+  EXPECT_EQ(offsetof(SPD_Struct, moduleSpecific.unbuffered.clockDriverControl.configuration), 244u);
+  EXPECT_EQ(offsetof(SPD_Struct, moduleSpecific.unbuffered.clockDriverControl.driveStrength), 245u);
+  EXPECT_EQ(offsetof(SPD_Struct, moduleSpecific.unbuffered.clockDriverControl.slewRate), 246u);
+  EXPECT_EQ(offsetof(SPD_Struct, moduleSpecific.unbuffered.reserved_247_447), 247u);
   EXPECT_EQ(offsetof(SPD_Struct, reserved_448_509), 448u);
 }
 
@@ -173,10 +173,10 @@ TEST(SpecByte4, DensityUsesFiveBits)
 {
   auto spd = emptySPD();
   bytesOf(*spd)[4] = 0x14;  // code 20 is reserved; a 4-bit read would call it 16 Gb
-  EXPECT_EQ(spd->getDensity(), Density::_0Gb);
+  EXPECT_EQ(spd->firstSDRAM.getDensity(), Density::_0Gb);
 
   bytesOf(*spd)[4] = 0x10 | 0x60;  // reserved density bit 4 set, 4H 3DS
-  spd->setDensity(Density::_16Gb);
+  spd->firstSDRAM.setDensity(Density::_16Gb);
   EXPECT_EQ(bytesOf(*spd)[4], 0x64);  // bit 4 cleared, package bits kept
 }
 
@@ -186,11 +186,11 @@ TEST(SpecByte4, DiesPerPackageRoundTrips)
                                    DiesPerPackage::_4H_3DS,    DiesPerPackage::_8H_3DS, DiesPerPackage::_16H_3DS};
   for (int code = 0; code < 6; code++) {
     auto spd = emptySPD();
-    spd->setDensity(Density::_32Gb);
-    spd->setDiesPerPackage(values[code]);
+    spd->firstSDRAM.setDensity(Density::_32Gb);
+    spd->firstSDRAM.setDiesPerPackage(values[code]);
     EXPECT_EQ(bytesOf(*spd)[4], (code << 5) | 0x06) << code;
-    EXPECT_EQ(spd->getDiesPerPackage(), values[code]) << code;
-    EXPECT_EQ(spd->getDensity(), Density::_32Gb) << code;
+    EXPECT_EQ(spd->firstSDRAM.getDiesPerPackage(), values[code]) << code;
+    EXPECT_EQ(spd->firstSDRAM.getDensity(), Density::_32Gb) << code;
   }
 }
 
@@ -199,18 +199,18 @@ TEST(SpecByte4, ReservedPackageCodes)
   auto spd = emptySPD();
   for (unsigned char code : {6, 7}) {
     bytesOf(*spd)[4] = code << 5;
-    EXPECT_EQ(spd->getDiesPerPackage(), DiesPerPackage::Reserved) << int(code);
+    EXPECT_EQ(spd->firstSDRAM.getDiesPerPackage(), DiesPerPackage::Reserved) << int(code);
   }
   bytesOf(*spd)[4] = 0x24;
-  spd->setDiesPerPackage(DiesPerPackage::Reserved);  // ignored
+  spd->firstSDRAM.setDiesPerPackage(DiesPerPackage::Reserved);  // ignored
   EXPECT_EQ(bytesOf(*spd)[4], 0x24);
 }
 
 TEST(SpecByte4, SamplesAreMonolithic16Gb)
 {
   auto spd = loadSPD(sampleBytes("Sample DDR5 5600.spd"));
-  EXPECT_EQ(spd->getDiesPerPackage(), DiesPerPackage::Monolithic);
-  EXPECT_EQ(spd->getDensity(), Density::_16Gb);
+  EXPECT_EQ(spd->firstSDRAM.getDiesPerPackage(), DiesPerPackage::Monolithic);
+  EXPECT_EQ(spd->firstSDRAM.getDensity(), Density::_16Gb);
 }
 
 // ---------------------------------------------------------------------------
@@ -303,7 +303,8 @@ TEST(SpecDevices, SampleSPDHubAndPMIC)
   EXPECT_FALSE(spd->getPMIC(1).installed);
   EXPECT_FALSE(spd->getPMIC(2).installed);
   EXPECT_FALSE(spd->getThermalSensors().installed);
-  EXPECT_FALSE(spd->getClockDriver().installed);
+  ASSERT_EQ(spd->getModuleDevices().size(), 1u);  // a UDIMM lists its (absent) clock driver
+  EXPECT_FALSE(spd->getModuleDevices()[0].info.installed);
 }
 
 TEST(SpecDevices, ThermalSensorsHaveTwoInstalledBits)
@@ -337,7 +338,9 @@ TEST(SpecDevices, ClockDriver)
   b[241] = 0x32;
   b[242] = 0x80;  // installed, DDR5CKD01
   b[243] = 0x10;
-  const DeviceInfo ckd = spd->getClockDriver();
+  ASSERT_EQ(spd->getModuleDevices().size(), 1u);
+  EXPECT_EQ(spd->getModuleDevices()[0].role, ModuleDeviceRole::ClockDriver);
+  const DeviceInfo ckd = spd->getModuleDevices()[0].info;
   EXPECT_TRUE(ckd.installed);
   EXPECT_EQ(clockDriverTypeName(ckd.type), "DDR5CKD01");
   EXPECT_EQ(ckd.manufacturer, 0x3286);
@@ -410,11 +413,11 @@ TEST(SpecClockDriver, OutputEnableBits)
   const QCKOutput outputs[] = {QCKOutput::QCK0_A, QCKOutput::QCK1_A, QCKOutput::QCK0_B, QCKOutput::QCK1_B};
   for (int outputIndex = 0; outputIndex < 4; outputIndex++) {
     auto spd = moduleSPD(FormFactor::CUDIMM);
-    EXPECT_TRUE(spd->isQCKOutputEnabled(outputs[outputIndex]));
-    spd->setQCKOutputEnabled(outputs[outputIndex], false);
+    EXPECT_TRUE(spd->clockDriverSettings(0).isQCKOutputEnabled(outputs[outputIndex]));
+    spd->clockDriverSettings(0).setQCKOutputEnabled(outputs[outputIndex], false);
     EXPECT_EQ(bytesOf(*spd)[244], 1 << (4 + outputIndex));
-    EXPECT_FALSE(spd->isQCKOutputEnabled(outputs[outputIndex]));
-    spd->setQCKOutputEnabled(outputs[outputIndex], true);
+    EXPECT_FALSE(spd->clockDriverSettings(0).isQCKOutputEnabled(outputs[outputIndex]));
+    spd->clockDriverSettings(0).setQCKOutputEnabled(outputs[outputIndex], true);
     EXPECT_EQ(bytesOf(*spd)[244], 0);
   }
 }
@@ -423,29 +426,29 @@ TEST(SpecClockDriver, DriveStrengthPerOutput)
 {
   // Byte 245: bits 1-0 QCK0_A, 3-2 QCK1_A, 5-4 QCK0_B, 7-6 QCK1_B.
   auto spd = moduleSPD(FormFactor::CSODIMM);
-  spd->setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Moderate);
-  spd->setQCKDriveStrength(QCKOutput::QCK1_A, QCKDriveStrength::Strong);
-  spd->setQCKDriveStrength(QCKOutput::QCK0_B, QCKDriveStrength::Weak);
-  spd->setQCKDriveStrength(QCKOutput::QCK1_B, QCKDriveStrength::Light);
+  spd->clockDriverSettings(0).setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Moderate);
+  spd->clockDriverSettings(0).setQCKDriveStrength(QCKOutput::QCK1_A, QCKDriveStrength::Strong);
+  spd->clockDriverSettings(0).setQCKDriveStrength(QCKOutput::QCK0_B, QCKDriveStrength::Weak);
+  spd->clockDriverSettings(0).setQCKDriveStrength(QCKOutput::QCK1_B, QCKDriveStrength::Light);
   EXPECT_EQ(bytesOf(*spd)[245], 0b00'11'10'01);
-  EXPECT_EQ(spd->getQCKDriveStrength(QCKOutput::QCK1_A), QCKDriveStrength::Strong);
-  EXPECT_EQ(spd->getQCKDriveStrength(QCKOutput::QCK0_B), QCKDriveStrength::Weak);
+  EXPECT_EQ(spd->clockDriverSettings(0).getQCKDriveStrength(QCKOutput::QCK1_A), QCKDriveStrength::Strong);
+  EXPECT_EQ(spd->clockDriverSettings(0).getQCKDriveStrength(QCKOutput::QCK0_B), QCKDriveStrength::Weak);
 }
 
 TEST(SpecClockDriver, SlewRatePerChannel)
 {
   // Byte 246: bits 1-0 channel A, bits 5-4 channel B; codes 2-3 reserved.
   auto spd = moduleSPD(FormFactor::CUDIMM);
-  spd->setQCKSlewRate(false, QCKSlewRate::Fast);
+  spd->clockDriverSettings(0).setQCKSlewRate(false, QCKSlewRate::Fast);
   EXPECT_EQ(bytesOf(*spd)[246], 0x01);
-  spd->setQCKSlewRate(true, QCKSlewRate::Fast);
+  spd->clockDriverSettings(0).setQCKSlewRate(true, QCKSlewRate::Fast);
   EXPECT_EQ(bytesOf(*spd)[246], 0x11);
-  spd->setQCKSlewRate(false, QCKSlewRate::Moderate);
+  spd->clockDriverSettings(0).setQCKSlewRate(false, QCKSlewRate::Moderate);
   EXPECT_EQ(bytesOf(*spd)[246], 0x10);
-  EXPECT_EQ(spd->getQCKSlewRate(true), QCKSlewRate::Fast);
+  EXPECT_EQ(spd->clockDriverSettings(0).getQCKSlewRate(true), QCKSlewRate::Fast);
   bytesOf(*spd)[246] = 0x02;
-  EXPECT_EQ(spd->getQCKSlewRate(false), QCKSlewRate::Reserved);
-  spd->setQCKSlewRate(false, QCKSlewRate::Reserved);  // ignored
+  EXPECT_EQ(spd->clockDriverSettings(0).getQCKSlewRate(false), QCKSlewRate::Reserved);
+  spd->clockDriverSettings(0).setQCKSlewRate(false, QCKSlewRate::Reserved);  // ignored
   EXPECT_EQ(bytesOf(*spd)[246], 0x02);
 }
 
@@ -489,31 +492,33 @@ TEST(SpecModuleAnnex, RDIMMRegisterIsNotReportedAsClockDriver)
 {
   auto spd = rdimmWithRegisterBytes();
   bytesOf(*spd)[242] = 0x80;  // RCD device type, installed
-  EXPECT_FALSE(spd->getClockDriver().installed);
+  for (const ModuleDevice& device : spd->getModuleDevices()) {
+    EXPECT_NE(device.role, ModuleDeviceRole::ClockDriver);
+  }
 }
 
 TEST(SpecModuleAnnex, QCKSettersThrowOnRDIMM)
 {
   auto spd = rdimmWithRegisterBytes();
-  EXPECT_THROW(spd->setQCKOutputEnabled(QCKOutput::QCK0_A, false), std::logic_error);
-  EXPECT_THROW(spd->setQCKDriveStrength(QCKOutput::QCK1_B, QCKDriveStrength::Strong), std::logic_error);
-  EXPECT_THROW(spd->setQCKSlewRate(true, QCKSlewRate::Fast), std::logic_error);
+  EXPECT_THROW(spd->clockDriverSettings(0).setQCKOutputEnabled(QCKOutput::QCK0_A, false), std::logic_error);
+  EXPECT_THROW(spd->clockDriverSettings(0).setQCKDriveStrength(QCKOutput::QCK1_B, QCKDriveStrength::Strong), std::logic_error);
+  EXPECT_THROW(spd->clockDriverSettings(0).setQCKSlewRate(true, QCKSlewRate::Fast), std::logic_error);
 }
 
 TEST(SpecModuleAnnex, RejectedQCKWritesLeaveRDIMMBytesUnchanged)
 {
   auto                             spd = rdimmWithRegisterBytes();
   const std::vector<unsigned char> before = moduleSpecificBytes(*spd);
-  EXPECT_ANY_THROW(spd->setQCKOutputEnabled(QCKOutput::QCK0_A, false));
-  EXPECT_ANY_THROW(spd->setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Weak));
-  EXPECT_ANY_THROW(spd->setQCKSlewRate(false, QCKSlewRate::Fast));
+  EXPECT_ANY_THROW(spd->clockDriverSettings(0).setQCKOutputEnabled(QCKOutput::QCK0_A, false));
+  EXPECT_ANY_THROW(spd->clockDriverSettings(0).setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Weak));
+  EXPECT_ANY_THROW(spd->clockDriverSettings(0).setQCKSlewRate(false, QCKSlewRate::Fast));
   EXPECT_EQ(moduleSpecificBytes(*spd), before);
 }
 
 TEST(SpecModuleAnnex, QCKSettersThrowOnPlainUDIMM)
 {
   auto spd = moduleSPD(FormFactor::UDIMM);
-  EXPECT_THROW(spd->setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Moderate), std::logic_error);
+  EXPECT_THROW(spd->clockDriverSettings(0).setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Moderate), std::logic_error);
 }
 
 TEST(SpecModuleAnnex, RDIMMBytesSurviveSaveAndReload)

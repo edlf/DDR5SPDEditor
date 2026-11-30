@@ -70,8 +70,6 @@ enum class FormFactor : unsigned char {
   Reserved_15 = 0xF
 };
 
-enum class ModuleType : unsigned char { UnbufferedDIMM = 0x02, SO_DIMM = 0x03, LRDIMM = 0x04, CUDIMM = 0x05 };
-
 // 4 bits
 enum class Density : unsigned char { _0Gb = 0x0, _4Gb = 0x1, _8Gb = 0x2, _12Gb = 0x3, _16Gb = 0x4, _24Gb = 0x5, _32Gb = 0x6, _48Gb = 0x7, _64Gb = 0x8 };
 
@@ -168,6 +166,94 @@ struct AuxDevice {
   le16          manufacturer;
   unsigned char deviceType;
   unsigned char revision;
+};
+
+// Bytes 4-7 (first SDRAM) and 8-11 (second SDRAM). The second SDRAM is
+// only used for odd ranks on asymmetrical modules (byte 234 bit 6).
+struct SDRAMPackageStruct {
+  unsigned char densityPackage;  // bits 7-5 dies per package, 4-0 density per die
+  unsigned char addressing;      // bits 7-5 column address bits, 4-0 row address bits
+  unsigned char ioWidth;         // bits 7-5 I/O width
+  unsigned char bankGroups;      // bits 7-5 bank groups, 2-0 banks per bank group
+};
+
+// Bytes 54-69: copies of the SDRAM's MR58 and MR59 for refresh management
+// (RFM) and the three adaptive refresh management (ARFM) levels.
+struct RefreshManagementStruct {
+  unsigned char thresholds;  // bits 7-5 RAAMMT, 4-1 RAAIMT, 0 RFM required / ARFM level supported
+  unsigned char options;     // bits 7-6 RAA decrement, 5-4 ARFM level, 3 BRC support, 2-1 BRC, 0 DRFM
+};
+
+constexpr size_t refreshManagementLevels = 4;  // RFM, ARFM A, ARFM B, ARFM C
+constexpr size_t sdramPackages = 2;            // first, second
+
+// Copies of a clock driver's (DDR5CKD01) control words RW00, RW02 and RW03.
+struct ClockDriverControlStruct {
+  unsigned char configuration;  // RW00: bits 7-4 disable QCK1_B, QCK0_B, QCK1_A, QCK0_A
+  unsigned char driveStrength;  // RW02: 2 bits per QCK output
+  unsigned char slewRate;       // RW03: bits 5-4 channel B, bits 1-0 channel A
+};
+
+// Bytes 240-447 for UDIMM, SODIMM, CUDIMM and CSODIMM (Annex A.2). Only
+// CUDIMM and CSODIMM have a clock driver; the others code these bytes as 0.
+struct UnbufferedAnnexStruct {
+  AuxDevice                clockDriver;         // 240-243
+  ClockDriverControlStruct clockDriverControl;  // 244-246
+  unsigned char            reserved_247_447[201];
+};
+
+// Bytes 240-447 for CAMM2 (Annex A.8): two clock drivers.
+constexpr size_t camm2ClockDrivers = 2;
+struct CAMM2AnnexStruct {
+  AuxDevice                clockDriver[camm2ClockDrivers];  // 240-243, 244-247
+  unsigned char            reserved_248_255[8];
+  ClockDriverControlStruct clockDriverControl[camm2ClockDrivers];  // 256-258, 259-261
+  unsigned char            reserved_262_447[186];
+};
+
+// Bytes 240-255 of RDIMM, LRDIMM and MRDIMM modules: the registering clock
+// driver (RCD, or MRCD on MRDIMMs) and data buffers (DB, MDB), and copies of
+// RCD control words RW08-RW0F. Data buffer fields are 0 on RDIMMs.
+struct RegisterControlStruct {
+  AuxDevice     registeringClockDriver;   // 240-243
+  AuxDevice     dataBuffer;               // 244-247
+  unsigned char clockDriverEnable;        // 248 RW08: a set bit disables the clock output
+  unsigned char outputEnable;             // 249 RW09: a set bit disables the outputs
+  unsigned char qckDriveStrength;         // 250 RW0A: 2 bits per QCK output
+  unsigned char rw0B;                     // 251 RW0B: reserved, 0
+  unsigned char commandDriveStrength;     // 252 RW0C: bits 7-6 QxCS1_n control (MRDIMM), 5-4 chip selects, 1-0 address/command
+  unsigned char dataBufferDriveStrength;  // 253 RW0D: bits 4-3 BCK, 1-0 BCOM/BCS
+  unsigned char outputSlewRate;           // 254 RW0E: bits 5-4 QCS, 3-2 QCA, 1-0 QCK
+  unsigned char dataBufferSlewRate;       // 255 RW0F: bits 3-2 BCK, 1-0 BCOM/BCS
+};
+
+// Bytes 240-447 for RDIMM and LRDIMM (Annex A.3).
+struct RegisteredAnnexStruct {
+  RegisterControlStruct registers;   // 240-255
+  unsigned char         dqsRttPark;  // 256 DB RW86: bits 2-0 (LRDIMM)
+  unsigned char         reserved_257_447[191];
+};
+
+// Bytes 240-447 for MRDIMM (Annex A.4).
+struct MultiplexedRankAnnexStruct {
+  RegisterControlStruct registers;          // 240-255
+  unsigned char         dutyCycleAdjuster;  // 256 MDB PG[C]RWE0: bit 0
+  unsigned char         receiverType;       // 257 MDB PG[70]RWE1: bit 0
+  unsigned char         reserved_258_447[190];
+};
+
+// Bytes 240-447 for DDIMM (Annex A.5).
+struct DifferentialAnnexStruct {
+  AuxDevice     differentialMemoryBuffer;  // 240-243
+  unsigned char reserved_244_447[204];
+};
+
+union ModuleSpecificUnion {
+  UnbufferedAnnexStruct      unbuffered;
+  RegisteredAnnexStruct      registered;
+  MultiplexedRankAnnexStruct multiplexedRank;
+  DifferentialAnnexStruct    differential;
+  CAMM2AnnexStruct           camm2;
 };
 
 struct CAS {
@@ -324,16 +410,8 @@ struct SPD_Struct {
   unsigned char revision_BaseConfig;  // SPD revision for bytes 0-127, e.g. 0x14 = 1.4
   unsigned char memoryType;           // 0x12 = DDR5
   unsigned char moduleType;           // bits 3-0 module type, bits 7-4 hybrid memory
-  // Byte 4-7 First Density/Package
-  unsigned char firstDensityPackage;
-  unsigned char firstAddressing;
-  unsigned char firstIOWitdth;
-  unsigned char firstBankGroups;
-  // Byte 8-11 Second Density/Package
-  unsigned char secondDensityPackage;
-  unsigned char secondAddressing;
-  unsigned char secondIOWitdth;
-  unsigned char secondBankGroups;
+  // Byte 4-7 first SDRAM, 8-11 second SDRAM
+  SDRAMPackageStruct sdramPackage[sdramPackages];
   // Byte 12 BL32 and post package repair: bit 7 sPPR granularity, bit 5
   // sPPR undo/lock, bit 4 BL32, bit 1 MBIST/mPPR
   unsigned char sdramBL32;
@@ -386,21 +464,9 @@ struct SPD_Struct {
   // Byte 52-53 tRFCsb (Same Bank Refresh Recovery Time)
   le16 tRFCsb_dlr;
 
-  // Byte 54-57 SDRAM Refresh Management
-  le16 refreshManagementFirst;
-  le16 refreshManagementSecond;
-
-  // Byte 58-61 Adaptive Refresh Management Level A
-  le16 adaptiveRefreshManagementAFirst;
-  le16 adaptiveRefreshManagementASecond;
-
-  // Byte 62-65 Adaptive Refresh Management Level B
-  le16 adaptiveRefreshManagementBFirst;
-  le16 adaptiveRefreshManagementBSecond;
-
-  // Byte 66-69 Adaptive Refresh Management Level C
-  le16 adaptiveRefreshManagementCFirst;
-  le16 adaptiveRefreshManagementCSecond;
+  // Byte 54-69 refresh management, by level then by SDRAM: RFM first
+  // SDRAM (54-55), RFM second SDRAM (56-57), ARFM A first SDRAM (58-59), ...
+  RefreshManagementStruct refreshManagement[refreshManagementLevels][sdramPackages];
 
   // Byte 70-72 Activate to Activate Command Delay for Same Bank Group
   le16          tRRD_L;
@@ -499,19 +565,8 @@ struct SPD_Struct {
 
   // Ending of block 3 + block 4/5/6
 
-  // Bytes 240-447 depend on the module type. These names follow the annex for
-  // UDIMM, SODIMM, CUDIMM and CSODIMM (JESD400-5 Annex A.2), the module types
-  // this editor supports; on UDIMM/SODIMM without a clock driver they're 0.
-  // Byte 240-243 Clock driver (CKD) manufacturer, device type, revision
-  AuxDevice clockDriver;
-  // Byte 244 CKD-RW00 configuration: bits 7-4 disable QCK1_B, QCK0_B, QCK1_A, QCK0_A
-  unsigned char ckdConfiguration;
-  // Byte 245 CKD-RW02 QCK driver strength, 2 bits per output
-  unsigned char ckdQckDriveStrength;
-  // Byte 246 CKD-RW03 QCK output slew rate: bits 5-4 channel B, bits 1-0 channel A
-  unsigned char ckdQckSlewRate;
-  // Byte 247-447 Reserved
-  unsigned char reserved_247_447[201];
+  // Bytes 240-447 depend on the module type (byte 3).
+  ModuleSpecificUnion moduleSpecific;
 
   // ------------------------ Block 7 ------------------------
   // Reserved (448-509, 0x1C0-0x1FD)
@@ -550,6 +605,9 @@ struct SPD_Struct {
 #pragma pack(pop)
 
 static_assert(sizeof(SPD_Struct) == eepromBaseSize, "SPD struct size error");
+static_assert(sizeof(UnbufferedAnnexStruct) == 208 && sizeof(RegisteredAnnexStruct) == 208 && sizeof(MultiplexedRankAnnexStruct) == 208 &&
+                  sizeof(DifferentialAnnexStruct) == 208 && sizeof(CAMM2AnnexStruct) == 208,
+              "Module specific bytes are 240-447");
 static_assert(sizeof(XMP_HeaderStruct) == XMPHeaderSize, "XMP Header has to be 64 bytes in size");
 static_assert(sizeof(XMP_ProfileStruct) == XMPProfileSize, "XMP Profile has to be 64 bytes in size");
 static_assert(sizeof(XMP_Struct) == (sizeof(XMP_HeaderStruct) + 5 * sizeof(XMP_ProfileStruct)), "XMP Block size is incorrect");

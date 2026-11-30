@@ -7,7 +7,12 @@
 #include <vector>
 
 #include "ddr5spd_structs.h"
+#include "clockdriver.h"
+#include "deviceinfo.h"
+#include "errorlog.h"
 #include "expo.h"
+#include "registeredannex.h"
+#include "sdrampackage.h"
 #include "xmp3.h"
 
 // SPD revision values for JESD400-5D (Release 1.4).
@@ -17,24 +22,34 @@ constexpr unsigned short maxManufacturingWeek = 53;
 constexpr unsigned char  latestBaseRevision = 0x14;              // byte 1
 constexpr unsigned char  latestUnbufferedModuleRevision = 0x12;  // byte 192, Annex A.2
 
-// "1.4" for 0x14; revisions are coded as major.minor nibbles.
-std::string revisionToString(unsigned char revision);
+// Which annex of JESD400-5D defines bytes 240-447 (section 4 overlay schemas).
+enum class ModuleAnnex : unsigned char { SolderDown, Unbuffered, Registered, MultiplexedRank, Differential, NVDIMM_N, NVDIMM_P, CAMM2, Unknown };
 
-// A support device listed in bytes 194-213 (SPD hub, PMICs, thermal
-// sensors) or 240-243 (clock driver).
-struct DeviceInfo {
-  bool           installed;        // device type bit 7 (thermal sensors: TS0)
-  bool           secondInstalled;  // thermal sensors only: TS1 (bit 6)
-  unsigned char  type;             // device type bits 3-0
-  unsigned short manufacturer;     // JEP106 ID code
-  unsigned char  revision;         // BCD major.minor, e.g. 0x32 = 3.2
+// Byte 193 bits 2-0: serial numbers hashed to authenticate the module.
+enum class HashingSequence : unsigned char { None = 0x0, Algorithm1 = 0x1, Reserved = 0x7 };
+
+// Byte 231: the thickness is given separately for each side of the module.
+enum class ModuleSide : unsigned char { Front, Back };
+
+// Byte 232: JEDEC reference raw card design, coded A-AK, or ZZ for none.
+struct RawCard {
+  unsigned char design;    // bits 4-0; see rawCardDesignName()
+  unsigned char revision;  // bits 7-5, 0-6
+
+  bool operator==(const RawCard&) const = default;
 };
+constexpr unsigned char rawCardDesignNone = 0x1F;  // ZZ: no JEDEC reference design
+constexpr unsigned char maxRawCardRevision = 6;
 
-// Part names for the device type codes, or "" for a reserved code.
-std::string spdHubTypeName(unsigned char type);
-std::string pmicTypeName(unsigned char type);
-std::string thermalSensorTypeName(unsigned char type);
-std::string clockDriverTypeName(unsigned char type);
+// "A", "B", ..., "AK", "ZZ", or "" for a reserved code (Table 99).
+std::string rawCardDesignName(unsigned char design);
+
+// Bytes 230-231 are coded in 1 mm steps above a baseline.
+constexpr unsigned char  maxNominalHeightCode = 0x1F;  // height > 45 mm
+constexpr unsigned short nominalHeightBaseline = 15;   // code 0: height <= 15 mm
+constexpr unsigned char  maxThicknessCode = 0xF;       // thickness > 15 mm
+
+constexpr unsigned char dramSteppingNotProvided = 0xFF;  // byte 554
 
 // Why bytes couldn't be read as a DDR5 SPD.
 enum class SPDLoadError {
@@ -126,16 +141,6 @@ class DDR5SPD {
   void                     settCCD_M_WTR(const unsigned short);
   unsigned short           gettCCD_M_WTR_lowerLimit() const;
   void                     settCCD_M_WTR_lowerLimit(const unsigned short);
-  unsigned short           getBanksPerBankGroup() const;
-  void                     setBanksPerBankGroup(const unsigned short);
-  unsigned short           getBankGroups() const;
-  void                     setBankGroups(const unsigned short);
-  unsigned short           getColumnAddresses() const;
-  void                     setColumnAddresses(const unsigned short);
-  unsigned short           getRowAddresses() const;
-  void                     setRowAddresses(const unsigned short);
-  unsigned short           getDeviceWidth() const;
-  void                     setDeviceWidth(const unsigned short);
   unsigned char            getManufacturingYear() const;
   void                     setManufacturingYear(const unsigned short);
   unsigned char            getManufacturingWeek() const;
@@ -144,8 +149,6 @@ class DDR5SPD {
   void                     setPartNumber(const std::string);
   ddr5_structs::FormFactor getFormFactor() const;
   void                     setFormFactor(const ddr5_structs::FormFactor);
-  ddr5_structs::Density    getDensity() const;
-  void                     setDensity(const ddr5_structs::Density);
 
   unsigned short getVPP() const;
   void           setVPP(const unsigned short);
@@ -187,10 +190,6 @@ class DDR5SPD {
   ddr5_structs::HybridMedia getHybridMedia() const;
   void                      setHybridMedia(const ddr5_structs::HybridMedia);
 
-  // Byte 4 bits 7-5
-  ddr5_structs::DiesPerPackage getDiesPerPackage() const;
-  void                         setDiesPerPackage(const ddr5_structs::DiesPerPackage);
-
   // Byte 12-14: SDRAM features
   bool                  isSPPRPerBank() const;  // false: one repair element per bank group
   void                  setSPPRPerBank(const bool);
@@ -215,19 +214,43 @@ class DDR5SPD {
   bool                  isBoundedFaultSupported() const;
   void                  setBoundedFaultSupported(const bool);
 
-  // Byte 3 picks the annex that defines bytes 240-447. Only the unbuffered
-  // annex (A.2: UDIMM, SODIMM, CUDIMM, CSODIMM without hybrid media) puts a
-  // clock driver there; on an RDIMM the same bytes hold register and data
-  // buffer settings.
-  bool usesUnbufferedAnnex() const;
-  bool hasClockDriver() const;  // CUDIMM or CSODIMM
+  // Byte 193
+  HashingSequence getHashingSequence() const;
+  void            setHashingSequence(const HashingSequence);
 
-  // Bytes 194-213 and 240-243. The clock driver reads as not installed unless
-  // the module uses the unbuffered annex.
+  // Byte 3 picks the annex that defines bytes 240-447: hybrid media first,
+  // then the module type. Only the unbuffered annex (A.2) puts a clock driver
+  // there; on an RDIMM the same bytes hold register and data buffer settings.
+  ModuleAnnex getModuleAnnex() const;
+  bool        usesUnbufferedAnnex() const;
+  bool        isRegistered() const;               // RDIMM or LRDIMM, Annex A.3
+  bool        hasRegisteringClockDriver() const;  // RDIMM, LRDIMM or MRDIMM
+
+  // The devices bytes 240-247 describe for this module type: the clock driver
+  // (CUDIMM, CSODIMM), two clock drivers (CAMM2), the (M)RCD and (M)DB
+  // (RDIMM, LRDIMM, MRDIMM) or the differential memory buffer (DDIMM).
+  std::vector<ModuleDevice> getModuleDevices() const;
+
+  // Clock driver QCK settings: one clock driver on CUDIMM and CSODIMM, two on
+  // CAMM2, none otherwise. Throws std::logic_error for an index past the count.
+  unsigned int              getClockDriverCount() const;
+  bool                      hasClockDriver() const;
+  ClockDriverSettings       clockDriverSettings(const unsigned int index);
+  const ClockDriverSettings clockDriverSettings(const unsigned int index) const;
+
+  // The module-specific bytes of each annex with settings. Each throws
+  // std::logic_error for other module types.
+  RegisteredAnnex            registeredAnnex();  // RDIMM, LRDIMM
+  const RegisteredAnnex      registeredAnnex() const;
+  MultiplexedRankAnnex       multiplexedRankAnnex();  // MRDIMM
+  const MultiplexedRankAnnex multiplexedRankAnnex() const;
+  RCDControlWords            rcdControlWords();  // RDIMM, LRDIMM, MRDIMM
+  const RCDControlWords      rcdControlWords() const;
+
+  // Bytes 194-213
   DeviceInfo getSPDHub() const;
   DeviceInfo getPMIC(const unsigned int index) const;  // 0-2
   DeviceInfo getThermalSensors() const;
-  DeviceInfo getClockDriver() const;
 
   // Byte 229 (JESD400-5C)
   bool isVinBulkFuseInstalled() const;
@@ -237,6 +260,18 @@ class DDR5SPD {
   bool isVinMgmtTVSInstalled() const;
   void setVinMgmtTVSInstalled(const bool);
 
+  // Bytes 230-231: codes of the nominal height (maxNominalHeightCode) and of
+  // the maximum thickness of each side (maxThicknessCode); larger codes are
+  // ignored.
+  unsigned char getNominalHeightCode() const;
+  void          setNominalHeightCode(const unsigned char);
+  unsigned char getMaximumThicknessCode(const ModuleSide) const;
+  void          setMaximumThicknessCode(const ModuleSide, const unsigned char);
+
+  // Byte 232; a reserved design or revision is ignored.
+  RawCard getReferenceRawCard() const;
+  void    setReferenceRawCard(const RawCard&);
+
   // Byte 233
   ddr5_structs::OperatingTemperatureRange getOperatingTemperatureRange() const;
   void                                    setOperatingTemperatureRange(const ddr5_structs::OperatingTemperatureRange);
@@ -245,19 +280,44 @@ class DDR5SPD {
   unsigned short                          getDRAMRows() const;  // 1-4, or 0 if undefined
   void                                    setDRAMRows(const unsigned short);
 
-  // Bytes 244-246: CUDIMM/CSODIMM clock driver output settings. The setters
-  // throw std::logic_error on other module types, where these bytes belong to
-  // a different annex.
-  bool                           isQCKOutputEnabled(const ddr5_structs::QCKOutput) const;
-  void                           setQCKOutputEnabled(const ddr5_structs::QCKOutput, const bool);
-  ddr5_structs::QCKDriveStrength getQCKDriveStrength(const ddr5_structs::QCKOutput) const;
-  void                           setQCKDriveStrength(const ddr5_structs::QCKOutput, const ddr5_structs::QCKDriveStrength);
-  ddr5_structs::QCKSlewRate      getQCKSlewRate(const bool channelB) const;
-  void                           setQCKSlewRate(const bool channelB, const ddr5_structs::QCKSlewRate);
+  // Byte 234. Making the module symmetrical clears the second SDRAM, which
+  // symmetrical modules code as 0; making it asymmetrical starts the second
+  // SDRAM as a copy of the first.
+  unsigned short getPackageRanks() const;  // 1-8 per sub-channel
+  void           setPackageRanks(const unsigned short);
+  bool           isAsymmetrical() const;
+  void           setAsymmetrical(const bool);
+
+  // Byte 235: bus widths in bits per sub-channel; the extension holds the ECC
+  // or parity bits (0 for none). Values without an encoding are ignored.
+  unsigned short getSubChannels() const;  // 1, 2, 4 or 8
+  void           setSubChannels(const unsigned short);
+  unsigned short getPrimaryBusWidth() const;  // 8, 16, 32 or 64
+  void           setPrimaryBusWidth(const unsigned short);
+  unsigned short getBusWidthExtension() const;  // 0, 4 or 8
+  void           setBusWidthExtension(const unsigned short);
+
+  // Bytes 512-554: manufacturing information. Manufacturer IDs are JEP106
+  // codes in SPD byte order (low byte: continuation count, high byte: code);
+  // the setters fix the odd parity bit of the continuation count. The serial
+  // number reads bytes 517-520 as one big-endian number.
+  unsigned short getModuleManufacturer() const;
+  void           setModuleManufacturer(const unsigned short);
+  unsigned char  getManufacturingLocation() const;
+  void           setManufacturingLocation(const unsigned char);
+  unsigned int   getSerialNumber() const;
+  void           setSerialNumber(const unsigned int);
+  unsigned char  getModuleRevisionCode() const;
+  void           setModuleRevisionCode(const unsigned char);
+  unsigned short getDRAMManufacturer() const;
+  void           setDRAMManufacturer(const unsigned short);
+  unsigned char  getDRAMStepping() const;  // dramSteppingNotProvided if not given
+  void           setDRAMStepping(const unsigned char);
 
   // BIOS error logs (JESD400-5 section 21) in the end-user bytes 640-1023,
   // which XMP and EXPO also use. Returns the byte offset of each valid log.
-  std::vector<size_t> findErrorLogs() const;
+  std::vector<size_t>   findErrorLogs() const;
+  std::vector<ErrorLog> getErrorLogs() const;  // the logs at findErrorLogs(), decoded
 
   QByteArray getBytes() const;
 
@@ -272,6 +332,11 @@ class DDR5SPD {
   DDR5SPD(const DDR5SPD&) = delete;
   DDR5SPD& operator=(const DDR5SPD&) = delete;
 
+  // Bytes 4-7 and 54-55, 58-59, ... (all ranks, or even ranks if asymmetrical)
+  // and bytes 8-11 and 56-57, 60-61, ... (odd ranks if asymmetrical).
+  SDRAMPackage firstSDRAM;
+  SDRAMPackage secondSDRAM;
+
   // Declared first: xmpBundle asks it who owns the shared profile bytes.
   EXPO_Bundle expoBundle;
   XMP3_Bundle xmpBundle;
@@ -279,7 +344,10 @@ class DDR5SPD {
   QByteArray extraBytes;
 
  private:
-  void requireClockDriver(const char* field) const;
+  void                                    requireAnnex(const bool available, const char* what) const;
+  ddr5_structs::ClockDriverControlStruct& clockDriverControl(const unsigned int index);
+  std::string                             moduleTypeDescription() const;
+  void                                    copyFirstSDRAMToSecond();
 };
 
 #endif  // DDR5SPD_H

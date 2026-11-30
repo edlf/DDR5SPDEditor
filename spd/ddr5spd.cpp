@@ -1,35 +1,32 @@
 #include "ddr5spd.h"
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cstring>
 #include <stdexcept>
+#include <vector>
 
+#include "bitfield.h"
 #include "utilities.h"
 
 using namespace ddr5_structs;
-
-namespace {
-
-// Value of a bit-field code, or 0 if the spec reserves that code.
-template <size_t N>
-unsigned short decodeField(const std::array<unsigned short, N>& values, unsigned int code) {
-  return code < N ? values[code] : 0;
-}
-
-// Bit-field code for a value, or -1 if the value has no encoding.
-template <size_t N>
-int encodeField(const std::array<unsigned short, N>& values, unsigned short value) {
-  const auto it = std::find(values.begin(), values.end(), value);
-  return it == values.end() ? -1 : static_cast<int>(it - values.begin());
-}
-
-}  // namespace
+using bitfield::bits;
+using bitfield::decodeField;
+using bitfield::encodeField;
+using bitfield::setBits;
 
 DDR5SPD::DDR5SPD(SPD_Struct value)
-    : spdStruct(value), expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct), xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, expoBundle) {}
+    : spdStruct(value),
+      firstSDRAM(spdStruct, 0),
+      secondSDRAM(spdStruct, 1),
+      expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct),
+      xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, expoBundle) {}
 
 DDR5SPD::DDR5SPD(SPD_Struct value, QByteArray extraBytesIn)
     : spdStruct(value),
+      firstSDRAM(spdStruct, 0),
+      secondSDRAM(spdStruct, 1),
       expoBundle(spdStruct.xmpExpoBlock.hybrid.expo_struct),
       xmpBundle(spdStruct.xmpExpoBlock.xmpOnly, expoBundle),
       extraBytes(extraBytesIn) {}
@@ -342,61 +339,6 @@ void DDR5SPD::settCCD_M_WTR_lowerLimit(const unsigned short value) {
 // Byte 6: bits 7-5 device width. Byte 7: bits 7-5 bank groups, bits 2-0 banks
 // per bank group. Getters return 0 for encodings the spec reserves; setters
 // ignore values that have no encoding.
-unsigned short DDR5SPD::getBanksPerBankGroup() const {
-  return decodeField(banksPerBankGroupBitsMap, spdStruct.firstBankGroups & 0x7);
-}
-
-void DDR5SPD::setBanksPerBankGroup(const unsigned short value) {
-  const int code = encodeField(banksPerBankGroupBitsMap, value);
-  if (code >= 0) {
-    spdStruct.firstBankGroups = (spdStruct.firstBankGroups & 0xF8) | code;
-  }
-}
-
-unsigned short DDR5SPD::getBankGroups() const {
-  return decodeField(bankGroupsBitsMap, spdStruct.firstBankGroups >> 5);
-}
-
-void DDR5SPD::setBankGroups(const unsigned short value) {
-  const int code = encodeField(bankGroupsBitsMap, value);
-  if (code >= 0) {
-    spdStruct.firstBankGroups = (spdStruct.firstBankGroups & 0x1F) | (code << 5);
-  }
-}
-
-unsigned short DDR5SPD::getColumnAddresses() const {
-  return decodeField(columnAddressBitsMap, spdStruct.firstAddressing >> 5);
-}
-
-void DDR5SPD::setColumnAddresses(const unsigned short value) {
-  const int code = encodeField(columnAddressBitsMap, value);
-  if (code >= 0) {
-    spdStruct.firstAddressing = (spdStruct.firstAddressing & 0x1F) | (code << 5);
-  }
-}
-
-unsigned short DDR5SPD::getRowAddresses() const {
-  return decodeField(rowAddressBitsMap, spdStruct.firstAddressing & 0x1F);
-}
-
-void DDR5SPD::setRowAddresses(const unsigned short value) {
-  const int code = encodeField(rowAddressBitsMap, value);
-  if (code >= 0) {
-    spdStruct.firstAddressing = (spdStruct.firstAddressing & 0xE0) | code;
-  }
-}
-
-unsigned short DDR5SPD::getDeviceWidth() const {
-  return decodeField(deviceWidthMap, spdStruct.firstIOWitdth >> 5);
-}
-
-void DDR5SPD::setDeviceWidth(const unsigned short value) {
-  const int code = encodeField(deviceWidthMap, value);
-  if (code >= 0) {
-    spdStruct.firstIOWitdth = (spdStruct.firstIOWitdth & 0x1F) | (code << 5);
-  }
-}
-
 unsigned char DDR5SPD::getManufacturingYear() const {
   // BCD, e.g. 0x22 = 2022
   return utilities::convert_date_byte(spdStruct.manufactureDate[0]);
@@ -505,19 +447,6 @@ void DDR5SPD::setFormFactor(const FormFactor value) {
   spdStruct.moduleType = ((spdStruct.moduleType & 0xF0) | (val & 0xF));
 }
 
-// Byte 4: bits 4-0 density per die, bits 7-5 dies per package.
-Density DDR5SPD::getDensity() const {
-  const unsigned int code = spdStruct.firstDensityPackage & 0x1F;
-  return code < densityMap.size() ? densityMap[code] : Density::_0Gb;
-}
-
-void DDR5SPD::setDensity(const Density value) {
-  const auto it = std::find(densityMap.begin(), densityMap.end(), value);
-  if (it != densityMap.end()) {
-    spdStruct.firstDensityPackage = (spdStruct.firstDensityPackage & 0xE0) | static_cast<unsigned char>(it - densityMap.begin());
-  }
-}
-
 unsigned short DDR5SPD::getVPP() const {
   if (spdStruct.voltageVPP == 0x00) {
     return 180;
@@ -575,53 +504,6 @@ void DDR5SPD::setStandardTimings(const bool val) {
 // ---------------------------------------------------------------------------
 // Fields from JESD400-5D (Release 1.4). Bit layouts are in ddr5spd_structs.h.
 // ---------------------------------------------------------------------------
-
-namespace {
-
-unsigned char bits(unsigned char byte, unsigned int shift, unsigned int width) {
-  return (byte >> shift) & ((1u << width) - 1);
-}
-
-void setBits(unsigned char& byte, unsigned int shift, unsigned int width, unsigned int value) {
-  const unsigned char mask = ((1u << width) - 1) << shift;
-  byte = (byte & ~mask) | ((value << shift) & mask);
-}
-
-DeviceInfo deviceInfo(const AuxDevice& device) {
-  return {utilities::GetBit(device.deviceType, 7), utilities::GetBit(device.deviceType, 6), bits(device.deviceType, 0, 4), device.manufacturer,
-          device.revision};
-}
-
-std::string typeName(const std::vector<std::string>& names, unsigned char type) {
-  return type < names.size() ? names[type] : "";
-}
-
-// Position of each QCK output's bits in bytes 244 (1 bit) and 245 (2 bits).
-unsigned int qckIndex(QCKOutput output) {
-  return static_cast<unsigned int>(output);
-}
-
-}  // namespace
-
-std::string revisionToString(unsigned char revision) {
-  return std::to_string(revision >> 4) + "." + std::to_string(revision & 0xF);
-}
-
-std::string spdHubTypeName(unsigned char type) {
-  return typeName({"SPD5118", "ESPD5216"}, type);
-}
-
-std::string pmicTypeName(unsigned char type) {
-  return typeName({"PMIC5000", "PMIC5010", "PMIC5100", "PMIC5020", "PMIC5120", "PMIC5200", "PMIC5030"}, type);
-}
-
-std::string thermalSensorTypeName(unsigned char type) {
-  return typeName({"TS5111", "TS5110", "TS5211", "TS5210"}, type);
-}
-
-std::string clockDriverTypeName(unsigned char type) {
-  return typeName({"DDR5CKD01"}, type);
-}
 
 unsigned short DDR5SPD::getSPDDeviceSize() const {
   switch (bits(spdStruct.bytesUsed, 4, 3)) {
@@ -685,17 +567,6 @@ void DDR5SPD::setHybridMedia(const HybridMedia value) {
       break;
     default:
       break;
-  }
-}
-
-DiesPerPackage DDR5SPD::getDiesPerPackage() const {
-  const unsigned char code = bits(spdStruct.firstDensityPackage, 5, 3);
-  return code <= 5 ? static_cast<DiesPerPackage>(code) : DiesPerPackage::Reserved;
-}
-
-void DDR5SPD::setDiesPerPackage(const DiesPerPackage value) {
-  if (value != DiesPerPackage::Reserved) {
-    setBits(spdStruct.firstDensityPackage, 5, 3, static_cast<unsigned int>(value));
   }
 }
 
@@ -814,13 +685,6 @@ DeviceInfo DDR5SPD::getThermalSensors() const {
   return deviceInfo(spdStruct.thermalSensor);
 }
 
-DeviceInfo DDR5SPD::getClockDriver() const {
-  if (!usesUnbufferedAnnex()) {
-    return {};
-  }
-  return deviceInfo(spdStruct.clockDriver);
-}
-
 // Byte 229
 bool DDR5SPD::isVinBulkFuseInstalled() const {
   return utilities::GetBit(spdStruct.additionalSupportDevices, 0);
@@ -906,84 +770,352 @@ void DDR5SPD::setDRAMRows(const unsigned short rows) {
   setBits(spdStruct.dimmAttributes, 0, 2, code & 0x3);
 }
 
-// Byte 3: the overlay schemas in JESD400-5D section 4.
+// Byte 3: the overlay schemas in JESD400-5D section 4, indexed by module type.
+namespace {
+constexpr std::array<ModuleAnnex, 16> moduleAnnexByType{
+    ModuleAnnex::Unknown,    ModuleAnnex::Registered,      ModuleAnnex::Unbuffered, ModuleAnnex::Unbuffered, ModuleAnnex::Registered,   ModuleAnnex::Unbuffered,
+    ModuleAnnex::Unbuffered, ModuleAnnex::MultiplexedRank, ModuleAnnex::CAMM2,      ModuleAnnex::Unknown,    ModuleAnnex::Differential, ModuleAnnex::SolderDown,
+    ModuleAnnex::Unknown,    ModuleAnnex::Unknown,         ModuleAnnex::Unknown,    ModuleAnnex::Unknown};
+}  // namespace
+
+ModuleAnnex DDR5SPD::getModuleAnnex() const {
+  switch (getHybridMedia()) {
+    case HybridMedia::None:
+      return moduleAnnexByType[spdStruct.moduleType & 0xF];
+    case HybridMedia::NVDIMM_N:
+      return ModuleAnnex::NVDIMM_N;
+    case HybridMedia::NVDIMM_P:
+      return ModuleAnnex::NVDIMM_P;
+    default:
+      return ModuleAnnex::Unknown;
+  }
+}
+
 bool DDR5SPD::usesUnbufferedAnnex() const {
+  return getModuleAnnex() == ModuleAnnex::Unbuffered;
+}
+
+bool DDR5SPD::isRegistered() const {
+  return getModuleAnnex() == ModuleAnnex::Registered;
+}
+
+bool DDR5SPD::hasRegisteringClockDriver() const {
+  return isRegistered() || getModuleAnnex() == ModuleAnnex::MultiplexedRank;
+}
+
+std::vector<ModuleDevice> DDR5SPD::getModuleDevices() const {
+  const ModuleSpecificUnion& annex = spdStruct.moduleSpecific;
+  auto                       device = [](ModuleDeviceRole role, const AuxDevice& bytes, std::string (*typeName)(unsigned char)) {
+    const DeviceInfo info = deviceInfo(bytes);
+    return ModuleDevice{role, info, typeName(info.type)};
+  };
+  switch (getModuleAnnex()) {
+    case ModuleAnnex::Unbuffered:
+      return {device(ModuleDeviceRole::ClockDriver, annex.unbuffered.clockDriver, clockDriverTypeName)};
+    case ModuleAnnex::CAMM2:
+      return {device(ModuleDeviceRole::ClockDriver0, annex.camm2.clockDriver[0], clockDriverTypeName),
+              device(ModuleDeviceRole::ClockDriver1, annex.camm2.clockDriver[1], clockDriverTypeName)};
+    case ModuleAnnex::Registered:
+      return {device(ModuleDeviceRole::RegisteringClockDriver, annex.registered.registers.registeringClockDriver, registeringClockDriverTypeName),
+              device(ModuleDeviceRole::DataBuffer, annex.registered.registers.dataBuffer, dataBufferTypeName)};
+    case ModuleAnnex::MultiplexedRank:
+      return {device(ModuleDeviceRole::MultiplexRegisteringClockDriver, annex.multiplexedRank.registers.registeringClockDriver,
+                     multiplexRegisteringClockDriverTypeName),
+              device(ModuleDeviceRole::MultiplexDataBuffer, annex.multiplexedRank.registers.dataBuffer, multiplexDataBufferTypeName)};
+    case ModuleAnnex::Differential:
+      return {device(ModuleDeviceRole::DifferentialMemoryBuffer, annex.differential.differentialMemoryBuffer, differentialMemoryBufferTypeName)};
+    default:
+      return {};
+  }
+}
+
+// CUDIMM/CSODIMM: bytes 244-246. CAMM2: bytes 256-258 and 259-261.
+unsigned int DDR5SPD::getClockDriverCount() const {
   const FormFactor formFactor = getFormFactor();
-  const bool       unbuffered = formFactor == FormFactor::UDIMM || formFactor == FormFactor::SODIMM || hasClockDriver();
-  return unbuffered && getHybridMedia() == HybridMedia::None;
+  if (usesUnbufferedAnnex() && (formFactor == FormFactor::CUDIMM || formFactor == FormFactor::CSODIMM)) {
+    return 1;
+  }
+  return getModuleAnnex() == ModuleAnnex::CAMM2 ? camm2ClockDrivers : 0;
 }
 
 bool DDR5SPD::hasClockDriver() const {
-  const FormFactor formFactor = getFormFactor();
-  const bool       clocked = formFactor == FormFactor::CUDIMM || formFactor == FormFactor::CSODIMM;
-  return clocked && getHybridMedia() == HybridMedia::None;
+  return getClockDriverCount() > 0;
 }
 
-void DDR5SPD::requireClockDriver(const char* field) const {
-  if (!hasClockDriver()) {
-    throw std::logic_error(std::string(field) + " only exists on CUDIMM and CSODIMM modules; module type code is " +
-                           std::to_string(spdStruct.moduleType & 0xF) + ", hybrid code " + std::to_string(spdStruct.moduleType >> 4));
+ClockDriverControlStruct& DDR5SPD::clockDriverControl(const unsigned int index) {
+  requireAnnex(index < getClockDriverCount(), ("Clock driver " + std::to_string(index)).c_str());
+  if (getModuleAnnex() == ModuleAnnex::CAMM2) {
+    return spdStruct.moduleSpecific.camm2.clockDriverControl[index];
+  }
+  return spdStruct.moduleSpecific.unbuffered.clockDriverControl;
+}
+
+ClockDriverSettings DDR5SPD::clockDriverSettings(const unsigned int index) {
+  return ClockDriverSettings(clockDriverControl(index));
+}
+
+// The returned settings are const, so the const_cast never lets the bytes change.
+const ClockDriverSettings DDR5SPD::clockDriverSettings(const unsigned int index) const {
+  return const_cast<DDR5SPD*>(this)->clockDriverSettings(index);
+}
+
+RegisteredAnnex DDR5SPD::registeredAnnex() {
+  requireAnnex(isRegistered(), "Registered module bytes 240-447 (RDIMM, LRDIMM)");
+  return RegisteredAnnex(spdStruct.moduleSpecific.registered);
+}
+
+const RegisteredAnnex DDR5SPD::registeredAnnex() const {
+  return const_cast<DDR5SPD*>(this)->registeredAnnex();
+}
+
+MultiplexedRankAnnex DDR5SPD::multiplexedRankAnnex() {
+  requireAnnex(getModuleAnnex() == ModuleAnnex::MultiplexedRank, "Multiplexed rank module bytes 240-447 (MRDIMM)");
+  return MultiplexedRankAnnex(spdStruct.moduleSpecific.multiplexedRank);
+}
+
+const MultiplexedRankAnnex DDR5SPD::multiplexedRankAnnex() const {
+  return const_cast<DDR5SPD*>(this)->multiplexedRankAnnex();
+}
+
+// RDIMM, LRDIMM and MRDIMM share the layout of bytes 240-255.
+RCDControlWords DDR5SPD::rcdControlWords() {
+  requireAnnex(hasRegisteringClockDriver(), "Registering clock driver control words (RDIMM, LRDIMM, MRDIMM)");
+  ModuleSpecificUnion& annex = spdStruct.moduleSpecific;
+  return RCDControlWords(isRegistered() ? annex.registered.registers : annex.multiplexedRank.registers);
+}
+
+const RCDControlWords DDR5SPD::rcdControlWords() const {
+  return const_cast<DDR5SPD*>(this)->rcdControlWords();
+}
+
+void DDR5SPD::requireAnnex(const bool available, const char* what) const {
+  if (!available) {
+    throw std::logic_error(std::string(what) + " doesn't exist on this module; " + moduleTypeDescription());
   }
 }
 
-// Bytes 244-246. In byte 244 a set bit disables the output.
-bool DDR5SPD::isQCKOutputEnabled(const QCKOutput output) const {
-  return !utilities::GetBit(spdStruct.ckdConfiguration, 4 + qckIndex(output));
+std::string DDR5SPD::moduleTypeDescription() const {
+  return "module type code is " + std::to_string(spdStruct.moduleType & 0xF) + ", hybrid code " + std::to_string(spdStruct.moduleType >> 4);
 }
 
-void DDR5SPD::setQCKOutputEnabled(const QCKOutput output, const bool enabled) {
-  requireClockDriver("QCK output enable (byte 244)");
-  utilities::SetBit(spdStruct.ckdConfiguration, 4 + qckIndex(output), !enabled);
+// Byte 193 bits 2-0.
+HashingSequence DDR5SPD::getHashingSequence() const {
+  const unsigned char code = bits(spdStruct.hashingSequence, 0, 3);
+  return code <= 1 ? static_cast<HashingSequence>(code) : HashingSequence::Reserved;
 }
 
-QCKDriveStrength DDR5SPD::getQCKDriveStrength(const QCKOutput output) const {
-  return static_cast<QCKDriveStrength>(bits(spdStruct.ckdQckDriveStrength, 2 * qckIndex(output), 2));
-}
-
-void DDR5SPD::setQCKDriveStrength(const QCKOutput output, const QCKDriveStrength value) {
-  requireClockDriver("QCK drive strength (byte 245)");
-  setBits(spdStruct.ckdQckDriveStrength, 2 * qckIndex(output), 2, static_cast<unsigned int>(value));
-}
-
-QCKSlewRate DDR5SPD::getQCKSlewRate(const bool channelB) const {
-  const unsigned char code = bits(spdStruct.ckdQckSlewRate, channelB ? 4 : 0, 2);
-  return code <= 1 ? static_cast<QCKSlewRate>(code) : QCKSlewRate::Reserved;
-}
-
-void DDR5SPD::setQCKSlewRate(const bool channelB, const QCKSlewRate value) {
-  requireClockDriver("QCK slew rate (byte 246)");
-  if (value != QCKSlewRate::Reserved) {
-    setBits(spdStruct.ckdQckSlewRate, channelB ? 4 : 0, 2, static_cast<unsigned int>(value));
+void DDR5SPD::setHashingSequence(const HashingSequence value) {
+  if (value != HashingSequence::Reserved) {
+    setBits(spdStruct.hashingSequence, 0, 3, static_cast<unsigned int>(value));
   }
 }
 
-// Section 21: a 24-byte log starts with "_FL_", then an error type header
-// (bits 7-6 = 00 for a DRAM error log, bit 5 reserved) and, at +14, a
-// timestamp packed as year(6) month(4) day(5) hour(5) minute(6) second(6).
-// The date and time must be valid, which filters out chance anchor matches.
+// Byte 230 bits 4-0; byte 231 bits 7-4 back, bits 3-0 front.
+unsigned char DDR5SPD::getNominalHeightCode() const {
+  return bits(spdStruct.moduleHeight, 0, 5);
+}
+
+void DDR5SPD::setNominalHeightCode(const unsigned char code) {
+  if (code <= maxNominalHeightCode) {
+    setBits(spdStruct.moduleHeight, 0, 5, code);
+  }
+}
+
+unsigned char DDR5SPD::getMaximumThicknessCode(const ModuleSide side) const {
+  return bits(spdStruct.moduleMaxThickness, side == ModuleSide::Back ? 4 : 0, 4);
+}
+
+void DDR5SPD::setMaximumThicknessCode(const ModuleSide side, const unsigned char code) {
+  if (code <= maxThicknessCode) {
+    setBits(spdStruct.moduleMaxThickness, side == ModuleSide::Back ? 4 : 0, 4, code);
+  }
+}
+
+// Byte 232: bits 7-5 revision, bits 4-0 design. ZZ is coded as 0xFF.
+std::string rawCardDesignName(unsigned char design) {
+  static const std::vector<std::string> names{"A", "B", "C", "D", "E", "F",  "G",  "H",  "J",  "K",  "L",  "M",  "N",  "P",  "R",
+                                              "T", "U", "V", "W", "Y", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AJ", "AK"};
+  if (design == rawCardDesignNone) {
+    return "ZZ";
+  }
+  return design < names.size() ? names[design] : "";
+}
+
+RawCard DDR5SPD::getReferenceRawCard() const {
+  return {bits(spdStruct.refRawCard, 0, 5), bits(spdStruct.refRawCard, 5, 3)};
+}
+
+void DDR5SPD::setReferenceRawCard(const RawCard& rawCard) {
+  if (rawCard.design == rawCardDesignNone) {
+    spdStruct.refRawCard = 0xFF;
+  } else if (!rawCardDesignName(rawCard.design).empty() && rawCard.revision <= maxRawCardRevision) {
+    spdStruct.refRawCard = static_cast<unsigned char>((rawCard.revision << 5) | rawCard.design);
+  }
+}
+
+// Byte 234: bit 6 rank mix, bits 5-3 package ranks minus one.
+unsigned short DDR5SPD::getPackageRanks() const {
+  return bits(spdStruct.moduleOrganization, 3, 3) + 1;
+}
+
+void DDR5SPD::setPackageRanks(const unsigned short ranks) {
+  if (ranks >= 1 && ranks <= 8) {
+    setBits(spdStruct.moduleOrganization, 3, 3, ranks - 1);
+  }
+}
+
+bool DDR5SPD::isAsymmetrical() const {
+  return utilities::GetBit(spdStruct.moduleOrganization, 6);
+}
+
+void DDR5SPD::setAsymmetrical(const bool asymmetrical) {
+  if (asymmetrical == isAsymmetrical()) {
+    return;
+  }
+  utilities::SetBit(spdStruct.moduleOrganization, 6, asymmetrical);
+  if (asymmetrical) {
+    copyFirstSDRAMToSecond();
+  } else {
+    secondSDRAM.clear();
+  }
+}
+
+void DDR5SPD::copyFirstSDRAMToSecond() {
+  spdStruct.sdramPackage[1] = spdStruct.sdramPackage[0];
+  for (auto& level : spdStruct.refreshManagement) {
+    level[1] = level[0];
+  }
+}
+
+// Byte 235: bits 7-5 sub-channels, 4-3 bus width extension, 2-0 primary width.
+namespace {
+constexpr std::array<unsigned short, 4> subChannelsMap{1, 2, 4, 8};
+constexpr std::array<unsigned short, 3> busWidthExtensionMap{0, 4, 8};
+constexpr std::array<unsigned short, 4> primaryBusWidthMap{8, 16, 32, 64};
+}  // namespace
+
+unsigned short DDR5SPD::getSubChannels() const {
+  return decodeField(subChannelsMap, bits(spdStruct.memoryChannelBusWidth, 5, 3));
+}
+
+void DDR5SPD::setSubChannels(const unsigned short value) {
+  const int code = encodeField(subChannelsMap, value);
+  if (code >= 0) {
+    setBits(spdStruct.memoryChannelBusWidth, 5, 3, code);
+  }
+}
+
+unsigned short DDR5SPD::getPrimaryBusWidth() const {
+  return decodeField(primaryBusWidthMap, bits(spdStruct.memoryChannelBusWidth, 0, 3));
+}
+
+void DDR5SPD::setPrimaryBusWidth(const unsigned short value) {
+  const int code = encodeField(primaryBusWidthMap, value);
+  if (code >= 0) {
+    setBits(spdStruct.memoryChannelBusWidth, 0, 3, code);
+  }
+}
+
+unsigned short DDR5SPD::getBusWidthExtension() const {
+  return decodeField(busWidthExtensionMap, bits(spdStruct.memoryChannelBusWidth, 3, 2));
+}
+
+void DDR5SPD::setBusWidthExtension(const unsigned short value) {
+  const int code = encodeField(busWidthExtensionMap, value);
+  if (code >= 0) {
+    setBits(spdStruct.memoryChannelBusWidth, 3, 2, code);
+  }
+}
+
+// Bytes 512-513 and 552-553 (Tables 165 and 167): bit 7 of the continuation
+// count makes the number of set bits in that byte odd.
+namespace {
+le16 withContinuationParity(const unsigned short id) {
+  const unsigned char continuation = id & 0x7F;
+  const unsigned char parity = std::popcount(continuation) % 2 == 0 ? 0x80 : 0x00;
+  le16                result;
+  result = static_cast<unsigned short>((id & 0xFF00) | parity | continuation);
+  return result;
+}
+}  // namespace
+
+unsigned short DDR5SPD::getModuleManufacturer() const {
+  return spdStruct.moduleManufacturer;
+}
+
+void DDR5SPD::setModuleManufacturer(const unsigned short id) {
+  spdStruct.moduleManufacturer = withContinuationParity(id);
+}
+
+unsigned char DDR5SPD::getManufacturingLocation() const {
+  return spdStruct.manufactureLocation;
+}
+
+void DDR5SPD::setManufacturingLocation(const unsigned char value) {
+  spdStruct.manufactureLocation = value;
+}
+
+unsigned int DDR5SPD::getSerialNumber() const {
+  unsigned int serial = 0;
+  for (const unsigned char byte : spdStruct.serialNumber) {
+    serial = (serial << 8) | byte;
+  }
+  return serial;
+}
+
+void DDR5SPD::setSerialNumber(const unsigned int serial) {
+  const size_t size = sizeof(spdStruct.serialNumber);
+  for (size_t index = 0; index < size; index++) {
+    spdStruct.serialNumber[index] = static_cast<unsigned char>(serial >> (8 * (size - 1 - index)));
+  }
+}
+
+unsigned char DDR5SPD::getModuleRevisionCode() const {
+  return spdStruct.moduleRevision;
+}
+
+void DDR5SPD::setModuleRevisionCode(const unsigned char value) {
+  spdStruct.moduleRevision = value;
+}
+
+unsigned short DDR5SPD::getDRAMManufacturer() const {
+  return spdStruct.dramManufacturer;
+}
+
+void DDR5SPD::setDRAMManufacturer(const unsigned short id) {
+  spdStruct.dramManufacturer = withContinuationParity(id);
+}
+
+unsigned char DDR5SPD::getDRAMStepping() const {
+  return spdStruct.dramStepping;
+}
+
+void DDR5SPD::setDRAMStepping(const unsigned char value) {
+  spdStruct.dramStepping = value;
+}
+
+// Section 21: a log starts with "_FL_", then an error type header (bits 7-6
+// = 00 for a DRAM error log, bit 5 reserved) and, at +14, a timestamp. The
+// date and time must be valid, which filters out chance anchor matches.
 std::vector<size_t> DDR5SPD::findErrorLogs() const {
   constexpr size_t    endUserStart = 640;
-  constexpr size_t    logSize = 24;
   const auto*         spd = reinterpret_cast<const unsigned char*>(&spdStruct);
   std::vector<size_t> logs;
 
-  for (size_t offset = endUserStart; offset + logSize <= eepromBaseSize; offset++) {
-    if (spd[offset] != '_' || spd[offset + 1] != 'F' || spd[offset + 2] != 'L' || spd[offset + 3] != '_') {
-      continue;
-    }
-    const unsigned char header = spd[offset + 4];
-    if ((header & 0xE0) != 0) {
-      continue;
-    }
-    const unsigned char* timestamp = spd + offset + 14;
-    const unsigned int   month = ((timestamp[0] & 0x3) << 2) | (timestamp[1] >> 6);
-    const unsigned int   day = (timestamp[1] >> 1) & 0x1F;
-    const unsigned int   hour = ((timestamp[1] & 0x1) << 4) | (timestamp[2] >> 4);
-    const unsigned int   minute = ((timestamp[2] & 0xF) << 2) | (timestamp[3] >> 6);
-    const unsigned int   second = timestamp[3] & 0x3F;
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour < 24 && minute < 60 && second < 60) {
+  for (size_t offset = endUserStart; offset + errorLogSize <= eepromBaseSize; offset++) {
+    const unsigned char* log = spd + offset;
+    if (hasErrorLogAnchor(log) && (log[4] & 0xE0) == 0 && decodeErrorLogTimestamp(log + 14).isValid()) {
       logs.push_back(offset);
     }
+  }
+  return logs;
+}
+
+std::vector<ErrorLog> DDR5SPD::getErrorLogs() const {
+  const auto*           spd = reinterpret_cast<const unsigned char*>(&spdStruct);
+  std::vector<ErrorLog> logs;
+  for (const size_t offset : findErrorLogs()) {
+    logs.push_back(decodeErrorLog(spd + offset, offset));
   }
   return logs;
 }

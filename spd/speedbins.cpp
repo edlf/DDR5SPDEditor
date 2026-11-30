@@ -129,11 +129,11 @@ SpeedBinResult applyTimings(Target& target, const SpeedBin& bin, const DDR5SPD& 
 
   if (const LowerLimitTimings* lower = findLowerLimitTimings(bin.grade, bin.package)) {
     // x16 devices have a 2K page; 3DS packages are only listed with 1K pages.
-    result.twoKPage = bin.package == SpeedBinPackage::Monolithic && module.getDeviceWidth() == 16;
+    result.twoKPage = bin.package == SpeedBinPackage::Monolithic && module.firstSDRAM.getDeviceWidth() == 16;
     applyLowerLimitTimings(target, *lower, result.twoKPage ? lower->tRRD_L_2K : lower->tRRD_L_1K, result.twoKPage ? lower->tFAW_2K : lower->tFAW_1K);
   }
 
-  if (const RefreshTimings* refresh = findRefreshTimings(densityGb(module.getDensity()), bin.package)) {
+  if (const RefreshTimings* refresh = findRefreshTimings(densityGb(module.firstSDRAM.getDensity()), bin.package)) {
     applyRefreshTimings(target, *refresh);
     result.refreshTimingsSet = true;
   }

@@ -550,6 +550,16 @@
           <string>Module</string>
          </attribute>
         </widget>
+        <widget class="QWidget" name="tabOrganization">
+         <attribute name="title">
+          <string>Organization</string>
+         </attribute>
+        </widget>
+        <widget class="QWidget" name="tabErrorLogs">
+         <attribute name="title">
+          <string>Error logs</string>
+         </attribute>
+        </widget>
        </widget>
       </item>
      </layout>

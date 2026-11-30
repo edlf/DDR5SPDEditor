@@ -14,6 +14,12 @@ qt_add_executable(DDR5SPDEditor
     mainwindow_expo.cpp
     mainwindow_module.cpp
     mainwindow_speedbins.cpp
+    errorlogtab.h errorlogtab.cpp
+    formhelpers.h formhelpers.cpp
+    organizationtab.h organizationtab.cpp
+    refreshmanagementgroup.h refreshmanagementgroup.cpp
+    registeredannexgroup.h registeredannexgroup.cpp
+    sdrampackageform.h sdrampackageform.cpp
     profiletab.h
     timingedit.h timingedit.cpp
     caslatencyedit.h caslatencyedit.cpp
@@ -21,6 +27,7 @@ qt_add_executable(DDR5SPDEditor
     xmpprofilewidget.ui
     expoprofilewidget.ui
     moduledetailswidget.ui
+    organizationtab.ui
 )
 
 target_link_libraries(DDR5SPDEditor PRIVATE ddr5spd Qt${QT_VERSION_MAJOR}::Widgets)
