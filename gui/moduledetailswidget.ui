@@ -898,152 +898,10 @@
    <item>
     <layout class="QVBoxLayout" name="rightColumn">
      <item>
-      <widget class="QGroupBox" name="groupBoxDevices">
+      <widget class="SupportDevicesGroup" name="groupBoxDevices">
        <property name="title">
         <string>Support devices</string>
        </property>
-       <layout class="QGridLayout" name="groupBoxDevicesLayout">
-        <item row="0" column="0">
-         <widget class="QLabel" name="labelSPDHub">
-          <property name="text">
-           <string>SPD hub</string>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="1">
-         <widget class="QLabel" name="lSPDHubValue">
-          <property name="text">
-           <string>-</string>
-          </property>
-          <property name="textInteractionFlags">
-           <set>Qt::TextSelectableByMouse</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="0">
-         <widget class="QLabel" name="labelPMIC0">
-          <property name="text">
-           <string>PMIC 0</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QLabel" name="lPMIC0Value">
-          <property name="text">
-           <string>-</string>
-          </property>
-          <property name="textInteractionFlags">
-           <set>Qt::TextSelectableByMouse</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="0">
-         <widget class="QLabel" name="labelPMIC1">
-          <property name="text">
-           <string>PMIC 1</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="1">
-         <widget class="QLabel" name="lPMIC1Value">
-          <property name="text">
-           <string>-</string>
-          </property>
-          <property name="textInteractionFlags">
-           <set>Qt::TextSelectableByMouse</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="0">
-         <widget class="QLabel" name="labelPMIC2">
-          <property name="text">
-           <string>PMIC 2</string>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="1">
-         <widget class="QLabel" name="lPMIC2Value">
-          <property name="text">
-           <string>-</string>
-          </property>
-          <property name="textInteractionFlags">
-           <set>Qt::TextSelectableByMouse</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="4" column="0">
-         <widget class="QLabel" name="labelThermalSensors">
-          <property name="text">
-           <string>Thermal sensors</string>
-          </property>
-         </widget>
-        </item>
-        <item row="4" column="1">
-         <widget class="QLabel" name="lThermalSensorsValue">
-          <property name="text">
-           <string>-</string>
-          </property>
-          <property name="textInteractionFlags">
-           <set>Qt::TextSelectableByMouse</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="5" column="0">
-         <widget class="QLabel" name="labelModuleDevice0">
-          <property name="text">
-           <string>Module device 0</string>
-          </property>
-         </widget>
-        </item>
-        <item row="5" column="1">
-         <widget class="QLabel" name="lModuleDevice0Value">
-          <property name="text">
-           <string>-</string>
-          </property>
-          <property name="textInteractionFlags">
-           <set>Qt::TextSelectableByMouse</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="6" column="0">
-         <widget class="QLabel" name="labelModuleDevice1">
-          <property name="text">
-           <string>Module device 1</string>
-          </property>
-         </widget>
-        </item>
-        <item row="6" column="1">
-         <widget class="QLabel" name="lModuleDevice1Value">
-          <property name="text">
-           <string>-</string>
-          </property>
-          <property name="textInteractionFlags">
-           <set>Qt::TextSelectableByMouse</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-       </layout>
       </widget>
      </item>
      <item>
@@ -1349,6 +1207,12 @@
   </layout>
  </widget>
  <customwidgets>
+  <customwidget>
+   <class>SupportDevicesGroup</class>
+   <extends>QGroupBox</extends>
+   <header>supportdevicesgroup.h</header>
+   <container>1</container>
+  </customwidget>
   <customwidget>
    <class>RegisteredAnnexGroup</class>
    <extends>QGroupBox</extends>

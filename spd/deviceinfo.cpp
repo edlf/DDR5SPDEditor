@@ -1,5 +1,6 @@
 #include "deviceinfo.h"
 
+#include <bit>
 #include <vector>
 
 #include "bitfield.h"
@@ -20,6 +21,22 @@ std::string revisionToString(unsigned char revision) {
 DeviceInfo deviceInfo(const ddr5_structs::AuxDevice& device) {
   return {utilities::GetBit(device.deviceType, 7), utilities::GetBit(device.deviceType, 6), bitfield::bits(device.deviceType, 0, 4), device.manufacturer,
           device.revision};
+}
+
+void storeDeviceInfo(const DeviceInfo& info, ddr5_structs::AuxDevice& device) {
+  if (info.manufacturer != device.manufacturer) {
+    device.manufacturer = withJEP106Parity(info.manufacturer);
+  }
+  bitfield::setBits(device.deviceType, 7, 1, info.installed);
+  bitfield::setBits(device.deviceType, 6, 1, info.secondInstalled);
+  bitfield::setBits(device.deviceType, 0, 4, info.type);
+  device.revision = info.revision;
+}
+
+unsigned short withJEP106Parity(const unsigned short id) {
+  const unsigned char continuation = id & 0x7F;
+  const unsigned char parity = std::popcount(continuation) % 2 == 0 ? 0x80 : 0x00;
+  return static_cast<unsigned short>((id & 0xFF00) | parity | continuation);
 }
 
 std::string spdHubTypeName(unsigned char type) {
@@ -59,4 +76,25 @@ std::string multiplexDataBufferTypeName(unsigned char type) {
 // Annex A.5 Table 142.
 std::string differentialMemoryBufferTypeName(unsigned char type) {
   return typeName({"DMB501"}, type);
+}
+
+std::string supportDeviceTypeName(const SupportDevice device, unsigned char type) {
+  switch (device) {
+    case SupportDevice::SPDHub:
+      return spdHubTypeName(type);
+    case SupportDevice::ThermalSensors:
+      return thermalSensorTypeName(type);
+    default:
+      return pmicTypeName(type);
+  }
+}
+
+std::string moduleDeviceTypeName(const ModuleDeviceRole role, unsigned char type) {
+  using TypeName = std::string (*)(unsigned char);
+  // Indexed by ModuleDeviceRole.
+  static const TypeName names[] = {clockDriverTypeName,         clockDriverTypeName,
+                                   clockDriverTypeName,         registeringClockDriverTypeName,
+                                   dataBufferTypeName,          multiplexRegisteringClockDriverTypeName,
+                                   multiplexDataBufferTypeName, differentialMemoryBufferTypeName};
+  return names[static_cast<size_t>(role)](type);
 }

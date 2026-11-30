@@ -16,10 +16,12 @@ qt_add_executable(DDR5SPDEditor
     mainwindow_speedbins.cpp
     errorlogtab.h errorlogtab.cpp
     formhelpers.h formhelpers.cpp
+    hexviewtab.h hexviewtab.cpp
     organizationtab.h organizationtab.cpp
     refreshmanagementgroup.h refreshmanagementgroup.cpp
     registeredannexgroup.h registeredannexgroup.cpp
     sdrampackageform.h sdrampackageform.cpp
+    supportdevicesgroup.h supportdevicesgroup.cpp
     profiletab.h
     timingedit.h timingedit.cpp
     caslatencyedit.h caslatencyedit.cpp

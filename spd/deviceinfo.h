@@ -19,6 +19,16 @@ struct DeviceInfo {
 };
 
 DeviceInfo deviceInfo(const ddr5_structs::AuxDevice&);
+// Writes info into the four device bytes. Bits 5-4 of the device type are
+// reserved and kept; bit 6 is TS1 for thermal sensors and is written as given.
+// A changed manufacturer ID gets its parity bit; an unchanged one is kept as
+// it is, so editing another field never changes the ID bytes.
+void storeDeviceInfo(const DeviceInfo& info, ddr5_structs::AuxDevice&);
+
+// A JEP106 ID in SPD byte order (low byte: continuation count, high byte:
+// code) with bit 7 of the continuation count set so that byte has an odd
+// number of set bits (JESD400-5D Table 165).
+unsigned short withJEP106Parity(const unsigned short id);
 
 // Part names for the device type codes, or "" for a reserved code.
 std::string spdHubTypeName(unsigned char type);
@@ -30,6 +40,9 @@ std::string dataBufferTypeName(unsigned char type);
 std::string multiplexRegisteringClockDriverTypeName(unsigned char type);
 std::string multiplexDataBufferTypeName(unsigned char type);
 std::string differentialMemoryBufferTypeName(unsigned char type);
+
+// The common support devices in bytes 194-213.
+enum class SupportDevice : unsigned char { SPDHub, PMIC0, PMIC1, PMIC2, ThermalSensors };
 
 // What a device in the module-specific bytes 240-247 is.
 enum class ModuleDeviceRole : unsigned char {
@@ -48,5 +61,9 @@ struct ModuleDevice {
   DeviceInfo       info;
   std::string      typeName;  // "" for a reserved type code
 };
+
+// Part name for a type code of that device, or "" for a reserved code.
+std::string supportDeviceTypeName(const SupportDevice, unsigned char type);
+std::string moduleDeviceTypeName(const ModuleDeviceRole, unsigned char type);
 
 #endif  // DEVICEINFO_H

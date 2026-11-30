@@ -145,6 +145,13 @@ TEST(Manufacturing, ParityBitIsClearedWhenCountIsOdd)
   EXPECT_EQ(spd->getModuleManufacturer(), 0xA804);
 }
 
+TEST(Manufacturing, UnchangedManufacturerKeepsItsBytes)
+{
+  auto spd = emptySPD();  // 00 00: no parity bit
+  spd->setModuleManufacturer(0x0000);
+  EXPECT_EQ(bytesOf(*spd)[512], 0x00);
+}
+
 TEST(Manufacturing, DRAMManufacturerGetsOddParity)
 {
   auto spd = emptySPD();

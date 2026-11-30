@@ -560,6 +560,11 @@
           <string>Error logs</string>
          </attribute>
         </widget>
+        <widget class="QWidget" name="tabHex">
+         <attribute name="title">
+          <string>Hex</string>
+         </attribute>
+        </widget>
        </widget>
       </item>
      </layout>

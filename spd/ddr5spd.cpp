@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cstring>
 #include <stdexcept>
 #include <vector>
@@ -664,25 +663,17 @@ void DDR5SPD::setBoundedFaultSupported(const bool value) {
 }
 
 // Bytes 194-213, 240-243
-DeviceInfo DDR5SPD::getSPDHub() const {
-  return deviceInfo(spdStruct.spdHub);
+AuxDevice& DDR5SPD::supportDeviceBytes(const SupportDevice device) {
+  AuxDevice* const devices[] = {&spdStruct.spdHub, &spdStruct.pmic0, &spdStruct.pmic1, &spdStruct.pmic2, &spdStruct.thermalSensor};
+  return *devices[static_cast<size_t>(device)];
 }
 
-DeviceInfo DDR5SPD::getPMIC(const unsigned int index) const {
-  switch (index) {
-    case 0:
-      return deviceInfo(spdStruct.pmic0);
-    case 1:
-      return deviceInfo(spdStruct.pmic1);
-    case 2:
-      return deviceInfo(spdStruct.pmic2);
-    default:
-      return {};
-  }
+DeviceInfo DDR5SPD::getSupportDevice(const SupportDevice device) const {
+  return deviceInfo(const_cast<DDR5SPD*>(this)->supportDeviceBytes(device));
 }
 
-DeviceInfo DDR5SPD::getThermalSensors() const {
-  return deviceInfo(spdStruct.thermalSensor);
+void DDR5SPD::setSupportDevice(const SupportDevice device, const DeviceInfo& info) {
+  storeDeviceInfo(info, supportDeviceBytes(device));
 }
 
 // Byte 229
@@ -803,30 +794,54 @@ bool DDR5SPD::hasRegisteringClockDriver() const {
   return isRegistered() || getModuleAnnex() == ModuleAnnex::MultiplexedRank;
 }
 
-std::vector<ModuleDevice> DDR5SPD::getModuleDevices() const {
-  const ModuleSpecificUnion& annex = spdStruct.moduleSpecific;
-  auto                       device = [](ModuleDeviceRole role, const AuxDevice& bytes, std::string (*typeName)(unsigned char)) {
-    const DeviceInfo info = deviceInfo(bytes);
-    return ModuleDevice{role, info, typeName(info.type)};
-  };
+// Bytes 240-243 and 244-247 of each annex that lists devices there.
+std::vector<std::pair<ModuleDeviceRole, AuxDevice*>> DDR5SPD::moduleDeviceBytes() {
+  ModuleSpecificUnion& annex = spdStruct.moduleSpecific;
   switch (getModuleAnnex()) {
     case ModuleAnnex::Unbuffered:
-      return {device(ModuleDeviceRole::ClockDriver, annex.unbuffered.clockDriver, clockDriverTypeName)};
+      return {
+          {ModuleDeviceRole::ClockDriver, &annex.unbuffered.clockDriver}
+      };
     case ModuleAnnex::CAMM2:
-      return {device(ModuleDeviceRole::ClockDriver0, annex.camm2.clockDriver[0], clockDriverTypeName),
-              device(ModuleDeviceRole::ClockDriver1, annex.camm2.clockDriver[1], clockDriverTypeName)};
+      return {
+          {ModuleDeviceRole::ClockDriver0, &annex.camm2.clockDriver[0]},
+          {ModuleDeviceRole::ClockDriver1, &annex.camm2.clockDriver[1]}
+      };
     case ModuleAnnex::Registered:
-      return {device(ModuleDeviceRole::RegisteringClockDriver, annex.registered.registers.registeringClockDriver, registeringClockDriverTypeName),
-              device(ModuleDeviceRole::DataBuffer, annex.registered.registers.dataBuffer, dataBufferTypeName)};
+      return {
+          {ModuleDeviceRole::RegisteringClockDriver, &annex.registered.registers.registeringClockDriver},
+          {ModuleDeviceRole::DataBuffer,             &annex.registered.registers.dataBuffer            }
+      };
     case ModuleAnnex::MultiplexedRank:
-      return {device(ModuleDeviceRole::MultiplexRegisteringClockDriver, annex.multiplexedRank.registers.registeringClockDriver,
-                     multiplexRegisteringClockDriverTypeName),
-              device(ModuleDeviceRole::MultiplexDataBuffer, annex.multiplexedRank.registers.dataBuffer, multiplexDataBufferTypeName)};
+      return {
+          {ModuleDeviceRole::MultiplexRegisteringClockDriver, &annex.multiplexedRank.registers.registeringClockDriver},
+          {ModuleDeviceRole::MultiplexDataBuffer,             &annex.multiplexedRank.registers.dataBuffer            }
+      };
     case ModuleAnnex::Differential:
-      return {device(ModuleDeviceRole::DifferentialMemoryBuffer, annex.differential.differentialMemoryBuffer, differentialMemoryBufferTypeName)};
+      return {
+          {ModuleDeviceRole::DifferentialMemoryBuffer, &annex.differential.differentialMemoryBuffer}
+      };
     default:
       return {};
   }
+}
+
+std::vector<ModuleDevice> DDR5SPD::getModuleDevices() const {
+  std::vector<ModuleDevice> devices;
+  for (const auto& [role, bytes] : const_cast<DDR5SPD*>(this)->moduleDeviceBytes()) {
+    const DeviceInfo info = deviceInfo(*bytes);
+    devices.push_back({role, info, moduleDeviceTypeName(role, info.type)});
+  }
+  return devices;
+}
+
+void DDR5SPD::setModuleDevice(const size_t index, const DeviceInfo& info) {
+  const std::vector<std::pair<ModuleDeviceRole, AuxDevice*>> devices = moduleDeviceBytes();
+  if (index >= devices.size()) {
+    throw std::out_of_range("Module device " + std::to_string(index) + " doesn't exist; this module lists " + std::to_string(devices.size()) + "; " +
+                            moduleTypeDescription());
+  }
+  storeDeviceInfo(info, *devices[index].second);
 }
 
 // CUDIMM/CSODIMM: bytes 244-246. CAMM2: bytes 256-258 and 259-261.
@@ -1027,24 +1042,15 @@ void DDR5SPD::setBusWidthExtension(const unsigned short value) {
   }
 }
 
-// Bytes 512-513 and 552-553 (Tables 165 and 167): bit 7 of the continuation
-// count makes the number of set bits in that byte odd.
-namespace {
-le16 withContinuationParity(const unsigned short id) {
-  const unsigned char continuation = id & 0x7F;
-  const unsigned char parity = std::popcount(continuation) % 2 == 0 ? 0x80 : 0x00;
-  le16                result;
-  result = static_cast<unsigned short>((id & 0xFF00) | parity | continuation);
-  return result;
-}
-}  // namespace
-
+// Bytes 512-513 and 552-553 (Tables 165 and 167) carry a parity bit.
 unsigned short DDR5SPD::getModuleManufacturer() const {
   return spdStruct.moduleManufacturer;
 }
 
 void DDR5SPD::setModuleManufacturer(const unsigned short id) {
-  spdStruct.moduleManufacturer = withContinuationParity(id);
+  if (id != getModuleManufacturer()) {
+    spdStruct.moduleManufacturer = withJEP106Parity(id);
+  }
 }
 
 unsigned char DDR5SPD::getManufacturingLocation() const {
@@ -1083,7 +1089,9 @@ unsigned short DDR5SPD::getDRAMManufacturer() const {
 }
 
 void DDR5SPD::setDRAMManufacturer(const unsigned short id) {
-  spdStruct.dramManufacturer = withContinuationParity(id);
+  if (id != getDRAMManufacturer()) {
+    spdStruct.dramManufacturer = withJEP106Parity(id);
+  }
 }
 
 unsigned char DDR5SPD::getDRAMStepping() const {

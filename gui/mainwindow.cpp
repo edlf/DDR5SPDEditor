@@ -69,6 +69,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
   setupEXPOTabs();
   setupModuleTab();
   setupOrganizationTab();
+  setupErrorLogTab();
+  setupHexTab();
   setupSpeedBinMenus();
   setupCopyEXPOToXMPMenu();
 
@@ -115,6 +117,7 @@ void MainWindow::openFile() {
 
     // Only replace the previous file once the new one has passed validation.
     spd = std::move(loaded);
+    hexViewTab->setBaseline(spd->getBytes());
 
     if (!spd->isCRCValid()) {
       QMessageBox::warning(this, appName, tr("JEDEC section checksum error, will be fixed by saving."));
@@ -143,7 +146,13 @@ void MainWindow::saveFile() {
     return;
   }
   spd->fixAllCRCs();
-  writeFileReportingErrors(fileName, spd->getBytes());
+  const QByteArray bytes = spd->getBytes();
+  try {
+    writeFileBytes(fileName, bytes);
+    hexViewTab->setBaseline(bytes);
+  } catch (const std::runtime_error& error) {
+    showError(tr("Couldn't save the file."), error);
+  }
 }
 
 void MainWindow::closeFile() {
@@ -154,6 +163,7 @@ void MainWindow::closeFile() {
   clearUI();
 
   spd.reset();
+  hexViewTab->setBaseline({});
 }
 
 void MainWindow::createXMPBlock() {
@@ -278,6 +288,7 @@ void MainWindow::toggleUI(const bool status) {
   ui->tabModule->setDisabled(disabled);
   ui->tabOrganization->setDisabled(disabled);
   ui->tabErrorLogs->setDisabled(disabled);
+  ui->tabHex->setDisabled(disabled);
   // Without a file nothing in these menus can work (some actions would
   // dereference a null SPD), so the whole menus are off. With a file open,
   // their actions are enabled one by one as XMP/EXPO blocks exist.
@@ -382,4 +393,5 @@ void MainWindow::reloadUI() {
   reloadModuleTab();
   organizationTab->reload();
   errorLogTab->reload();
+  hexViewTab->reload();
 }

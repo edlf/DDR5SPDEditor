@@ -9,6 +9,7 @@ add_executable(ddr5spd_tests
         spd_load_test.cpp
         spd_spec_fields_test.cpp
         spd_struct_test.cpp
+        support_devices_test.cpp
         speedbins_test.cpp
         expo_header_test.cpp
         timingticks_test.cpp

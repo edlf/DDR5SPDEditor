@@ -2,8 +2,8 @@
 // feature bits, module attributes, support devices, the CUDIMM/CSODIMM clock
 // driver outputs and the RDIMM/LRDIMM register settings (JESD400-5D bytes 1,
 // 3-7, 12-14, 192-213, 229, 233, 240-256, 512-554). The form is
-// moduledetailswidget.ui. Also sets up the "Organization" and "Error logs"
-// tabs.
+// moduledetailswidget.ui. Also sets up the "Organization", "Error logs" and
+// "Hex" tabs.
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -26,15 +26,14 @@
 #include "formhelpers.h"
 #include "profiletab.h"
 #include "registeredannexgroup.h"
+#include "supportdevicesgroup.h"
 
 using namespace ddr5_structs;
 
 using namespace profiletab;
 using formhelpers::comboIndex;
-using formhelpers::deviceText;
 using formhelpers::indexOf;
 using formhelpers::manufacturerText;
-using formhelpers::moduleDeviceRoleName;
 using formhelpers::parseManufacturer;
 
 namespace {
@@ -185,6 +184,7 @@ void MainWindow::setupModuleTab() {
   }
 
   findWidget<RegisteredAnnexGroup>(moduleForm, "groupBoxRegisters")->setSPDSource([this] { return spd.get(); });
+  findWidget<SupportDevicesGroup>(moduleForm, "groupBoxDevices")->setSPDSource([this] { return spd.get(); });
 }
 
 // Bytes 512-514, 517-520 and 551-554. Hex fields take effect when editing
@@ -242,12 +242,26 @@ void MainWindow::setupOrganizationTab() {
   auto* layout = new QVBoxLayout(ui->tabOrganization);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(scroll);
+}
 
+void MainWindow::setupErrorLogTab() {
   errorLogTab = new ErrorLogTab;
   errorLogTab->setSPDSource([this] { return spd.get(); });
   auto* errorLogLayout = new QVBoxLayout(ui->tabErrorLogs);
   errorLogLayout->setContentsMargins(0, 0, 0, 0);
   errorLogLayout->addWidget(errorLogTab);
+}
+
+// Other tabs edit the bytes, so the hex view refreshes whenever it is shown.
+void MainWindow::setupHexTab() {
+  hexViewTab = new HexViewTab;
+  hexViewTab->setSPDSource([this] { return spd.get(); });
+  auto* layout = new QVBoxLayout(ui->tabHex);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(hexViewTab);
+  connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this] {
+    if (ui->tabWidget->currentWidget() == ui->tabHex) hexViewTab->reload();
+  });
 }
 
 void MainWindow::reloadModuleTab() {
@@ -284,20 +298,6 @@ void MainWindow::reloadModuleTab() {
       ->setCurrentIndex(comboIndex(spd->getOperatingTemperatureRange(), OperatingTemperatureRange::Reserved));
   findWidget<QComboBox>(moduleForm, "cbDRAMRows")->setCurrentIndex(static_cast<int>(spd->getDRAMRows()) - 1);  // 0 rows (undefined) -> -1
 
-  // Support devices (read-only): part, revision and JEP106 manufacturer ID bytes.
-  const DeviceInfo hub = spd->getSPDHub();
-  findWidget<QLabel>(moduleForm, "lSPDHubValue")->setText(deviceText(hub, spdHubTypeName, hub.installed));
-  for (unsigned int pmicIndex = 0; pmicIndex < 3; pmicIndex++) {
-    const DeviceInfo pmic = spd->getPMIC(pmicIndex);
-    findWidget<QLabel>(moduleForm, QString("lPMIC%1Value").arg(pmicIndex))->setText(deviceText(pmic, pmicTypeName, pmic.installed));
-  }
-  const DeviceInfo ts = spd->getThermalSensors();
-  QString          tsText = deviceText(ts, thermalSensorTypeName, ts.installed || ts.secondInstalled);
-  if (ts.installed || ts.secondInstalled) {
-    tsText += ts.installed && ts.secondInstalled ? tr(" (TS0 and TS1)") : ts.installed ? tr(" (TS0)") : tr(" (TS1)");
-  }
-  findWidget<QLabel>(moduleForm, "lThermalSensorsValue")->setText(tsText);
-
   updateModuleTypeDependentFields();
 }
 
@@ -305,25 +305,11 @@ void MainWindow::reloadModuleTab() {
 // an RDIMM), so each group only applies to the module types whose annex it
 // describes.
 void MainWindow::updateModuleTypeDependentFields() {
-  showModuleDevices();
+  findWidget<SupportDevicesGroup>(moduleForm, "groupBoxDevices")->reload();
   auto* clockDriverGroup = findWidget<QGroupBox>(moduleForm, "groupBoxClockDriver");
   clockDriverGroup->setEnabled(spd->hasClockDriver());
   showQCKSettings(clockDriverGroup);
   findWidget<RegisteredAnnexGroup>(moduleForm, "groupBoxRegisters")->reload();
-}
-
-// Bytes 240-247: up to two devices, depending on the module type.
-void MainWindow::showModuleDevices() {
-  const std::vector<ModuleDevice> devices = spd->getModuleDevices();
-  for (size_t row = 0; row < 2; row++) {
-    auto*      label = findWidget<QLabel>(moduleForm, QString("labelModuleDevice%1").arg(row));
-    auto*      value = findWidget<QLabel>(moduleForm, QString("lModuleDevice%1Value").arg(row));
-    const bool shown = row < devices.size();
-    label->setVisible(shown || row == 0);
-    value->setVisible(shown || row == 0);
-    label->setText(shown ? moduleDeviceRoleName(devices[row].role) : tr("Module devices"));
-    value->setText(shown ? deviceText(devices[row]) : tr("None for this module type"));
-  }
 }
 
 // The clock driver the QCK controls edit: CAMM2 modules have two.

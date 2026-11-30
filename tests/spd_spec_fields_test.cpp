@@ -288,21 +288,21 @@ TEST(SpecDevices, SampleSPDHubAndPMIC)
 {
   // Bytes 194-197 = 80 B3 80 12, 198-201 = 8A 8C 82 12.
   auto             spd = loadSPD(sampleBytes("DDR5 XMP+EXPO.spd"));
-  const DeviceInfo hub = spd->getSPDHub();
+  const DeviceInfo hub = spd->getSupportDevice(SupportDevice::SPDHub);
   EXPECT_TRUE(hub.installed);
   EXPECT_EQ(hub.type, 0);
   EXPECT_EQ(spdHubTypeName(hub.type), "SPD5118");
   EXPECT_EQ(hub.manufacturer, 0xB380);
   EXPECT_EQ(hub.revision, 0x12);
 
-  const DeviceInfo pmic = spd->getPMIC(0);
+  const DeviceInfo pmic = spd->getSupportDevice(SupportDevice::PMIC0);
   EXPECT_TRUE(pmic.installed);
   EXPECT_EQ(pmicTypeName(pmic.type), "PMIC5100");
   EXPECT_EQ(pmic.manufacturer, 0x8C8A);
 
-  EXPECT_FALSE(spd->getPMIC(1).installed);
-  EXPECT_FALSE(spd->getPMIC(2).installed);
-  EXPECT_FALSE(spd->getThermalSensors().installed);
+  EXPECT_FALSE(spd->getSupportDevice(SupportDevice::PMIC1).installed);
+  EXPECT_FALSE(spd->getSupportDevice(SupportDevice::PMIC2).installed);
+  EXPECT_FALSE(spd->getSupportDevice(SupportDevice::ThermalSensors).installed);
   ASSERT_EQ(spd->getModuleDevices().size(), 1u);  // a UDIMM lists its (absent) clock driver
   EXPECT_FALSE(spd->getModuleDevices()[0].info.installed);
 }
@@ -311,7 +311,7 @@ TEST(SpecDevices, ThermalSensorsHaveTwoInstalledBits)
 {
   auto spd = emptySPD();
   spd->spdStruct.thermalSensor.deviceType = 0xC2;  // TS0 and TS1, TS5211
-  const DeviceInfo ts = spd->getThermalSensors();
+  const DeviceInfo ts = spd->getSupportDevice(SupportDevice::ThermalSensors);
   EXPECT_TRUE(ts.installed);
   EXPECT_TRUE(ts.secondInstalled);
   EXPECT_EQ(thermalSensorTypeName(ts.type), "TS5211");

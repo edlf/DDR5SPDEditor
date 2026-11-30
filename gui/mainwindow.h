@@ -13,6 +13,7 @@
 
 #include "ddr5spd.h"
 #include "errorlogtab.h"
+#include "hexviewtab.h"
 #include "organizationtab.h"
 #include "sdrampackageform.h"
 #include "speedbins.h"
@@ -121,9 +122,10 @@ class MainWindow : public QMainWindow {
   void                setupEXPOTabs();
   void                setupModuleTab();
   void                setupOrganizationTab();
+  void                setupErrorLogTab();
+  void                setupHexTab();
   void                reloadModuleTab();
   void                updateModuleTypeDependentFields();
-  void                showModuleDevices();
   ClockDriverSettings selectedClockDriver();
   void                showQCKSettings(QGroupBox* clockDriverGroup);
   void                showNoQCKSettings();
@@ -171,7 +173,8 @@ class MainWindow : public QMainWindow {
   QWidget*                          moduleForm = nullptr;         // moduledetailswidget.ui, created in setupModuleTab()
   std::unique_ptr<SDRAMPackageForm> firstSDRAMForm;               // the SDRAM group of moduleForm
   OrganizationTab*                  organizationTab = nullptr;    // created in setupOrganizationTab()
-  ErrorLogTab*                      errorLogTab = nullptr;        // created in setupOrganizationTab()
+  ErrorLogTab*                      errorLogTab = nullptr;        // created in setupErrorLogTab()
+  HexViewTab*                       hexViewTab = nullptr;         // created in setupHexTab()
   QMenu*                            jedecMenu = nullptr;          // "JEDEC" menu with the speed bin presets
   QMenu*                            copyEXPOToXMPMenu = nullptr;  // XMP > Copy EXPO profile to XMP
 

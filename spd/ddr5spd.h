@@ -4,6 +4,7 @@
 #include <QByteArray>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ddr5spd_structs.h"
@@ -230,6 +231,8 @@ class DDR5SPD {
   // (CUDIMM, CSODIMM), two clock drivers (CAMM2), the (M)RCD and (M)DB
   // (RDIMM, LRDIMM, MRDIMM) or the differential memory buffer (DDIMM).
   std::vector<ModuleDevice> getModuleDevices() const;
+  // index is a position in getModuleDevices(); throws std::out_of_range past it.
+  void setModuleDevice(const size_t index, const DeviceInfo&);
 
   // Clock driver QCK settings: one clock driver on CUDIMM and CSODIMM, two on
   // CAMM2, none otherwise. Throws std::logic_error for an index past the count.
@@ -247,10 +250,10 @@ class DDR5SPD {
   RCDControlWords            rcdControlWords();  // RDIMM, LRDIMM, MRDIMM
   const RCDControlWords      rcdControlWords() const;
 
-  // Bytes 194-213
-  DeviceInfo getSPDHub() const;
-  DeviceInfo getPMIC(const unsigned int index) const;  // 0-2
-  DeviceInfo getThermalSensors() const;
+  // Bytes 194-213. Setting a device fixes the parity bit of its manufacturer
+  // ID (see withJEP106Parity).
+  DeviceInfo getSupportDevice(const SupportDevice) const;
+  void       setSupportDevice(const SupportDevice, const DeviceInfo&);
 
   // Byte 229 (JESD400-5C)
   bool isVinBulkFuseInstalled() const;
@@ -299,7 +302,7 @@ class DDR5SPD {
 
   // Bytes 512-554: manufacturing information. Manufacturer IDs are JEP106
   // codes in SPD byte order (low byte: continuation count, high byte: code);
-  // the setters fix the odd parity bit of the continuation count. The serial
+  // the setters fix the odd parity bit of a changed ID and keep an unchanged one. The serial
   // number reads bytes 517-520 as one big-endian number.
   unsigned short getModuleManufacturer() const;
   void           setModuleManufacturer(const unsigned short);
@@ -344,10 +347,12 @@ class DDR5SPD {
   QByteArray extraBytes;
 
  private:
-  void                                    requireAnnex(const bool available, const char* what) const;
-  ddr5_structs::ClockDriverControlStruct& clockDriverControl(const unsigned int index);
-  std::string                             moduleTypeDescription() const;
-  void                                    copyFirstSDRAMToSecond();
+  void                                                               requireAnnex(const bool available, const char* what) const;
+  ddr5_structs::ClockDriverControlStruct&                            clockDriverControl(const unsigned int index);
+  ddr5_structs::AuxDevice&                                           supportDeviceBytes(const SupportDevice);
+  std::vector<std::pair<ModuleDeviceRole, ddr5_structs::AuxDevice*>> moduleDeviceBytes();
+  std::string                                                        moduleTypeDescription() const;
+  void                                                               copyFirstSDRAMToSecond();
 };
 
 #endif  // DDR5SPD_H
