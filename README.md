@@ -14,6 +14,22 @@ Only for regular, non buffered/non ECC DDR5 UDIMMS/SODIMMS.
 3. Save your modified SPD.
 4. Write the modified SPD using SPD-Reader-Writer if it reports a valid checksum (AT YOUR OWN RISK).
 
+# Building
+Needs CMake 3.16+, a C++20 compiler and Qt 6 (Core and Widgets). The unit tests also need GoogleTest (e.g. `libgtest-dev` on Debian/Ubuntu); without it they're skipped.
+
+```
+cmake -B build
+cmake --build build
+ctest --test-dir build
+```
+
+The editor is built as `build/DDR5SPDEditor`.
+
+## Layout
+- `spd/` DDR5 SPD library: the SPD byte layout (`ddr5spd_structs.h`), the `DDR5SPD`, XMP 3.0 and EXPO classes that read and edit it, and timing, CRC and voltage conversions. No GUI code; only needs QtCore.
+- `gui/` The Qt Widgets editor.
+- `tests/` Unit tests for the library.
+
 # Features
 XMP 3.0
 - Disable/Enable XMP header

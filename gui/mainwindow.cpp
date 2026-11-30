@@ -4,7 +4,6 @@
 #include "ddr5spd_structs.h"
 #include "profiletab.h"
 #include "timingedit.h"
-#include "utilities.h"
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
@@ -50,82 +49,39 @@ void MainWindow::exit() {
 void MainWindow::openFile() {
   QString fileName = QFileDialog::getOpenFileName(this, "Open File", QDir::currentPath(), "SPD Files (*.spd *.bin);;All Files (*.*)");
   if (!fileName.isEmpty()) {
-    // do something with the selected file
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) {
       QMessageBox::critical(this, appName, tr("Failed to load file."));
+      return;
     }
 
-    size_t expectedBytes = 0;
-
-    switch (file.size()) {
-      // Regular 1K eeprom size
-      case ddr5_structs::eepromBaseSize:
-        expectedBytes = ddr5_structs::eepromBaseSize;
+    SPDLoadError error;
+    std::unique_ptr<DDR5SPD> loaded = DDR5SPD::fromBytes(file.readAll(), error);
+    switch (error) {
+      case SPDLoadError::None:
         break;
-      // CUDIMM 2K size?
-      case ddr5_structs::eepromExtendedSize:
-        expectedBytes = ddr5_structs::eepromExtendedSize;
-        break;
-      default:
+      case SPDLoadError::InvalidSize:
         QMessageBox::critical(this, appName, tr("Invalid SPD file size."));
-        break;
+        return;
+      case SPDLoadError::NotDDR5:
+        QMessageBox::critical(this, appName, tr("Invalid memory type in SPD."));
+        return;
     }
 
-    QByteArray contents = file.readAll();
-
-    if (contents.length() != expectedBytes) {
-      QMessageBox::critical(this, appName, tr("Failed to fully load file."));
-      return;
+    // Only plain (non-hybrid) UDIMM and SODIMM modules have been tested.
+    const FormFactor formFactor = loaded->getFormFactor();
+    const bool hybrid = loaded->getHybridMedia() != HybridMedia::None;
+    if (!hybrid && formFactor == FormFactor::CUDIMM) {
+      QMessageBox::warning(this, appName, tr("CUDIMM detected. High chance this will mangle your SPD!"));
+    } else if (hybrid || (formFactor != FormFactor::UDIMM && formFactor != FormFactor::SODIMM)) {
+      QMessageBox::warning(this, appName,
+                           tr("Untested module type, only UDIMM or SODIMM memory has been "
+                              "tested.\nHigh chance this will mangle your SPD!"));
     }
-
-    // TODO: Find proper way to do this
-    QByteArray spdRawBytes = contents.sliced(0x0, ddr5_structs::eepromBaseSize);
-    ddr5_structs::SPD_Struct rawSPD = *reinterpret_cast<ddr5_structs::SPD_Struct *>(spdRawBytes.data());
-
-    if (rawSPD.memoryType != 0x12) {
-      QMessageBox::critical(this, appName, tr("Invalid memory type in SPD."));
-      return;
-    }
-
-    switch (rawSPD.moduleType) {
-      case 0x02:  // ModuleType::UnbufferedDIMM
-        break;
-
-      case 0x03:  // ModuleType::SO_DIMM
-        break;
-
-      case 0x05:  // ModuleType::CUDIMM
-        QMessageBox::warning(this, appName, tr("CUDIMM detected. High chance this will mangle your SPD!"));
-        break;
-
-      default:
-        QMessageBox::warning(this, appName,
-                             tr("Untested module type, only UDIMM or SODIMM memory has been "
-                                "tested.\nHigh chance this will mangle your SPD!"));
-        break;
-    }
-
-    QByteArray extraData;
 
     // Only drop the previous file once the new one has passed validation.
     delete spd;
-    spd = nullptr;
-
-    switch (expectedBytes) {
-      // Regular 1K eeprom size
-      case ddr5_structs::eepromBaseSize:
-        spd = new DDR5SPD(rawSPD);
-        break;
-      // 2K EEPROM keep bytes past 0x400
-      case ddr5_structs::eepromExtendedSize:
-        extraData = contents.sliced(ddr5_structs::eepromBaseSize, ddr5_structs::eepromBaseSize);
-        spd = new DDR5SPD(rawSPD, extraData);
-        break;
-      default:
-        QMessageBox::critical(this, appName, tr("Should never happen.."));
-        break;
-    }
+    spd = loaded.release();
 
     if (!spd->isCRCValid()) {
       QMessageBox::warning(this, appName, tr("JEDEC section checksum error, will be fixed by saving."));
@@ -454,53 +410,4 @@ void MainWindow::reloadUI() {
   reloadXMPTabs();
   reloadEXPOTabs();
   reloadModuleTab();
-}
-
-// EXPO <-> Conversion
-XMP_ProfileStruct MainWindow::importXMPProfileFromEXPO(const EXPO_ProfileStruct &expo) {
-  XMP_ProfileStruct result;
-  result.vdd = expo.vdd;
-  result.vddq = expo.vddq;
-  result.vpp = expo.vpp;
-  result.vmemctrl = utilities::ConvertVoltageToByteDDR5(110);
-  result.minCycleTime = expo.minCycleTime;
-
-  // Attempt to guess right CL
-  unsigned short CL = utilities::TimeToTicksDDR5(expo.tAA, expo.minCycleTime);
-
-  if (CL % 2 != 0) {
-    CL++;
-  }
-
-  result.tAA = expo.tAA;
-  result.tRCD = expo.tRCD;
-  result.tRP = expo.tRP;
-  result.tRAS = expo.tRAS;
-  result.tRC = expo.tRC;
-  result.tWR = expo.tWR;
-  result.tRFC1 = expo.tRFC1;
-  result.tRFC2 = expo.tRFC2;
-  result.tRFC = expo.tRFC;
-  result.tRRD_L = expo.tRRD_L;
-  result.tCCD_L = expo.tCCD_L;
-  result.tCCD_L_WR = expo.tCCD_L_WR;
-  result.tCCD_L_WR2 = expo.tCCD_L_WR2;
-  result.tFAW = expo.tFAW;
-  result.tCCD_L_WTR = expo.tCCD_L_WTR;
-  result.tCCD_S_WTR = expo.tCCD_S_WTR;
-  result.tRTP = expo.tRTP;
-
-  // Load default values
-  result.tRRD_L_lowerLimit = 8;
-  result.tCCD_L_WR_lowerLimit = 32;
-  result.tCCD_L_WR2_lowerLimit = 16;
-  result.tCCD_L_WTR_lowerLimit = 16;
-  result.tCCD_S_WTR_lowerLimit = 4;
-  result.tCCD_L_lowerLimit = 8;
-  result.tRTP_lowerLimit = 12;
-  result.tFAW_lowerLimit = 32;
-  // setDimmsChannel(1);
-  // result.commandRate = CommandRate::_2n;
-
-  return result;
 }

@@ -102,8 +102,6 @@ class MainWindow : public QMainWindow {
   void exportXMPProfile(const XMPTab &);
   XMP_ProfileStruct readXMPProfileFile();
   void writeXMPProfileFile(const XMP_ProfileStruct &);
-  // Not wired to any action yet.
-  XMP_ProfileStruct importXMPProfileFromEXPO(const EXPO_ProfileStruct &);
 
   void reloadEXPOTab(const EXPOTab &);
   void reloadEXPOTabs();

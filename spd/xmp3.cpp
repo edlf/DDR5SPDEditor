@@ -722,3 +722,49 @@ void XMP3_Bundle::wipe() {
     std::memset(&xmpStruct, 0x0, sizeof(XMP_Struct));
   }
 }
+
+XMP_ProfileStruct xmpProfileFromEXPO(const EXPO_ProfileStruct &expo) {
+  XMP_ProfileStruct result{};
+  result.vdd = expo.vdd;
+  result.vddq = expo.vddq;
+  result.vpp = expo.vpp;
+  result.vmemctrl = utilities::ConvertVoltageToByteDDR5(110);
+  result.minCycleTime = expo.minCycleTime;
+
+  // CAS latencies are even, so round tAA's tick count up to an even CL.
+  unsigned short cl = utilities::TimeToTicksDDR5(expo.tAA, expo.minCycleTime);
+  if (cl % 2 != 0) {
+    cl++;
+  }
+  utilities::SetCLSupportedDDR5(result.clSupported, cl, true);
+
+  result.tAA = expo.tAA;
+  result.tRCD = expo.tRCD;
+  result.tRP = expo.tRP;
+  result.tRAS = expo.tRAS;
+  result.tRC = expo.tRC;
+  result.tWR = expo.tWR;
+  result.tRFC1 = expo.tRFC1;
+  result.tRFC2 = expo.tRFC2;
+  result.tRFC = expo.tRFC;
+  result.tRRD_L = expo.tRRD_L;
+  result.tCCD_L = expo.tCCD_L;
+  result.tCCD_L_WR = expo.tCCD_L_WR;
+  result.tCCD_L_WR2 = expo.tCCD_L_WR2;
+  result.tFAW = expo.tFAW;
+  result.tCCD_L_WTR = expo.tCCD_L_WTR;
+  result.tCCD_S_WTR = expo.tCCD_S_WTR;
+  result.tRTP = expo.tRTP;
+
+  // EXPO has no lower clock limits; use typical values.
+  result.tRRD_L_lowerLimit = 8;
+  result.tCCD_L_WR_lowerLimit = 32;
+  result.tCCD_L_WR2_lowerLimit = 16;
+  result.tCCD_L_WTR_lowerLimit = 16;
+  result.tCCD_S_WTR_lowerLimit = 4;
+  result.tCCD_L_lowerLimit = 8;
+  result.tRTP_lowerLimit = 12;
+  result.tFAW_lowerLimit = 32;
+
+  return result;
+}

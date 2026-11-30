@@ -1,6 +1,7 @@
 #include "ddr5spd.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include "utilities.h"
 
@@ -474,6 +475,24 @@ const bool DDR5SPD::isEXPOPresent() {
 
 const bool DDR5SPD::isCRCValid() {
   return (calculateJedecCRC() == spdStruct.checksum);
+}
+
+std::unique_ptr<DDR5SPD> DDR5SPD::fromBytes(const QByteArray &bytes, SPDLoadError &error) {
+  const qsizetype size = bytes.size();
+  if (size != static_cast<qsizetype>(eepromBaseSize) && size != static_cast<qsizetype>(eepromExtendedSize)) {
+    error = SPDLoadError::InvalidSize;
+    return nullptr;
+  }
+
+  SPD_Struct raw;
+  std::memcpy(&raw, bytes.constData(), sizeof(raw));
+  if (raw.memoryType != 0x12) {
+    error = SPDLoadError::NotDDR5;
+    return nullptr;
+  }
+
+  error = SPDLoadError::None;
+  return std::make_unique<DDR5SPD>(raw, bytes.mid(eepromBaseSize));
 }
 
 const QByteArray DDR5SPD::getBytes() {

@@ -2,6 +2,7 @@
 #define DDR5SPD_H
 
 #include <QByteArray>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,13 @@ std::string spdHubTypeName(unsigned char type);
 std::string pmicTypeName(unsigned char type);
 std::string thermalSensorTypeName(unsigned char type);
 std::string clockDriverTypeName(unsigned char type);
+
+// Why bytes couldn't be read as a DDR5 SPD.
+enum class SPDLoadError {
+  None,
+  InvalidSize,  // not 1024 or 2048 bytes
+  NotDDR5,      // key byte 2 isn't 0x12
+};
 
 class DDR5SPD {
  public:
@@ -286,6 +294,11 @@ class DDR5SPD {
   static bool isEXPOPresentStatic(const SPD_Struct &);
 
   const QByteArray getBytes();
+
+  // Reads a 1 KB SPD dump, or a 2 KB one whose second kilobyte is kept as
+  // extraBytes. Returns nullptr and sets error if it isn't a DDR5 SPD.
+  static std::unique_ptr<DDR5SPD> fromBytes(const QByteArray &bytes, SPDLoadError &error);
+
   DDR5SPD(SPD_Struct);
   DDR5SPD(SPD_Struct, QByteArray);
 

@@ -243,4 +243,10 @@ class XMP3_Bundle {
   bool expoCoexistence;
 };
 
+// Builds an XMP profile from an EXPO profile: voltages, cycle time and
+// timings are copied, VMEMCtrl is set to 1.1 V, the CL that tAA rounds to (made
+// even) is marked supported, and the lower clock limits get typical values.
+// Not wired to any UI action yet.
+XMP_ProfileStruct xmpProfileFromEXPO(const EXPO_ProfileStruct &expo);
+
 #endif  // XMP3_H
