@@ -46,6 +46,7 @@ class MainWindow : public QMainWindow {
 
   void reloadUI();
   void reloadJEDECTab();
+  void showJEDECFrequency();
 
   // Slots JEDEC
   void on_spinMinCycleTime_valueChanged(int);

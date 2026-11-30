@@ -24,34 +24,17 @@ unsigned short Crc16(const unsigned char bytes[], unsigned int length) {
 
 // JESD400-5 Rounding Algorithm (section 8.1.20). Parameters of 0 ps aren't
 // rounded: they stay 0 clocks.
-unsigned short TimeToTicksDDR5(const unsigned int time, const unsigned int minCycleTime) {
-  if (minCycleTime == 0 || time == 0) {
+unsigned short TimeToTicksDDR5(const unsigned int picoseconds, const unsigned int minCycleTime) {
+  if (minCycleTime == 0 || picoseconds == 0) {
     return 0;
   }
 
-  // Apply correction factor, scaled by 1000
-  unsigned int temp = time * (1000 - correctionFactor);
-  // Initial nCK calculation, scaled by 1000
-  double tempNck = temp / minCycleTime;
-  // Add 1, scaled by 1000, to effectively round up
-  tempNck += 1000.0;
-  // Round down to next integer
-  return static_cast<unsigned short>(tempNck / 1000);
-}
-
-unsigned short TimeToTicksDDR5_RFC(const unsigned int time, const unsigned int minCycleTime) {
-  if (minCycleTime == 0 || time == 0) {
-    return 0;
-  }
-
-  // Apply correction factor, scaled by 1000
-  unsigned int temp = time * (1000 - correctionFactor) * 1000;
-  // Initial nCK calculation, scaled by 1000
-  double tempNck = temp / minCycleTime;
-  // Add 1, scaled by 1000, to effectively round up
-  tempNck += 1000.0;
-  // Round down to next integer
-  return static_cast<unsigned short>(tempNck / 1000);
+  // Everything scaled by 1000 and in 64 bits: nanosecond timings arrive here
+  // multiplied by 1000 and would overflow 32 bits past about 4.3 us.
+  const unsigned long long corrected = static_cast<unsigned long long>(picoseconds) * (1000 - correctionFactor);
+  // Adding 1 (scaled) and truncating rounds up to the next whole clock.
+  const unsigned long long ticks = (corrected / minCycleTime + 1000) / 1000;
+  return static_cast<unsigned short>(std::min(ticks, 65535ULL));
 }
 
 unsigned short TicksToTimeDDR5(const unsigned int ticks, const unsigned int minCycleTime) {

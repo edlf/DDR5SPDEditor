@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "ddr5spd.h"
+#include "timingticks.h"
 
 namespace test_helpers {
 
@@ -43,6 +44,9 @@ inline std::unique_ptr<DDR5SPD> loadSample(const std::string &name) {
 inline std::unique_ptr<DDR5SPD> emptySPD() {
   return std::make_unique<DDR5SPD>(ddr5_structs::SPD_Struct{});
 }
+
+inline constexpr TimingField<DDR5SPD> jedecTAA{&DDR5SPD::gettAA, &DDR5SPD::settAA};
+inline constexpr TimingField<DDR5SPD> jedecTRFC1{&DDR5SPD::gettRFC1_slr, &DDR5SPD::settRFC1_slr, TimeUnit::Nanoseconds};
 
 inline unsigned char *bytesOf(DDR5SPD &spd) {
   return reinterpret_cast<unsigned char *>(&spd.spdStruct);

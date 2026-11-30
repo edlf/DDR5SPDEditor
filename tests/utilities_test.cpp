@@ -31,4 +31,8 @@ TEST(TicksToNanosecondsDDR5, ZeroCycleTimeGivesZero) {
   EXPECT_EQ(utilities::TicksToNanosecondsDDR5(100, 0), 0);
 }
 
+TEST(TimeToTicksDDR5, SaturatesInsteadOfWrapping) {
+  EXPECT_EQ(utilities::TimeToTicksDDR5(4000000000u, 1), 65535);
+}
+
 }  // namespace

@@ -19,8 +19,9 @@
 
 #include "caslatencyedit.h"
 #include "ddr5spd.h"
-#include "timingedit.h"
 #include "expo.h"
+#include "timingedit.h"
+#include "timingticks.h"
 #include "xmp3.h"
 
 namespace profiletab {
@@ -74,10 +75,7 @@ struct Voltage {
 template <class P>
 struct Timing {
   const char *name;
-  unsigned short (P::*get)() const;
-  void (P::*set)(const unsigned short);
-  unsigned short (P::*tick)() const;
-  void (P::*setTick)(const unsigned short);
+  TimingField<P> time;
   unsigned short (P::*getLowerLimit)() const = nullptr;
   void (P::*setLowerLimit)(const unsigned short) = nullptr;
 };
@@ -88,9 +86,9 @@ const std::vector<Voltage<P>> &voltages();
 template <class P>
 const std::vector<Timing<P>> &timings();
 
-#define PROFILETAB_TIMING(t) {#t, &P::get##t, &P::set##t, &P::get##t##_tick, &P::set##t##_tick}
-#define PROFILETAB_TIMING_LCLK(t) \
-  {#t, &P::get##t, &P::set##t, &P::get##t##_tick, &P::set##t##_tick, &P::get##t##_lowerLimit, &P::set##t##_lowerLimit}
+#define PROFILETAB_TIMING(t) {#t, {&P::get##t, &P::set##t}}
+#define PROFILETAB_REFRESH_TIMING(t) {#t, {&P::get##t, &P::set##t, TimeUnit::Nanoseconds}}
+#define PROFILETAB_TIMING_LCLK(t) {#t, {&P::get##t, &P::set##t}, &P::get##t##_lowerLimit, &P::set##t##_lowerLimit}
 
 template <>
 inline const std::vector<Voltage<XMP3_Profile>> &voltages<XMP3_Profile>() {
@@ -136,9 +134,9 @@ inline const std::vector<Timing<XMP3_Profile>> &timings<XMP3_Profile>() {
       PROFILETAB_TIMING(tRAS),
       PROFILETAB_TIMING(tRC),
       PROFILETAB_TIMING(tWR),
-      PROFILETAB_TIMING(tRFC1),
-      PROFILETAB_TIMING(tRFC2),
-      PROFILETAB_TIMING(tRFC),
+      PROFILETAB_REFRESH_TIMING(tRFC1),
+      PROFILETAB_REFRESH_TIMING(tRFC2),
+      PROFILETAB_REFRESH_TIMING(tRFC),
       PROFILETAB_TIMING_LCLK(tRRD_L),
       PROFILETAB_TIMING_LCLK(tCCD_L),
       PROFILETAB_TIMING_LCLK(tCCD_L_WR),
@@ -161,9 +159,9 @@ inline const std::vector<Timing<EXPO_Profile>> &timings<EXPO_Profile>() {
       PROFILETAB_TIMING(tRAS),
       PROFILETAB_TIMING(tRC),
       PROFILETAB_TIMING(tWR),
-      PROFILETAB_TIMING(tRFC1),
-      PROFILETAB_TIMING(tRFC2),
-      PROFILETAB_TIMING(tRFC),
+      PROFILETAB_REFRESH_TIMING(tRFC1),
+      PROFILETAB_REFRESH_TIMING(tRFC2),
+      PROFILETAB_REFRESH_TIMING(tRFC),
       PROFILETAB_TIMING(tRRD_L),
       PROFILETAB_TIMING(tCCD_L),
       PROFILETAB_TIMING(tCCD_L_WR),
@@ -176,7 +174,34 @@ inline const std::vector<Timing<EXPO_Profile>> &timings<EXPO_Profile>() {
   return list;
 }
 
+// The JEDEC tab shows the single-rank (slr) refresh timings.
+template <>
+inline const std::vector<Timing<DDR5SPD>> &timings<DDR5SPD>() {
+  using P = DDR5SPD;
+  static const std::vector<Timing<P>> list = {
+      PROFILETAB_TIMING(tAA),
+      PROFILETAB_TIMING(tRCD),
+      PROFILETAB_TIMING(tRP),
+      PROFILETAB_TIMING(tRAS),
+      PROFILETAB_TIMING(tRC),
+      PROFILETAB_TIMING(tWR),
+      {"tRFC1", {&P::gettRFC1_slr, &P::settRFC1_slr, TimeUnit::Nanoseconds}},
+      {"tRFC2", {&P::gettRFC2_slr, &P::settRFC2_slr, TimeUnit::Nanoseconds}},
+      {"tRFC", {&P::gettRFCsb_slr, &P::settRFCsb_slr, TimeUnit::Nanoseconds}},
+      PROFILETAB_TIMING_LCLK(tRRD_L),
+      PROFILETAB_TIMING_LCLK(tCCD_L),
+      PROFILETAB_TIMING_LCLK(tCCD_L_WR),
+      PROFILETAB_TIMING_LCLK(tCCD_L_WR2),
+      PROFILETAB_TIMING_LCLK(tFAW),
+      PROFILETAB_TIMING_LCLK(tCCD_L_WTR),
+      PROFILETAB_TIMING_LCLK(tCCD_S_WTR),
+      PROFILETAB_TIMING_LCLK(tRTP),
+  };
+  return list;
+}
+
 #undef PROFILETAB_TIMING
+#undef PROFILETAB_REFRESH_TIMING
 #undef PROFILETAB_TIMING_LCLK
 
 // Profiles are reached through an accessor because MainWindow replaces its
@@ -227,7 +252,7 @@ TimingEdit *timingEdit(QObject *root, const Timing<P> &timing) {
 template <class P>
 void reloadTicks(QObject *root, P &profile) {
   for (const auto &timing : timings<P>()) {
-    timingEdit(root, timing)->setTicks((profile.*timing.tick)());
+    timingEdit(root, timing)->setTicks(ticksOf(profile, timing.time));
   }
 }
 
@@ -235,33 +260,33 @@ template <class P>
 void connectTimings(QObject *root, Accessor<P> profile) {
   for (const auto &timing : timings<P>()) {
     TimingEdit *edit = timingEdit(root, timing);
-    auto showTicks = [=] { edit->setTicks((profile().*timing.tick)()); };
+    auto showTicks = [=] { edit->setTicks(ticksOf(profile(), timing.time)); };
 
     QObject::connect(edit, &TimingEdit::timeChanged, root, [=](int value) {
-      (profile().*timing.set)(value);
+      (profile().*timing.time.set)(value);
       showTicks();
     });
     QObject::connect(edit, &TimingEdit::ticksChanged, root, [=](int value) {
       // Nothing to do if the entered count is what the profile already holds.
-      if (value == (profile().*timing.tick)()) {
+      if (value == ticksOf(profile(), timing.time)) {
         return;
       }
-      // Ticks mean nothing without a cycle time; don'timing zero the timing.
+      // Ticks mean nothing without a cycle time; don't zero the timing.
       if (profile().getMinCycleTime() == 0) {
         showTicks();
         return;
       }
-      (profile().*timing.setTick)(value);
+      setTicksOf(profile(), timing.time, static_cast<unsigned short>(value));
       // tRFC is stored in whole ns, so the result can round up a tick, even
       // past the box's maximum; then use the largest count that still fits.
-      while ((profile().*timing.tick)() > edit->ticksMaximum() && (profile().*timing.get)() > 0) {
-        (profile().*timing.set)((profile().*timing.get)() - 1);
+      while (ticksOf(profile(), timing.time) > edit->ticksMaximum() && (profile().*timing.time.get)() > 0) {
+        (profile().*timing.time.set)((profile().*timing.time.get)() - 1);
       }
-      edit->setTime((profile().*timing.get)());
+      edit->setTime((profile().*timing.time.get)());
       showTicks();
     });
     auto restore = [=] {
-      edit->setTime((profile().*timing.get)());
+      edit->setTime((profile().*timing.time.get)());
       showTicks();
     };
     QObject::connect(edit, &TimingEdit::timeEditingFinished, root, restore);
@@ -279,7 +304,7 @@ template <class P>
 void reloadTimings(QObject *root, P &profile) {
   for (const auto &timing : timings<P>()) {
     TimingEdit *edit = timingEdit(root, timing);
-    edit->setTime((profile.*timing.get)());
+    edit->setTime((profile.*timing.time.get)());
     if (timing.getLowerLimit != nullptr) {
       edit->setLowerLimit((profile.*timing.getLowerLimit)());
     }

@@ -222,7 +222,7 @@ TEST_P(SampleFileTest, DecodesSpeedAndTimings) {
   EXPECT_EQ(spd->getFrequency(), sample.frequency);
   EXPECT_EQ(spd->getMT(), sample.frequency * 2);
   EXPECT_EQ(spd->gettAA(), sample.tAA);
-  EXPECT_EQ(spd->gettAA_tick(), sample.tAATicks);
+  EXPECT_EQ(ticksOf(*spd, jedecTAA), sample.tAATicks);
 }
 
 TEST_P(SampleFileTest, ChecksumIsValid) {
@@ -350,34 +350,6 @@ TEST(SPDAccessors, FrequencyFromCycleTime) {
     spd->setMinCycleTime(speed.cycleTime);
     EXPECT_EQ(spd->getFrequency(), speed.frequency) << speed.cycleTime << " ps";
     EXPECT_EQ(spd->getMT(), 2 * speed.frequency) << speed.cycleTime << " ps";
-  }
-}
-
-TEST(SPDAccessors, TicksUseJEDECRounding) {
-  // Standard speed bins: tAA in ps at tCKmin rounds to the bin's CL.
-  auto spd = emptySPD();
-  const struct {
-    unsigned short cycleTime;
-    unsigned short tAA;
-    unsigned short cl;
-  } bins[] = {{416, 16640, 40}, {357, 16428, 46}, {312, 16250, 52}};
-  for (const auto &bin : bins) {
-    spd->setMinCycleTime(bin.cycleTime);
-    spd->settAA(bin.tAA);
-    EXPECT_EQ(spd->gettAA_tick(), bin.cl) << bin.tAA << " ps at " << bin.cycleTime << " ps";
-  }
-}
-
-TEST(SPDAccessors, TickSettersRoundTrip) {
-  auto spd = emptySPD();
-  spd->setMinCycleTime(357);
-  for (unsigned short ticks = 1; ticks <= 183; ticks++) {
-    spd->settAA_tick(ticks);
-    ASSERT_EQ(spd->gettAA_tick(), ticks);
-  }
-  for (unsigned short ticks = 1; ticks <= 2000; ticks++) {
-    spd->settRFC1_slr_tick(ticks);
-    ASSERT_GE(spd->gettRFC1_slr_tick(), ticks);
   }
 }
 

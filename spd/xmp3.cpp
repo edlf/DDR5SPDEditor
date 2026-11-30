@@ -266,130 +266,6 @@ void XMP3_Profile::settFAW_lowerLimit(const unsigned short value) {
   xmpProfileStruct.tFAW_lowerLimit = value;
 }
 
-unsigned short XMP3_Profile::gettAA_tick() const {
-  return utilities::TimeToTicksDDR5(gettAA(), getMinCycleTime());
-}
-
-void XMP3_Profile::settAA_tick(const unsigned short tick) {
-  settAA(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettRCD_tick() const {
-  return utilities::TimeToTicksDDR5(gettRCD(), getMinCycleTime());
-}
-
-void XMP3_Profile::settRCD_tick(const unsigned short tick) {
-  settRCD(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettRP_tick() const {
-  return utilities::TimeToTicksDDR5(gettRP(), getMinCycleTime());
-}
-
-void XMP3_Profile::settRP_tick(const unsigned short tick) {
-  settRP(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettRAS_tick() const {
-  return utilities::TimeToTicksDDR5(gettRAS(), getMinCycleTime());
-}
-
-void XMP3_Profile::settRAS_tick(const unsigned short tick) {
-  settRAS(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettRC_tick() const {
-  return utilities::TimeToTicksDDR5(gettRC(), getMinCycleTime());
-}
-
-void XMP3_Profile::settRC_tick(const unsigned short tick) {
-  settRC(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-unsigned short XMP3_Profile::gettWR_tick() const {
-  return utilities::TimeToTicksDDR5(gettWR(), getMinCycleTime());
-}
-void XMP3_Profile::settWR_tick(const unsigned short tick) {
-  settWR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-unsigned short XMP3_Profile::gettRFC1_tick() const {
-  return utilities::TimeToTicksDDR5(gettRFC1() * 1000, getMinCycleTime());
-}
-void XMP3_Profile::settRFC1_tick(const unsigned short tick) {
-  settRFC1(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
-}
-unsigned short XMP3_Profile::gettRFC2_tick() const {
-  return utilities::TimeToTicksDDR5(gettRFC2() * 1000, getMinCycleTime());
-}
-void XMP3_Profile::settRFC2_tick(const unsigned short tick) {
-  settRFC2(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
-}
-unsigned short XMP3_Profile::gettRFC_tick() const {
-  return utilities::TimeToTicksDDR5(gettRFC() * 1000, getMinCycleTime());
-}
-void XMP3_Profile::settRFC_tick(const unsigned short tick) {
-  settRFC(utilities::TicksToNanosecondsDDR5(tick, getMinCycleTime()));
-}
-unsigned short XMP3_Profile::gettRRD_L_tick() const {
-  return utilities::TimeToTicksDDR5(gettRRD_L(), getMinCycleTime());
-}
-void XMP3_Profile::settRRD_L_tick(const unsigned short tick) {
-  settRRD_L(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-unsigned short XMP3_Profile::gettCCD_L_WR_tick() const {
-  return utilities::TimeToTicksDDR5(gettCCD_L_WR(), getMinCycleTime());
-}
-void XMP3_Profile::settCCD_L_WR_tick(const unsigned short tick) {
-  settCCD_L_WR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettCCD_L_WR2_tick() const {
-  return utilities::TimeToTicksDDR5(gettCCD_L_WR2(), getMinCycleTime());
-}
-
-void XMP3_Profile::settCCD_L_WR2_tick(const unsigned short tick) {
-  settCCD_L_WR2(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettCCD_L_WTR_tick() const {
-  return utilities::TimeToTicksDDR5(gettCCD_L_WTR(), getMinCycleTime());
-}
-
-void XMP3_Profile::settCCD_L_WTR_tick(const unsigned short tick) {
-  settCCD_L_WTR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettCCD_S_WTR_tick() const {
-  return utilities::TimeToTicksDDR5(gettCCD_S_WTR(), getMinCycleTime());
-}
-
-void XMP3_Profile::settCCD_S_WTR_tick(const unsigned short tick) {
-  settCCD_S_WTR(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettCCD_L_tick() const {
-  return utilities::TimeToTicksDDR5(gettCCD_L(), getMinCycleTime());
-}
-
-void XMP3_Profile::settCCD_L_tick(const unsigned short tick) {
-  settCCD_L(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettRTP_tick() const {
-  return utilities::TimeToTicksDDR5(gettRTP(), getMinCycleTime());
-}
-
-void XMP3_Profile::settRTP_tick(const unsigned short tick) {
-  settRTP(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
-unsigned short XMP3_Profile::gettFAW_tick() const {
-  return utilities::TimeToTicksDDR5(gettFAW(), getMinCycleTime());
-}
-
-void XMP3_Profile::settFAW_tick(const unsigned short tick) {
-  settFAW(utilities::TicksToTimeDDR5(tick, getMinCycleTime()));
-}
-
 bool XMP3_Profile::getIntelDynamicMemoryBoost() const {
   return utilities::GetBit(xmpProfileStruct.memory_boost_realtime_training, IntelDynamicMemoryBoostBit);
 }
@@ -541,22 +417,22 @@ void XMP3_Profile::import(const XMP_ProfileStruct in) {
 
 // XMP Bundle methods
 XMP3_Bundle::XMP3_Bundle(XMP_Struct &xmpBlockRef)
-    : xmpStruct(xmpBlockRef),
-      profile1(xmpBlockRef.profile1),
+    : profile1(xmpBlockRef.profile1),
       profile2(xmpBlockRef.profile2),
       profile3(xmpBlockRef.profile3),
       profileUser1(xmpBlockRef.user_profile1),
       profileUser2(xmpBlockRef.user_profile2),
+      xmpStruct(xmpBlockRef),
       expoCoexistence(false) {
 }
 
 XMP3_Bundle::XMP3_Bundle(XMP_Struct &xmpBlockRef, bool expo)
-    : xmpStruct(xmpBlockRef),
-      profile1(xmpBlockRef.profile1),
+    : profile1(xmpBlockRef.profile1),
       profile2(xmpBlockRef.profile2),
       profile3(xmpBlockRef.profile3),
       profileUser1(xmpBlockRef.user_profile1),
       profileUser2(xmpBlockRef.user_profile2),
+      xmpStruct(xmpBlockRef),
       expoCoexistence(expo) {
 }
 

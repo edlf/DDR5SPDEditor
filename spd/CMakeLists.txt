@@ -8,6 +8,7 @@ add_library(ddr5spd STATIC
         expo.h expo.cpp
         profilebytes.h profilebytes.cpp
         speedbins.h speedbins.cpp speedbins_data.cpp
+        timingticks.h
         utilities.h utilities.cpp
         xmp3.h xmp3.cpp
 )

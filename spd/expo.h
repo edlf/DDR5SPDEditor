@@ -77,58 +77,6 @@ class EXPO_Profile {
   unsigned short gettFAW() const;
   void settFAW(const unsigned short);
 
-  unsigned short gettAA_tick() const;
-  void settAA_tick(const unsigned short);
-
-  unsigned short gettRCD_tick() const;
-  void settRCD_tick(const unsigned short);
-
-  unsigned short gettRP_tick() const;
-  void settRP_tick(const unsigned short);
-
-  unsigned short gettRAS_tick() const;
-  void settRAS_tick(const unsigned short);
-
-  unsigned short gettRC_tick() const;
-  void settRC_tick(const unsigned short);
-
-  unsigned short gettWR_tick() const;
-  void settWR_tick(const unsigned short);
-
-  unsigned short gettRFC1_tick() const;
-  void settRFC1_tick(const unsigned short);
-
-  unsigned short gettRFC2_tick() const;
-  void settRFC2_tick(const unsigned short);
-
-  unsigned short gettRFC_tick() const;
-  void settRFC_tick(const unsigned short);
-
-  unsigned short gettRRD_L_tick() const;
-  void settRRD_L_tick(const unsigned short);
-
-  unsigned short gettCCD_L_WR_tick() const;
-  void settCCD_L_WR_tick(const unsigned short);
-
-  unsigned short gettCCD_L_WR2_tick() const;
-  void settCCD_L_WR2_tick(const unsigned short);
-
-  unsigned short gettCCD_L_WTR_tick() const;
-  void settCCD_L_WTR_tick(const unsigned short);
-
-  unsigned short gettCCD_S_WTR_tick() const;
-  void settCCD_S_WTR_tick(const unsigned short);
-
-  unsigned short gettCCD_L_tick() const;
-  void settCCD_L_tick(const unsigned short);
-
-  unsigned short gettRTP_tick() const;
-  void settRTP_tick(const unsigned short);
-
-  unsigned short gettFAW_tick() const;
-  void settFAW_tick(const unsigned short);
-
-
   unsigned short getCRC() const;
   void setCRC(const unsigned short);
 

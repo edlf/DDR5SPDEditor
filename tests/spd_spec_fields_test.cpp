@@ -393,14 +393,13 @@ TEST(SpecClockDriver, SlewRatePerChannel) {
 
 TEST(SpecRounding, ZeroTimeIsZeroTicks) {
   EXPECT_EQ(utilities::TimeToTicksDDR5(0, 357), 0);
-  EXPECT_EQ(utilities::TimeToTicksDDR5_RFC(0, 357), 0);
   EXPECT_EQ(utilities::TicksToTimeDDR5(0, 357), 0);
   EXPECT_EQ(utilities::TicksToNanosecondsDDR5(0, 357), 0);
 
   auto spd = loadSPD(sampleBytes("Sample DDR5 5600.spd"));  // tCCD_M is 0 ps
   EXPECT_EQ(spd->gettCCD_M(), 0);
-  EXPECT_EQ(spd->gettCCD_M_tick(), 0);
-  EXPECT_EQ(spd->gettRFC1_dlr_tick(), 0);
+  EXPECT_EQ(ticksOf(*spd, {&DDR5SPD::gettCCD_M, &DDR5SPD::settCCD_M}), 0);
+  EXPECT_EQ(ticksOf(*spd, {&DDR5SPD::gettRFC1_dlr, &DDR5SPD::settRFC1_dlr, TimeUnit::Nanoseconds}), 0);
 }
 
 TEST(SpecRounding, OnePicosecondIsOneTick) {
