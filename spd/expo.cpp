@@ -281,23 +281,37 @@ bool EXPO_Bundle::isMagicPresent() const {
 }
 
 bool EXPO_Bundle::isEXPO1Enabled() const {
-  return utilities::GetBit(expoStruct.header.profileEnableBits, expoProfile1EnableBit);
+  return utilities::GetBit(expoStruct.header.dimmConfiguration, expoProfile1EnableBit);
 }
 
 void EXPO_Bundle::setEXPO1Enabled(const bool value) {
-  utilities::SetBit(expoStruct.header.profileEnableBits, expoProfile1EnableBit, value);
-  utilities::SetBit(expoStruct.header.profileEnableBits, expoProfile1UnkBit, value);
-  utilities::SetBit(expoStruct.header.profileEnableBits2, expoProfile1EnableBit, value);
+  utilities::SetBit(expoStruct.header.dimmConfiguration, expoProfile1EnableBit, value);
+  utilities::SetBit(expoStruct.header.dimmConfiguration, expoProfile1DimmConfigBit, value);
 }
 
 bool EXPO_Bundle::isEXPO2Enabled() const {
-  return utilities::GetBit(expoStruct.header.profileEnableBits, expoProfile2EnableBit);
+  return utilities::GetBit(expoStruct.header.dimmConfiguration, expoProfile2EnableBit);
 }
 
 void EXPO_Bundle::setEXPO2Enabled(const bool value) {
-  utilities::SetBit(expoStruct.header.profileEnableBits, expoProfile2EnableBit, value);
-  utilities::SetBit(expoStruct.header.profileEnableBits, expoProfile2UnkBit, value);
-  utilities::SetBit(expoStruct.header.profileEnableBits2, expoProfile2EnableBit, value);
+  utilities::SetBit(expoStruct.header.dimmConfiguration, expoProfile2EnableBit, value);
+  utilities::SetBit(expoStruct.header.dimmConfiguration, expoProfile2DimmConfigBit, value);
+}
+
+bool EXPO_Bundle::hasEXPO1OptionalTimings() const {
+  return utilities::GetBit(expoStruct.header.optionalBlockSupport, expoProfile1OptionalBlockBit);
+}
+
+void EXPO_Bundle::setEXPO1OptionalTimings(const bool value) {
+  utilities::SetBit(expoStruct.header.optionalBlockSupport, expoProfile1OptionalBlockBit, value);
+}
+
+bool EXPO_Bundle::hasEXPO2OptionalTimings() const {
+  return utilities::GetBit(expoStruct.header.optionalBlockSupport, expoProfile2OptionalBlockBit);
+}
+
+void EXPO_Bundle::setEXPO2OptionalTimings(const bool value) {
+  utilities::SetBit(expoStruct.header.optionalBlockSupport, expoProfile2OptionalBlockBit, value);
 }
 
 unsigned short EXPO_Bundle::getCRC() const {
@@ -318,6 +332,7 @@ void EXPO_Bundle::resetAndCreateSample() {
   enableMagic();
   profile1.resetProfile();
   setEXPO1Enabled(true);
+  setEXPO1OptionalTimings(true);
   fixCRC();
 }
 

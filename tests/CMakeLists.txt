@@ -5,6 +5,7 @@ add_executable(ddr5spd_tests
         spd_spec_fields_test.cpp
         spd_struct_test.cpp
         speedbins_test.cpp
+        expo_header_test.cpp
         timingticks_test.cpp
         utilities_test.cpp
         xmp_expo_shared_bytes_test.cpp

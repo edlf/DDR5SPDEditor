@@ -117,35 +117,14 @@
      </rect>
     </property>
     <layout class="QGridLayout" name="gridLayout_Profile">
-     <item row="0" column="1">
-      <widget class="QLabel" name="lDMMc">
-       <property name="text">
-        <string>DIMMs per channel</string>
-       </property>
-      </widget>
-     </item>
      <item row="0" column="2">
-      <widget class="QComboBox" name="cbDimmPChannel">
-       <item>
-        <property name="text">
-         <string>1 DIMM</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>2 DIMM</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>3 DIMM</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>4 DIMM</string>
-        </property>
-       </item>
+      <widget class="QCheckBox" name="cbOptionalTimings">
+       <property name="toolTip">
+        <string>Lets the BIOS use the optional timings, tRRD_L to tRTP. Without it only the timings up to tRFC are applied.</string>
+       </property>
+       <property name="text">
+        <string>Optional timings</string>
+       </property>
       </widget>
      </item>
      <item row="0" column="3">

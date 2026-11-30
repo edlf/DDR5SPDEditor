@@ -29,16 +29,23 @@ constexpr unsigned int IntelDynamicMemoryBoostBit = 0;
 constexpr unsigned int RealTimeMemoryFrequencyOCBit = 1;
 
 // EXPO
-constexpr size_t       EXPOHeaderSize = 0xA;
-constexpr size_t       EXPOSize = 0x80;
-constexpr size_t       EXPOProfileSize = 0x28;
-constexpr char         EXPOHeaderMagic[] = {0x45, 0x58, 0x50, 0x4F};
-constexpr char         EXPORevision = 0x10;
+constexpr size_t EXPOHeaderSize = 0xA;
+constexpr size_t EXPOSize = 0x80;
+constexpr size_t EXPOProfileSize = 0x28;
+constexpr char   EXPOHeaderMagic[] = {0x45, 0x58, 0x50, 0x4F};
+constexpr char   EXPORevision = 0x10;
+// Header byte 5, "EXPO profile DIMM configuration" (AMD's name): one nibble
+// per profile. Bit 0/4 enables profile 1/2. Bit 1/5 is set together with it in
+// every known dump and probably encodes the DIMMs per channel the profile
+// supports; that meaning is unconfirmed, so it is kept as found.
 constexpr unsigned int expoProfile1EnableBit = 0;
 constexpr unsigned int expoProfile2EnableBit = 4;
-// Unknown bits, always seem enabled when the respective profile is enabled
-constexpr unsigned int expoProfile1UnkBit = 1;
-constexpr unsigned int expoProfile2UnkBit = 5;
+constexpr unsigned int expoProfile1DimmConfigBit = 1;
+constexpr unsigned int expoProfile2DimmConfigBit = 5;
+// Header byte 6, "EXPO optional block support": the profile's optional
+// timings (tRRD_L to tRTP) are valid.
+constexpr unsigned int expoProfile1OptionalBlockBit = 0;
+constexpr unsigned int expoProfile2OptionalBlockBit = 4;
 
 // 4 bits
 enum class FormFactor : unsigned char {
@@ -248,9 +255,9 @@ struct XMP_Struct {
 
 struct EXPO_HeaderStruct {
   unsigned char magic[4];
-  unsigned char revision;  // 0x10
-  unsigned char profileEnableBits;
-  unsigned char profileEnableBits2;
+  unsigned char revision;  // major.minor nibbles, 0x10 = EXPO 1.0
+  unsigned char dimmConfiguration;
+  unsigned char optionalBlockSupport;
   unsigned char zero_7;
   unsigned char zero_8;
   unsigned char zero_9;

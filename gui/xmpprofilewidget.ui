@@ -398,37 +398,6 @@
        </property>
       </widget>
      </item>
-     <item row="3" column="1">
-      <widget class="QLabel" name="lDMMc">
-       <property name="text">
-        <string>DIMMs per channel</string>
-       </property>
-      </widget>
-     </item>
-     <item row="3" column="2">
-      <widget class="QComboBox" name="cbDimmPChannel">
-       <item>
-        <property name="text">
-         <string>1 DIMM</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>2 DIMM</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>3 DIMM</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>4 DIMM</string>
-        </property>
-       </item>
-      </widget>
-     </item>
     </layout>
    </widget>
   </widget>

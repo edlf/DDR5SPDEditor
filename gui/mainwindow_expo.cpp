@@ -13,8 +13,22 @@ using namespace profiletab;
 void MainWindow::setupEXPOTabs() {
   using B = EXPO_Bundle;
   expoTabs = {
-      {&B::profile1, &B::isEXPO1Enabled, &B::setEXPO1Enabled, ui->tabEXPO1, ui->actionExportEXPOProfile1, ui->actionImportEXPOProfile1},
-      {&B::profile2, &B::isEXPO2Enabled, &B::setEXPO2Enabled, ui->tabEXPO2, ui->actionExportEXPOProfile2, ui->actionImportEXPOProfile2},
+      {.profile = &B::profile1,
+       .isEnabled = &B::isEXPO1Enabled,
+       .setEnabled = &B::setEXPO1Enabled,
+       .hasOptionalTimings = &B::hasEXPO1OptionalTimings,
+       .setOptionalTimings = &B::setEXPO1OptionalTimings,
+       .tab = ui->tabEXPO1,
+       .exportProfile = ui->actionExportEXPOProfile1,
+       .importProfile = ui->actionImportEXPOProfile1},
+      {.profile = &B::profile2,
+       .isEnabled = &B::isEXPO2Enabled,
+       .setEnabled = &B::setEXPO2Enabled,
+       .hasOptionalTimings = &B::hasEXPO2OptionalTimings,
+       .setOptionalTimings = &B::setEXPO2OptionalTimings,
+       .tab = ui->tabEXPO2,
+       .exportProfile = ui->actionExportEXPOProfile2,
+       .importProfile = ui->actionImportEXPOProfile2},
   };
 
   for (size_t tabIndex = 0; tabIndex < expoTabs.size(); tabIndex++) {
@@ -27,6 +41,8 @@ void MainWindow::setupEXPOTabs() {
 
     connect(findWidget<QCheckBox>(tab.form, "cbEnabled"), &QCheckBox::toggled, this,
             [this, tabIndex](bool value) { (spd->expoBundle.*expoTabs[tabIndex].setEnabled)(value); });
+    connect(findWidget<QCheckBox>(tab.form, "cbOptionalTimings"), &QCheckBox::toggled, this,
+            [this, tabIndex](bool value) { (spd->expoBundle.*expoTabs[tabIndex].setOptionalTimings)(value); });
 
     connectProfile(tab.form, profile);
   }
@@ -66,6 +82,7 @@ void MainWindow::reloadEXPOTab(const EXPOTab& tab) {
   const auto blocked = blockSignalsIn(tab.form);
   if (spd->isEXPOPresent()) {
     findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked((spd->expoBundle.*tab.isEnabled)());
+    findWidget<QCheckBox>(tab.form, "cbOptionalTimings")->setChecked((spd->expoBundle.*tab.hasOptionalTimings)());
     reloadProfile(tab.form, expoProfile(tab));
     return;
   }
@@ -76,6 +93,7 @@ void MainWindow::reloadEXPOTab(const EXPOTab& tab) {
   EXPO_ProfileStruct emptyBytes{};
   EXPO_Profile       empty(emptyBytes);
   findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked(false);
+  findWidget<QCheckBox>(tab.form, "cbOptionalTimings")->setChecked(false);
   reloadProfile(tab.form, empty);
 }
 
@@ -109,6 +127,8 @@ void MainWindow::copyXMPToEXPO(const EXPOTab& tab, XMP3_Profile XMP3_Bundle::*xm
 
   if ((spd->xmpBundle.*isAvailable)()) {
     expoProfile(tab).copyFromXMP((spd->xmpBundle.*xmp).getCopy());
+    // The copy fills the optional timings too, so let the BIOS use them.
+    (spd->expoBundle.*tab.setOptionalTimings)(true);
   }
 
   reloadUI();

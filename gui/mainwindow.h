@@ -90,6 +90,8 @@ class MainWindow : public QMainWindow {
     EXPO_Profile EXPO_Bundle::*profile;
     bool (EXPO_Bundle::*isEnabled)() const;
     void (EXPO_Bundle::*setEnabled)(const bool);
+    bool (EXPO_Bundle::*hasOptionalTimings)() const;
+    void (EXPO_Bundle::*setOptionalTimings)(const bool);
     QWidget* tab;
     QAction* exportProfile;
     QAction* importProfile;

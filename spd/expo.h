@@ -107,6 +107,13 @@ class EXPO_Bundle {
   bool isEXPO2Enabled() const;
   void setEXPO2Enabled(const bool);
 
+  // Whether the BIOS may use the profile's optional timings (tRRD_L to tRTP);
+  // without this it uses only the mandatory ones (voltages to tRFCsb).
+  bool hasEXPO1OptionalTimings() const;
+  void setEXPO1OptionalTimings(const bool);
+  bool hasEXPO2OptionalTimings() const;
+  void setEXPO2OptionalTimings(const bool);
+
   unsigned short getCRC() const;
   void           setCRC(const unsigned short);
 
