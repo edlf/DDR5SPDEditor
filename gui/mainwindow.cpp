@@ -291,6 +291,12 @@ void MainWindow::toggleUI(const bool status) {
 
   ui->tabJEDEC->setDisabled(disabled);
   ui->tabModule->setDisabled(disabled);
+  // Without a file nothing in these menus can work (some actions would
+  // dereference a null SPD), so the whole menus are off. With a file open,
+  // their actions are enabled one by one as XMP/EXPO blocks exist.
+  jedecMenu->setDisabled(disabled);
+  ui->menuXMP->setDisabled(disabled);
+  ui->menuEXPO->setDisabled(disabled);
 
   ui->actionSave->setDisabled(disabled);
   ui->actionClose->setDisabled(disabled);

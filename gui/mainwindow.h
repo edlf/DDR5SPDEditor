@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ddr5spd.h"
+#include "speedbins.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -85,6 +86,8 @@ class MainWindow : public QMainWindow {
   };
 
   void setupJEDECTab();
+  void setupSpeedBinMenu();
+  void loadSpeedBin(const ddr5_speedbins::SpeedBin &);
   void setupXMPTabs();
   void setupEXPOTabs();
   void setupModuleTab();
@@ -122,7 +125,8 @@ class MainWindow : public QMainWindow {
 
   std::vector<XMPTab> xmpTabs;
   std::vector<EXPOTab> expoTabs;
-  QWidget *moduleForm = nullptr;  // moduledetailswidget.ui, created in setupModuleTab()
+  QWidget *moduleForm = nullptr;
+  QMenu *jedecMenu = nullptr;  // "JEDEC" menu with the speed bin presets  // moduledetailswidget.ui, created in setupModuleTab()
 
   DDR5SPD *spd = nullptr;
   Ui::MainWindow *ui;

@@ -10,6 +10,7 @@
 
 #include <QCheckBox>
 #include <QLabel>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QString>
 #include <QVBoxLayout>
@@ -23,6 +24,19 @@
 #include "xmp3.h"
 
 namespace profiletab {
+
+// Blocks signals from root and everything inside it until the result goes out
+// of scope. Reloading a tab only shows the SPD's values; with signals live,
+// a widget changing state would write a value back (e.g. ticking an "Enabled"
+// box can set more bits than the ones it was showing).
+inline std::vector<QSignalBlocker> blockSignalsIn(QObject *root) {
+  std::vector<QSignalBlocker> blockers;
+  blockers.emplace_back(root);
+  for (QObject *child : root->findChildren<QObject *>()) {
+    blockers.emplace_back(child);
+  }
+  return blockers;
+}
 
 // A missing widget means the .ui file and this code disagree on a name; fail
 // loudly at startup rather than crash later on a null pointer.

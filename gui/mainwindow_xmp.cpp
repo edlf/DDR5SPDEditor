@@ -116,6 +116,7 @@ void MainWindow::reloadXMPTab(const XMPTab &tab) {
   }
 
   QWidget *form = tab.form;
+  const auto blocked = blockSignalsIn(form);
 
   // XMP Header
   if (tab.isEnabled != nullptr) {

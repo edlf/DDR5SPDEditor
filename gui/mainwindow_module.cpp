@@ -236,10 +236,7 @@ void MainWindow::setupModuleTab() {
 
 void MainWindow::reloadModuleTab() {
   // Showing values is not an edit: nothing here may write to the SPD.
-  std::vector<QSignalBlocker> blockers;
-  for (QObject *child : moduleForm->findChildren<QObject *>()) {
-    blockers.emplace_back(child);
-  }
+  const auto blocked = blockSignalsIn(moduleForm);
 
   // Module
   findWidget<QComboBox>(moduleForm, "cbFormFactor")->setCurrentIndex(indexOf(formFactorComboItems, spd->getFormFactor()));

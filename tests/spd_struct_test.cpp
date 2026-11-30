@@ -413,7 +413,7 @@ TEST(SPDAccessors, ChecksumCoversBytes0To509) {
   EXPECT_TRUE(spd->isCRCValid());
 
   // ...a change after the checksum does not.
-  spd->spdStruct.moduleManufacturer ^= 0xFFFF;  // bytes 512-513
+  spd->spdStruct.moduleManufacturer = spd->spdStruct.moduleManufacturer ^ 0xFFFF;  // bytes 512-513
   EXPECT_TRUE(spd->isCRCValid());
 }
 

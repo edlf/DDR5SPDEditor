@@ -1,7 +1,9 @@
 add_executable(ddr5spd_tests
+        le16_test.cpp
         spd_load_test.cpp
         spd_spec_fields_test.cpp
         spd_struct_test.cpp
+        speedbins_test.cpp
         utilities_test.cpp
 )
 target_link_libraries(ddr5spd_tests PRIVATE ddr5spd GTest::gtest_main)

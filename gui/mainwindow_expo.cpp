@@ -61,20 +61,16 @@ void MainWindow::reloadEXPOTabs() {
 }
 
 void MainWindow::reloadEXPOTab(const EXPOTab &tab) {
+  const auto blocked = blockSignalsIn(tab.form);
   if (spd->isEXPOPresent()) {
     findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked((spd->expoBundle.*tab.isEnabled)());
     reloadProfile(tab.form, expoProfile(tab));
     return;
   }
 
-  // Without an EXPO block, show an empty profile. Signals stay blocked so the
-  // handlers don't write those zeros into the EXPO region, which holds XMP
-  // profile 3 and user profile 1 in that case.
-  std::vector<QSignalBlocker> blockers;
-  for (QObject *child : tab.tab->findChildren<QObject *>()) {
-    blockers.emplace_back(child);
-  }
-
+  // Without an EXPO block, show an empty profile. (With signals live, those
+  // zeros would be written into the EXPO region, which holds XMP profile 3
+  // and user profile 1 in that case.)
   EXPO_Profile empty;
   findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked(false);
   reloadProfile(tab.form, empty);

@@ -4,7 +4,7 @@
 #include <stddef.h>
 
 #include <array>
-#include <bit>
+#include <type_traits>
 
 namespace ddr5_structs {
 
@@ -166,9 +166,31 @@ static constexpr std::array<unsigned short, 2> columnAddressBitsMap{10, 11};
 static constexpr std::array<unsigned short, 3> rowAddressBitsMap{16, 17, 18};
 static constexpr std::array<unsigned short, 4> deviceWidthMap{4, 8, 16, 32};
 
+// A 16-bit SPD field. The SPD stores multi-byte values least significant
+// byte first; le16 keeps that byte order in memory on any host and converts
+// on access, so the structs below are a byte-exact image of the SPD whether
+// the CPU is little or big endian.
+struct le16 {
+  unsigned char bytes[2];
+
+  constexpr operator unsigned short() const {
+    return static_cast<unsigned short>(bytes[0] | (bytes[1] << 8));
+  }
+
+  constexpr le16 &operator=(unsigned short value) {
+    bytes[0] = static_cast<unsigned char>(value & 0xFF);
+    bytes[1] = static_cast<unsigned char>(value >> 8);
+    return *this;
+  }
+};
+
+static_assert(sizeof(le16) == 2, "le16 must be exactly 2 bytes");
+static_assert(alignof(le16) == 1, "le16 must not add padding");
+static_assert(std::is_trivially_copyable_v<le16> && std::is_standard_layout_v<le16>, "le16 must be copyable as raw bytes");
+
 #pragma pack(push, 1)
 struct AuxDevice {
-  unsigned short manufacturer;
+  le16 manufacturer;
   unsigned char deviceType;
   unsigned char revision;
 };
@@ -201,7 +223,7 @@ struct XMP_HeaderStruct {
   char profileName1[maxXmpProfileName];
   char profileName2[maxXmpProfileName];
   char profileName3[maxXmpProfileName];
-  unsigned short checksum;
+  le16 checksum;
 };
 
 struct XMP_ProfileStruct {
@@ -210,33 +232,33 @@ struct XMP_ProfileStruct {
   unsigned char vddq;
   unsigned char unknown_03;
   unsigned char vmemctrl;
-  unsigned short minCycleTime;
+  le16 minCycleTime;
   CAS clSupported;
   unsigned char unkown_0A;
-  unsigned short tAA;
-  unsigned short tRCD;
-  unsigned short tRP;
-  unsigned short tRAS;
-  unsigned short tRC;
-  unsigned short tWR;
-  unsigned short tRFC1;
-  unsigned short tRFC2;
-  unsigned short tRFC;
-  unsigned short tRRD_L;
+  le16 tAA;
+  le16 tRCD;
+  le16 tRP;
+  le16 tRAS;
+  le16 tRC;
+  le16 tWR;
+  le16 tRFC1;
+  le16 tRFC2;
+  le16 tRFC;
+  le16 tRRD_L;
   unsigned char tRRD_L_lowerLimit;
-  unsigned short tCCD_L_WR;
+  le16 tCCD_L_WR;
   unsigned char tCCD_L_WR_lowerLimit;
-  unsigned short tCCD_L_WR2;
+  le16 tCCD_L_WR2;
   unsigned char tCCD_L_WR2_lowerLimit;
-  unsigned short tCCD_L_WTR;
+  le16 tCCD_L_WTR;
   unsigned char tCCD_L_WTR_lowerLimit;
-  unsigned short tCCD_S_WTR;
+  le16 tCCD_S_WTR;
   unsigned char tCCD_S_WTR_lowerLimit;
-  unsigned short tCCD_L;
+  le16 tCCD_L;
   unsigned char tCCD_L_lowerLimit;
-  unsigned short tRTP;
+  le16 tRTP;
   unsigned char tRTP_lowerLimit;
-  unsigned short tFAW;
+  le16 tFAW;
   unsigned char tFAW_lowerLimit;
   unsigned char unknown_07;
   unsigned char unknown_08;
@@ -247,7 +269,7 @@ struct XMP_ProfileStruct {
   unsigned char unknown_3D;
 
   // Byte 0x3E-0x4F
-  unsigned short checksum;
+  le16 checksum;
 };
 
 struct XMP_Struct {
@@ -274,24 +296,24 @@ struct EXPO_ProfileStruct {
   unsigned char vddq;
   unsigned char vpp;
   unsigned char unk1;
-  unsigned short minCycleTime;
-  unsigned short tAA;
-  unsigned short tRCD;
-  unsigned short tRP;
-  unsigned short tRAS;
-  unsigned short tRC;
-  unsigned short tWR;
-  unsigned short tRFC1;
-  unsigned short tRFC2;
-  unsigned short tRFC;
-  unsigned short tRRD_L;
-  unsigned short tCCD_L;
-  unsigned short tCCD_L_WR;
-  unsigned short tCCD_L_WR2;
-  unsigned short tFAW;
-  unsigned short tCCD_L_WTR;
-  unsigned short tCCD_S_WTR;
-  unsigned short tRTP;
+  le16 minCycleTime;
+  le16 tAA;
+  le16 tRCD;
+  le16 tRP;
+  le16 tRAS;
+  le16 tRC;
+  le16 tWR;
+  le16 tRFC1;
+  le16 tRFC2;
+  le16 tRFC;
+  le16 tRRD_L;
+  le16 tCCD_L;
+  le16 tCCD_L_WR;
+  le16 tCCD_L_WR2;
+  le16 tFAW;
+  le16 tCCD_L_WTR;
+  le16 tCCD_S_WTR;
+  le16 tRTP;
 };
 
 struct EXPO_Struct {
@@ -303,7 +325,7 @@ struct EXPO_Struct {
   unsigned char filler[0x24];
 
   // Byte 0x7E-0x7F
-  unsigned short checksum;
+  le16 checksum;
 };
 
 // Hybrid XMP3/EXPO
@@ -354,101 +376,101 @@ struct SPD_Struct {
   // Byte 19
   unsigned char sdramTimming;  // Should be 0x00 for JEDEC standard timmings
   // Byte 20-21
-  unsigned short minCycleTime;
+  le16 minCycleTime;
   // Byte 22-23
-  unsigned short maxCycleTime;
+  le16 maxCycleTime;
   // Byte 24-28 Cas Latencies supported
   CAS clSupported;
   unsigned char reserved_29;
   // Byte 30-31 tAA
-  unsigned short tAA;
+  le16 tAA;
   // Byte 32-33 tRCD
-  unsigned short tRCD;
+  le16 tRCD;
   // Byte 34-35 tRP
-  unsigned short tRP;
+  le16 tRP;
   // Byte 36-37 tRAS
-  unsigned short tRAS;
+  le16 tRAS;
   // Byte 38-39 tRC
-  unsigned short tRC;
+  le16 tRC;
   // Byte 40-41 tWR
-  unsigned short tWR;
+  le16 tWR;
 
   // Same logical bank
   // Byte 42-43 tRFC1 (Normal Refresh Recovery Time)
-  unsigned short tRFC1_slr;
+  le16 tRFC1_slr;
   // Byte 44-45 tRFC2 (Fine Granularity Refresh Recovery Time)
-  unsigned short tRFC2_slr;
+  le16 tRFC2_slr;
   // Byte 46-47 tRFCsb (Same Bank Refresh Recovery Time)
-  unsigned short tRFCsb_slr;
+  le16 tRFCsb_slr;
 
   // Different logical bank
   // Byte 48-49 tRFC1 (Normal Refresh Recovery Time)
-  unsigned short tRFC1_dlr;
+  le16 tRFC1_dlr;
   // Byte 50-51 tRFC2 (Fine Granularity Refresh Recovery Time)
-  unsigned short tRFC2_dlr;
+  le16 tRFC2_dlr;
   // Byte 52-53 tRFCsb (Same Bank Refresh Recovery Time)
-  unsigned short tRFCsb_dlr;
+  le16 tRFCsb_dlr;
 
   // Byte 54-57 SDRAM Refresh Management
-  unsigned short refreshManagementFirst;
-  unsigned short refreshManagementSecond;
+  le16 refreshManagementFirst;
+  le16 refreshManagementSecond;
 
   // Byte 58-61 Adaptive Refresh Management Level A
-  unsigned short adaptiveRefreshManagementAFirst;
-  unsigned short adaptiveRefreshManagementASecond;
+  le16 adaptiveRefreshManagementAFirst;
+  le16 adaptiveRefreshManagementASecond;
 
   // Byte 62-65 Adaptive Refresh Management Level B
-  unsigned short adaptiveRefreshManagementBFirst;
-  unsigned short adaptiveRefreshManagementBSecond;
+  le16 adaptiveRefreshManagementBFirst;
+  le16 adaptiveRefreshManagementBSecond;
 
   // Byte 66-69 Adaptive Refresh Management Level C
-  unsigned short adaptiveRefreshManagementCFirst;
-  unsigned short adaptiveRefreshManagementCSecond;
+  le16 adaptiveRefreshManagementCFirst;
+  le16 adaptiveRefreshManagementCSecond;
 
   // Byte 70-72 Activate to Activate Command Delay for Same Bank Group
-  unsigned short tRRD_L;
+  le16 tRRD_L;
   unsigned char tRRD_L_lowerLimit;
 
   // Byte 73-75 Read to Read Command Delay for Same Bank Group
-  unsigned short tCCD_L;
+  le16 tCCD_L;
   unsigned char tCCD_L_lowerLimit;
 
   // Byte 76-78 Write to Write Command Delay for Same Bank Group
-  unsigned short tCCD_L_WR;
+  le16 tCCD_L_WR;
   unsigned char tCCD_L_WR_lowerLimit;
 
   // Byte 79-81 Write to Write Command Delay for Same Bank Group, Second Write
   // not RMW
-  unsigned short tCCD_L_WR2;
+  le16 tCCD_L_WR2;
   unsigned char tCCD_L_WR2_lowerLimit;
 
   // Byte 82-84 Four Activate Window
-  unsigned short tFAW;
+  le16 tFAW;
   unsigned char tFAW_lowerLimit;
 
   // Byte 85-87 Write to Read Command Delay for Same Bank Group
-  unsigned short tCCD_L_WTR;
+  le16 tCCD_L_WTR;
   unsigned char tCCD_L_WTR_lowerLimit;
 
   // Byte 88-90 Write to Read Command Delay for Different Bank Group
-  unsigned short tCCD_S_WTR;
+  le16 tCCD_S_WTR;
   unsigned char tCCD_S_WTR_lowerLimit;
 
   // Byte 91-93 Read to Precharge Command Delay
-  unsigned short tRTP;
+  le16 tRTP;
   unsigned char tRTP_lowerLimit;
 
   // Byte 94-96 Read to Read Command Delay for Different Bank in Same Bank
-  unsigned short tCCD_M;
+  le16 tCCD_M;
   unsigned char tCCD_M_lowerLimit;
 
   // Byte 97-99 Write to Write Command Delay for Different Bank in Same Bank
   // Group
-  unsigned short tCCD_M_WR;
+  le16 tCCD_M_WR;
   unsigned char tCCD_M_WR_lowerLimit;
 
   // Byte 100-102 Write to Read Command Delay for Same Bank Group
-  unsigned short tCCD_M_WTR;
+  le16 tCCD_M_WTR;
   unsigned char tCCD_M_WTR_lowerLimit;
 
   // Byte 103-127 Reserved
@@ -521,12 +543,12 @@ struct SPD_Struct {
   unsigned char reserved_448_509[62];
 
   // Byte 510-511 Checksum (for bytes 0-509)
-  unsigned short checksum;
+  le16 checksum;
   // ---------------------- End block 7 ----------------------
 
   // Block 8 - Manufacturing information
   // Byte 512
-  unsigned short moduleManufacturer;  // Mandatory
+  le16 moduleManufacturer;  // Mandatory
   // Byte 514
   unsigned char manufactureLocation;  // Mandatory
   // Byte 515-516
@@ -538,7 +560,7 @@ struct SPD_Struct {
   // Byte 551
   unsigned char moduleRevision;
   // Byte 552-553 DRAM Manufacturer ID Code
-  unsigned short dramManufacturer;  // Mandatory
+  le16 dramManufacturer;  // Mandatory
   // Byte 554 DRAM stepping
   unsigned char dramStepping;
 
@@ -553,9 +575,6 @@ struct SPD_Struct {
 };
 #pragma pack(pop)
 
-static_assert(std::endian::native == std::endian::little,
-              "Little endian only");  // Requires C++20
-static_assert(sizeof(unsigned short) == 0x2, "Unsigned shorts must be 16 bits!");
 static_assert(sizeof(SPD_Struct) == eepromBaseSize, "SPD struct size error");
 static_assert(sizeof(XMP_HeaderStruct) == XMPHeaderSize, "XMP Header has to be 64 bytes in size");
 static_assert(sizeof(XMP_ProfileStruct) == XMPProfileSize, "XMP Profile has to be 64 bytes in size");

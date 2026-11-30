@@ -1,10 +1,12 @@
 # DDR5 SPD library: the JEDEC SPD layout (ddr5spd_structs.h), the DDR5SPD,
-# XMP 3.0 and EXPO classes that read and edit it, and timing/CRC/voltage
-# conversions. It has no GUI code and only needs QtCore (for QByteArray).
+# XMP 3.0 and EXPO classes that read and edit it, timing/CRC/voltage
+# conversions, and the JEDEC speed bin tables. It has no GUI code and only
+# needs QtCore (for QByteArray).
 add_library(ddr5spd STATIC
         ddr5spd.h ddr5spd.cpp
         ddr5spd_structs.h
         expo.h expo.cpp
+        speedbins.h speedbins.cpp speedbins_data.cpp
         utilities.h utilities.cpp
         xmp3.h xmp3.cpp
 )
