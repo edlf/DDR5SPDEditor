@@ -37,13 +37,13 @@ jobs:
     - name: Install packages required for the workflow and build deps
       uses: ConorMacBride/install-package@v1
       with:
-        apt: build-essential cmake file gcc g++ make ninja-build pkgconf sudo curl wget qt6-base-dev qt6-base-private-dev qt6-tools-dev
+        apt: build-essential cmake file gcc g++ make ninja-build pkgconf sudo curl wget qt6-base-dev qt6-base-private-dev qt6-tools-dev libgtest-dev
 
     - name: Install & configure Alpine Linux build environment
       uses: jirutka/setup-alpine@v1
       if: matrix.sys.shell == 'alpine.sh {0}'
       with:
-        packages: build-base cmake curl dialog eudev eudev-dev eudev-libs git libusb-dev linux-headers make ninja-build pkgconf pkgconf-dev py3-pip py3-setuptools python3 samurai sudo wget qt6-qtbase qt6-qtbase-dev qt6-qttools-dev
+        packages: build-base cmake curl dialog eudev eudev-dev eudev-libs git libusb-dev linux-headers make ninja-build pkgconf pkgconf-dev py3-pip py3-setuptools python3 samurai sudo wget qt6-qtbase qt6-qtbase-dev qt6-qttools-dev gtest-dev
 
     - name: Setup MSYS2 UCRT64
       if: matrix.sys.shell == 'msys2 {0}'
@@ -51,7 +51,7 @@ jobs:
       with:
         msystem: ${{env.msys_system}}
         update: true
-        install: git make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-tools zip
+        install: git make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-tools mingw-w64-ucrt-x86_64-gtest zip
         pacboy: cmake:p ninja:p toolchain:p
 
     - name: Checkout repo
@@ -59,8 +59,19 @@ jobs:
       with:
         submodules: 'recursive'
 
+    # Unit tests get their own regular (non-static) build, so the release
+    # build below stays exactly as before.
+    - name: Build and run unit tests
+      run: |
+        cmake -B build-tests -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+        cmake --build build-tests --target ddr5spd_tests
+        ctest --test-dir build-tests --output-on-failure
+      env:
+        CXX: ${{ matrix.sys.cxx }}
+        CC: gcc
+
     - name: Configure CMake project
-      run: cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} ${{ env.extra_flags }}
+      run: cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DDDR5SPDEDITOR_BUILD_TESTS=OFF ${{ env.extra_flags }}
       env:
         CXX: ${{ matrix.sys.cxx }}
         CC: gcc
