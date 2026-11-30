@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         sys:
-          - { os: ubuntu-latest , shell: bash           , cxx: g++-13, release_name: DDR5SPDEditor-linux-x86_64-qt6 }
+          - { os: ubuntu-latest , shell: bash           , cxx: g++   , release_name: DDR5SPDEditor-linux-x86_64-qt6 }
           - { os: ubuntu-latest , shell: 'alpine.sh {0}', cxx: g++   , release_name: DDR5SPDEditor-linux-x86_64-qt6-alpine }
           - { os: windows-latest, shell: 'msys2 {0}'    , cxx: g++   , release_name: DDR5SPDEditor-win-x86_64-qt6.zip }
         build_type: [Release]
@@ -37,9 +37,7 @@ jobs:
     - name: Install packages required for the workflow and build deps
       uses: ConorMacBride/install-package@v1
       with:
-        apt: build-essential cmake file gcc make ninja-build pkgconf sudo curl wget ${{ env.QT_PACKAGE }} qt6-tools-dev
-      env:
-        QT_PACKAGE: ${{ matrix.sys.os == 'ubuntu-20.04' && 'qt5-default qtbase5-dev qt5-qmake libqt5widgets5 libqt5opengl5 libqt5opengl5-dev libqt5gui5 libgl1-mesa-dev libglvnd-dev' || 'qt6-base-dev qt6-base-private-dev' }}
+        apt: build-essential cmake file gcc g++ make ninja-build pkgconf sudo curl wget qt6-base-dev qt6-base-private-dev qt6-tools-dev
 
     - name: Install & configure Alpine Linux build environment
       uses: jirutka/setup-alpine@v1
@@ -53,18 +51,11 @@ jobs:
       with:
         msystem: ${{env.msys_system}}
         update: true
-        install: git make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-tools mingw-w64-ucrt-x86_64-qt-creator zip
+        install: git make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-tools zip
         pacboy: cmake:p ninja:p toolchain:p
 
-    - name: Setup 'Toolchain test builds' PPA & install GCC 13
-      if: matrix.sys.shell == 'bash'
-      run: |
-        sudo add-apt-repository ppa:ubuntu-toolchain-r/test
-        sudo apt update
-        sudo apt install -y gcc-13-base gcc-13 g++-13 libstdc++-13-dev libstdc++6
-
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: 'recursive'
 
@@ -72,7 +63,7 @@ jobs:
       run: cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} ${{ env.extra_flags }}
       env:
         CXX: ${{ matrix.sys.cxx }}
-        CC: ${{ matrix.sys.cxx == 'g++-13' && 'gcc-13' || 'gcc' }}
+        CC: gcc
         extra_flags: ${{ startsWith( matrix.sys.os, 'windows' ) && '-DCMAKE_FIND_LIBRARY_SUFFIXES=".a" -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++ -lwinpthread"' || ' ' }}
 
     - name: Build CMake project
@@ -99,7 +90,7 @@ jobs:
         is_windows_build: ${{ startsWith( matrix.sys.os, 'windows' ) && 'true' || 'false' }}
 
     - name: Upload artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ matrix.sys.release_name }}
         path: dist/${{ matrix.sys.release_name }}
@@ -107,7 +98,7 @@ jobs:
         retention-days: 90
 
     - name: Make and upload release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       if: startsWith(github.ref, 'refs/tags/') && matrix.sys.release_name != ''
       with:
         fail_on_unmatched_files: false
