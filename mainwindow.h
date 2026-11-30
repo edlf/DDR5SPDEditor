@@ -42,7 +42,6 @@ class MainWindow : public QMainWindow {
 
   void reloadUI();
   void reloadJEDECTab();
-  void reloadMiscTab();
 
   // Slots JEDEC
   void on_spinMinCycleTime_valueChanged(int);
@@ -50,27 +49,6 @@ class MainWindow : public QMainWindow {
   void on_spinMinCycleTime_editingFinished();
   void on_spinMaxCycleTime_editingFinished();
 
-  // Misc tab
-  void update_cbFormFactor();
-  void update_cbDensity();
-  void update_cbBankGroup();
-  void update_cbBanksPerBankGroup();
-  void update_cbColumnAddresses();
-  void update_cbRowAddresses();
-  void update_cdDeviceWidth();
-  void on_cbFormFactor_currentIndexChanged(int);
-  void on_cdDensity_currentIndexChanged(int);
-  void on_cbBankGroup_currentIndexChanged(int);
-  void on_cbBanksPerBankGroup_currentIndexChanged(int);
-  void on_cbColumnAddresses_currentIndexChanged(int);
-  void on_cbRowAddresses_currentIndexChanged(int);
-  void on_cdDeviceWidth_currentIndexChanged(int);
-  void on_sbManufacturingYear_valueChanged(int);
-  void on_sbManufacturingWeek_valueChanged(int);
-  void on_sbManufacturingYear_editingFinished();
-  void on_sbManufacturingWeek_editingFinished();
-  void on_lePartNumber_editingFinished();
-  void setDensity(const unsigned int val);
 
  private:
   // One XMP profile tab and its menu actions. Each tab page holds its own
@@ -109,6 +87,9 @@ class MainWindow : public QMainWindow {
   void setupJEDECTab();
   void setupXMPTabs();
   void setupEXPOTabs();
+  void setupModuleTab();
+  void reloadModuleTab();
+  void updateModuleTypeDependentFields();
 
   XMP3_Profile &xmpProfile(const XMPTab &);
   EXPO_Profile &expoProfile(const EXPOTab &);
@@ -143,6 +124,7 @@ class MainWindow : public QMainWindow {
 
   std::vector<XMPTab> xmpTabs;
   std::vector<EXPOTab> expoTabs;
+  QWidget *moduleForm = nullptr;  // moduledetailswidget.ui, created in setupModuleTab()
 
   DDR5SPD *spd = nullptr;
   Ui::MainWindow *ui;

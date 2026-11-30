@@ -34,6 +34,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
   setupJEDECTab();
   setupXMPTabs();
   setupEXPOTabs();
+  setupModuleTab();
 
   disableUI();
 }
@@ -128,6 +129,15 @@ void MainWindow::openFile() {
 
     if (!spd->isCRCValid()) {
       QMessageBox::warning(this, appName, tr("JEDEC section checksum error, will be fixed by saving."));
+    }
+
+    // BIOS error logs share bytes 640-1023 with XMP and EXPO.
+    const size_t errorLogs = spd->findErrorLogs().size();
+    if (errorLogs > 0) {
+      QMessageBox::warning(this, appName,
+                           tr("This SPD contains %n BIOS error log(s) in the end-user area (bytes 640-1023), which XMP and EXPO also use. "
+                              "Editing, creating or wiping XMP/EXPO data may overwrite them.",
+                              "", static_cast<int>(errorLogs)));
     }
 
     enableUI();
@@ -324,7 +334,7 @@ void MainWindow::toggleUI(const bool status) {
   bool disabled = !status;
 
   ui->tabJEDEC->setDisabled(disabled);
-  ui->tabMisc->setDisabled(disabled);
+  ui->tabModule->setDisabled(disabled);
 
   ui->actionSave->setDisabled(disabled);
   ui->actionClose->setDisabled(disabled);
@@ -443,7 +453,7 @@ void MainWindow::reloadUI() {
   reloadJEDECTab();
   reloadXMPTabs();
   reloadEXPOTabs();
-  reloadMiscTab();
+  reloadModuleTab();
 }
 
 // EXPO <-> Conversion

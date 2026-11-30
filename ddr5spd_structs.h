@@ -51,7 +51,7 @@ enum class FormFactor : unsigned char {
   CSODIMM = 0x6,
   MRDIMM = 0x7,
   CAMM2 = 0x8,
-  Reserved_9 = 0x9,
+  SOCAMM2 = 0x9,  // added in JESD400-5D
   DDIMM = 0xA,
   Solder_down = 0xB,
   Reserved_12 = 0xC,
@@ -96,7 +96,53 @@ enum class OperatingTemperatureRange : unsigned char {
   ET = 0x5,
   RT = 0x6,
   NT = 0x7,
-  XT = 0x8
+  XT = 0x8,
+  Reserved = 0xF  // codes 9-15
+};
+
+// Byte 3 bits 7-4: hybrid memory on the module.
+enum class HybridMedia : unsigned char {
+  None = 0x0,
+  NVDIMM_N = 0x1,
+  NVDIMM_P = 0x2,
+  Reserved = 0xF
+};
+
+// Byte 4 bits 7-5: dies per SDRAM package.
+enum class DiesPerPackage : unsigned char {
+  Monolithic = 0x0,  // 1 die
+  DDP = 0x1,         // 2 dies, dual-die package
+  _2H_3DS = 0x2,     // 2 dies
+  _4H_3DS = 0x3,     // 4 dies
+  _8H_3DS = 0x4,     // 8 dies
+  _16H_3DS = 0x5,    // 16 dies
+  Reserved = 0xF
+};
+
+// Byte 13 bits 1-0: duty cycle adjuster support.
+enum class DCAType : unsigned char {
+  None = 0x0,
+  SingleOrTwoPhase = 0x1,
+  FourPhase = 0x2,
+  Reserved = 0x3
+};
+
+// Clock driver (CUDIMM/CSODIMM) outputs: QCK0/QCK1 on channels A and B.
+enum class QCKOutput : unsigned char { QCK0_A, QCK1_A, QCK0_B, QCK1_B };
+
+// Byte 245, 2 bits per QCK output.
+enum class QCKDriveStrength : unsigned char {
+  Light = 0x0,
+  Moderate = 0x1,
+  Strong = 0x2,
+  Weak = 0x3
+};
+
+// Byte 246, 2 bits per channel.
+enum class QCKSlewRate : unsigned char {
+  Moderate = 0x0,
+  Fast = 0x1,
+  Reserved = 0x3  // codes 2 and 3
 };
 
 static constexpr std::array<Density, 9> densityMap{Density::_0Gb,  Density::_4Gb,  Density::_8Gb,  Density::_12Gb, Density::_16Gb,
@@ -106,7 +152,7 @@ static constexpr std::array<CommandRate, 4> commandRateMap{CommandRate::Undefine
 
 static constexpr std::array<FormFactor, 16> formFactorMap{FormFactor::Reserved,    FormFactor::RDIMM,       FormFactor::UDIMM,       FormFactor::SODIMM,
                                                           FormFactor::LRDIMM,      FormFactor::CUDIMM,      FormFactor::CSODIMM,     FormFactor::MRDIMM,
-                                                          FormFactor::CAMM2,       FormFactor::Reserved_9,  FormFactor::DDIMM,       FormFactor::Solder_down,
+                                                          FormFactor::CAMM2,       FormFactor::SOCAMM2,     FormFactor::DDIMM,       FormFactor::Solder_down,
                                                           FormFactor::Reserved_12, FormFactor::Reserved_13, FormFactor::Reserved_14, FormFactor::Reserved_15};
 
 static constexpr std::array<OperatingTemperatureRange, 9> operatingTemperatureRangeMap{
@@ -277,10 +323,10 @@ union XMP_EXPO_Union {
 struct SPD_Struct {
   // Start General configuration (0-127, 0x00-0x7F, Block 0,1)
   // Byte 0 to 3 Header/Type
-  unsigned char bytesUsed;
-  unsigned char revision_BaseConfig;
-  unsigned char memoryType;  // 12 = DDR5
-  unsigned char moduleType;  // only bits 3-0 are used
+  unsigned char bytesUsed;            // bits 6-4 SPD device size, bits 7 and 3-0 beta level
+  unsigned char revision_BaseConfig;  // SPD revision for bytes 0-127, e.g. 0x14 = 1.4
+  unsigned char memoryType;           // 0x12 = DDR5
+  unsigned char moduleType;           // bits 3-0 module type, bits 7-4 hybrid memory
   // Byte 4-7 First Density/Package
   unsigned char firstDensityPackage;
   unsigned char firstAddressing;
@@ -291,9 +337,14 @@ struct SPD_Struct {
   unsigned char secondAddressing;
   unsigned char secondIOWitdth;
   unsigned char secondBankGroups;
-  // Byte 12
+  // Byte 12 BL32 and post package repair: bit 7 sPPR granularity, bit 5
+  // sPPR undo/lock, bit 4 BL32, bit 1 MBIST/mPPR
   unsigned char sdramBL32;
+  // Byte 13 Duty cycle adjuster and PASR: bit 4 PASR, bits 1-0 DCA type
   unsigned char sdramDutyCycle;
+  // Byte 14 PRAC, fault handling, temperature sense: bit 4 PRAC and ABO,
+  // bit 3 wide temperature sense, bit 2 x4 writeback suppression, bit 1 its
+  // MR selector (0 = MR9, 1 = MR15), bit 0 bounded fault
   unsigned char sdramFaultHandling;
   unsigned char reserved_15;
   // Byte 16-18 (Voltages, 1.1v)
@@ -426,8 +477,11 @@ struct SPD_Struct {
   // Byte 210-213 Thermal Sensor
   AuxDevice thermalSensor;
 
-  // Byte 214-229 Reserved
-  unsigned char reserved_214_229[16];
+  // Byte 214-228 Reserved
+  unsigned char reserved_214_228[15];
+  // Byte 229 Additional support devices (JESD400-5C): bit 0 Vin_bulk fuse,
+  // bit 1 Vin_bulk TVS, bit 2 Vin_mgmt TVS installed
+  unsigned char additionalSupportDevices;
 
   // Byte 230
   unsigned char moduleHeight;
@@ -435,7 +489,8 @@ struct SPD_Struct {
   unsigned char moduleMaxThickness;
   // Byte 232
   unsigned char refRawCard;
-  // Byte 233
+  // Byte 233 Bits 7-4 operating temperature range, bit 3 DRAM rows MSB,
+  // bit 2 heat spreader, bits 1-0 DRAM rows LSBs
   unsigned char dimmAttributes;
   // Byte 234
   unsigned char moduleOrganization;
@@ -447,8 +502,19 @@ struct SPD_Struct {
 
   // Ending of block 3 + block 4/5/6
 
-  // Byte 240-447 - Not used for regular DDR5
-  unsigned char reserved_240_447[208];
+  // Bytes 240-447 depend on the module type. These names follow the annex for
+  // UDIMM, SODIMM, CUDIMM and CSODIMM (JESD400-5 Annex A.2), the module types
+  // this editor supports; on UDIMM/SODIMM without a clock driver they're 0.
+  // Byte 240-243 Clock driver (CKD) manufacturer, device type, revision
+  AuxDevice clockDriver;
+  // Byte 244 CKD-RW00 configuration: bits 7-4 disable QCK1_B, QCK0_B, QCK1_A, QCK0_A
+  unsigned char ckdConfiguration;
+  // Byte 245 CKD-RW02 QCK driver strength, 2 bits per output
+  unsigned char ckdQckDriveStrength;
+  // Byte 246 CKD-RW03 QCK output slew rate: bits 5-4 channel B, bits 1-0 channel A
+  unsigned char ckdQckSlewRate;
+  // Byte 247-447 Reserved
+  unsigned char reserved_247_447[201];
 
   // ------------------------ Block 7 ------------------------
   // Reserved (448-509, 0x1C0-0x1FD)

@@ -35,6 +35,7 @@ set(PROJECT_SOURCES
         mainwindow.ui
         xmpprofilewidget.ui
         expoprofilewidget.ui
+        moduledetailswidget.ui
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -49,7 +50,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         timingedit.cpp
         caslatencyedit.h
         caslatencyedit.cpp
-        mainwindow_misc.cpp
+        mainwindow_module.cpp
     )
 else()
     add_executable(DDR5SPDEditor

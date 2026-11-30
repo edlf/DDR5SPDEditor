@@ -1,7 +1,6 @@
 #include "utilities.h"
 
 #include <algorithm>
-#include <format>
 #include <string>
 
 namespace utilities {
@@ -23,8 +22,10 @@ unsigned short Crc16(unsigned char bytes[], unsigned int length) {
   return (crc & 0xFFFF);
 }
 
+// JESD400-5 Rounding Algorithm (section 8.1.20). Parameters of 0 ps aren't
+// rounded: they stay 0 clocks.
 unsigned short TimeToTicksDDR5(const unsigned int time, const unsigned int minCycleTime) {
-  if (minCycleTime == 0) {
+  if (minCycleTime == 0 || time == 0) {
     return 0;
   }
 
@@ -39,7 +40,7 @@ unsigned short TimeToTicksDDR5(const unsigned int time, const unsigned int minCy
 }
 
 unsigned short TimeToTicksDDR5_RFC(const unsigned int time, const unsigned int minCycleTime) {
-  if (minCycleTime == 0) {
+  if (minCycleTime == 0 || time == 0) {
     return 0;
   }
 
@@ -54,7 +55,7 @@ unsigned short TimeToTicksDDR5_RFC(const unsigned int time, const unsigned int m
 }
 
 unsigned short TicksToTimeDDR5(const unsigned int ticks, const unsigned int minCycleTime) {
-  if (minCycleTime == 0) {
+  if (minCycleTime == 0 || ticks == 0) {
     return 0;
   }
 
@@ -223,14 +224,19 @@ void SetCString(const std::string value, const size_t maxLength, char *destinati
   }
 }
 
+// Manufacturing dates are BCD: 0x24 is year (or week) 24.
 unsigned short convert_date_byte(const unsigned char byte) {
-  std::string temp = std::format("{:x}", byte);
-  return stoi(temp);
+  const unsigned int tens = byte >> 4;
+  const unsigned int ones = byte & 0xF;
+  if (tens > 9 || ones > 9) {
+    return 0;  // not a valid BCD byte
+  }
+  return tens * 10 + ones;
 }
 
 unsigned char convert_to_date_byte(const unsigned short value) {
-  std::string temp = std::to_string(value);
-  return std::stoul(temp.c_str(), nullptr, 16);
+  const unsigned int clamped = std::min<unsigned int>(value, 99);
+  return static_cast<unsigned char>(((clamped / 10) << 4) | (clamped % 10));
 }
 
 unsigned int round_frequency(const unsigned int frequency) {

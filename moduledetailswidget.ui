@@ -1,0 +1,1147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ModuleDetailsWidget</class>
+ <widget class="QWidget" name="ModuleDetailsWidget">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1211</width><height>501</height></rect></property>
+  <layout class="QHBoxLayout" name="columnsLayout" stretch="1,1,1">
+   <item>
+    <layout class="QVBoxLayout" name="leftColumn">
+     <item>
+      <widget class="QGroupBox" name="groupBoxModule">
+       <property name="title">
+        <string>Module</string>
+       </property>
+       <layout class="QGridLayout" name="groupBoxModuleLayout">
+        <item row="0" column="0">
+         <widget class="QLabel" name="labelFormFactor">
+          <property name="text">
+           <string>Form factor</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QComboBox" name="cbFormFactor">
+          <property name="toolTip">
+           <string>Byte 3 bits 3-0</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>RDIMM</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>UDIMM</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>SODIMM</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>LRDIMM</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>CUDIMM</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>CSODIMM</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>MRDIMM</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>CAMM2</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>SOCAMM2</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>DDIMM</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Solder down</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="labelHybridMedia">
+          <property name="text">
+           <string>Hybrid memory</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QComboBox" name="cbHybridMedia">
+          <property name="toolTip">
+           <string>Byte 3 bits 7-4</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>None</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>NVDIMM-N</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>NVDIMM-P</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="labelPartNumber">
+          <property name="text">
+           <string>Part number</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QLineEdit" name="lePartNumber">
+          <property name="maxLength">
+           <number>30</number>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="labelManufacturingYear">
+          <property name="text">
+           <string>Manufacturing year</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QSpinBox" name="sbManufacturingYear">
+          <property name="maximum">
+           <number>99</number>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="labelManufacturingWeek">
+          <property name="text">
+           <string>Manufacturing week</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="1">
+         <widget class="QSpinBox" name="sbManufacturingWeek">
+          <property name="maximum">
+           <number>52</number>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="0">
+         <widget class="QLabel" name="labelSPDRevision">
+          <property name="text">
+           <string>SPD revision</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="1">
+         <widget class="QLabel" name="lSPDRevisionValue">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QGroupBox" name="groupBoxSDRAM">
+       <property name="title">
+        <string>SDRAM</string>
+       </property>
+       <layout class="QGridLayout" name="groupBoxSDRAMLayout">
+        <item row="0" column="0">
+         <widget class="QLabel" name="labelDensity">
+          <property name="text">
+           <string>Density per die</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QComboBox" name="cbDensity">
+          <property name="toolTip">
+           <string>Byte 4 bits 4-0</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>No memory</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>4 Gb</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>8 Gb</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>12 Gb</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>16 Gb</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>24 Gb</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>32 Gb</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>48 Gb</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>64 Gb</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="labelDiesPerPackage">
+          <property name="text">
+           <string>Dies per package</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QComboBox" name="cbDiesPerPackage">
+          <property name="toolTip">
+           <string>Byte 4 bits 7-5</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Monolithic (1 die)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>DDP (2 dies)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>2H 3DS (2 dies)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>4H 3DS (4 dies)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>8H 3DS (8 dies)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>16H 3DS (16 dies)</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="labelBankGroups">
+          <property name="text">
+           <string>Bank groups</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QComboBox" name="cbBankGroups">
+          <property name="toolTip">
+           <string>Byte 7 bits 7-5</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>1</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>2</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>4</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>8</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="labelBanksPerBankGroup">
+          <property name="text">
+           <string>Banks per bank group</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QComboBox" name="cbBanksPerBankGroup">
+          <property name="toolTip">
+           <string>Byte 7 bits 2-0</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>1</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>2</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>4</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="labelColumnAddresses">
+          <property name="text">
+           <string>Column address bits</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="1">
+         <widget class="QComboBox" name="cbColumnAddresses">
+          <property name="toolTip">
+           <string>Byte 5 bits 7-5</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>10</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>11</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="5" column="0">
+         <widget class="QLabel" name="labelRowAddresses">
+          <property name="text">
+           <string>Row address bits</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="1">
+         <widget class="QComboBox" name="cbRowAddresses">
+          <property name="toolTip">
+           <string>Byte 5 bits 4-0</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>16</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>17</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>18</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="6" column="0">
+         <widget class="QLabel" name="labelDeviceWidth">
+          <property name="text">
+           <string>Device width</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="1">
+         <widget class="QComboBox" name="cbDeviceWidth">
+          <property name="toolTip">
+           <string>Byte 6 bits 7-5</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>x4</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>x8</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>x16</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>x32</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <spacer name="leftColumnSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QVBoxLayout" name="middleColumn">
+     <item>
+      <widget class="QGroupBox" name="groupBoxAttributes">
+       <property name="title">
+        <string>Module attributes</string>
+       </property>
+       <layout class="QGridLayout" name="groupBoxAttributesLayout">
+        <item row="0" column="0">
+         <widget class="QLabel" name="labelTemperatureRange">
+          <property name="text">
+           <string>Temperature range</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QComboBox" name="cbTemperatureRange">
+          <property name="toolTip">
+           <string>Byte 233 bits 7-4</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>A1T (-40 to +125 °C)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>A2T (-40 to +105 °C)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>A3T (-40 to +85 °C)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>IT (-40 to +95 °C)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>ST (-25 to +85 °C)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>ET (-25 to +105 °C)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>RT (0 to +45 °C)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>NT (0 to +85 °C)</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>XT (0 to +95 °C)</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="labelDRAMRows">
+          <property name="text">
+           <string>Rows of DRAMs</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QComboBox" name="cbDRAMRows">
+          <property name="toolTip">
+           <string>Byte 233 bits 3, 1-0</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>1</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>2</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>3</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>4</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QCheckBox" name="cbHeatSpreader">
+          <property name="text">
+           <string>Heat spreader</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 233 bit 2</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QCheckBox" name="cbVinBulkFuse">
+          <property name="text">
+           <string>Vin_bulk fuse</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 229 bit 0</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QCheckBox" name="cbVinBulkTVS">
+          <property name="text">
+           <string>Vin_bulk TVS</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 229 bit 1: Vin_bulk transient voltage suppression</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QCheckBox" name="cbVinMgmtTVS">
+          <property name="text">
+           <string>Vin_mgmt TVS</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 229 bit 2: Vin_mgmt transient voltage suppression</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QGroupBox" name="groupBoxFeatures">
+       <property name="title">
+        <string>SDRAM features</string>
+       </property>
+       <layout class="QGridLayout" name="groupBoxFeaturesLayout">
+        <item row="0" column="0">
+         <widget class="QCheckBox" name="cbSPPRPerBank">
+          <property name="text">
+           <string>sPPR per bank</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 12 bit 7: one soft PPR repair element per bank (off: per bank group)</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QCheckBox" name="cbSPPRUndoLock">
+          <property name="text">
+           <string>sPPR undo/lock</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 12 bit 5: soft PPR undo/lock</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QCheckBox" name="cbBL32">
+          <property name="text">
+           <string>BL32</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 12 bit 4: burst length 32</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QCheckBox" name="cbMBISTPPR">
+          <property name="text">
+           <string>MBIST/mPPR</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 12 bit 1: memory built-in self test / MBIST PPR</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QCheckBox" name="cbPASR">
+          <property name="text">
+           <string>PASR</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 13 bit 4: partial array self refresh</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QCheckBox" name="cbPRAC">
+          <property name="text">
+           <string>PRAC/ABO</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 14 bit 4: per row activation counting and alert back-off</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QCheckBox" name="cbWideTemperatureSense">
+          <property name="text">
+           <string>Wide temp. sense</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 14 bit 3: wide temperature sensing range</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QCheckBox" name="cbWritebackSuppression">
+          <property name="text">
+           <string>WB suppression</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 14 bit 2: x4 RMW/ECS writeback suppression</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QCheckBox" name="cbBoundedFault">
+          <property name="text">
+           <string>Bounded fault</string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 14 bit 0</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="0">
+         <widget class="QLabel" name="labelWritebackSuppressionMR">
+          <property name="text">
+           <string>WB suppression MR</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="1">
+         <widget class="QComboBox" name="cbWritebackSuppressionMR">
+          <property name="toolTip">
+           <string>Byte 14 bit 1: mode register controlling writeback suppression</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>MR9</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>MR15</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="6" column="0">
+         <widget class="QLabel" name="labelDCAType">
+          <property name="text">
+           <string>Duty cycle adjuster</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="1">
+         <widget class="QComboBox" name="cbDCAType">
+          <property name="toolTip">
+           <string>Byte 13 bits 1-0: DCA types supported</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Not supported</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>1/2-phase clock</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>4-phase clock</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <spacer name="middleColumnSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QVBoxLayout" name="rightColumn">
+     <item>
+      <widget class="QGroupBox" name="groupBoxDevices">
+       <property name="title">
+        <string>Support devices</string>
+       </property>
+       <layout class="QGridLayout" name="groupBoxDevicesLayout">
+        <item row="0" column="0">
+         <widget class="QLabel" name="labelSPDHub">
+          <property name="text">
+           <string>SPD hub</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QLabel" name="lSPDHubValue">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="textInteractionFlags">
+           <set>Qt::TextSelectableByMouse</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="labelPMIC0">
+          <property name="text">
+           <string>PMIC 0</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QLabel" name="lPMIC0Value">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="textInteractionFlags">
+           <set>Qt::TextSelectableByMouse</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="labelPMIC1">
+          <property name="text">
+           <string>PMIC 1</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QLabel" name="lPMIC1Value">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="textInteractionFlags">
+           <set>Qt::TextSelectableByMouse</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="labelPMIC2">
+          <property name="text">
+           <string>PMIC 2</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QLabel" name="lPMIC2Value">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="textInteractionFlags">
+           <set>Qt::TextSelectableByMouse</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="labelThermalSensors">
+          <property name="text">
+           <string>Thermal sensors</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="1">
+         <widget class="QLabel" name="lThermalSensorsValue">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="textInteractionFlags">
+           <set>Qt::TextSelectableByMouse</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="0">
+         <widget class="QLabel" name="labelClockDriver">
+          <property name="text">
+           <string>Clock driver</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="1">
+         <widget class="QLabel" name="lClockDriverValue">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="textInteractionFlags">
+           <set>Qt::TextSelectableByMouse</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QGroupBox" name="groupBoxClockDriver">
+       <property name="title">
+        <string>Clock driver outputs</string>
+       </property>
+       <layout class="QGridLayout" name="groupBoxClockDriverLayout">
+        <item row="0" column="0">
+         <widget class="QLabel" name="labelQCKOutput">
+          <property name="text">
+           <string>Output</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QLabel" name="labelQCKEnabled">
+          <property name="text">
+           <string>On</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="2">
+         <widget class="QLabel" name="labelQCKDrive">
+          <property name="text">
+           <string>Drive strength</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="labelQCK0_A">
+          <property name="text">
+           <string>QCK0 ch. A</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QCheckBox" name="cbEnabled_QCK0_A">
+          <property name="text">
+           <string></string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 244: output enabled</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="2">
+         <widget class="QComboBox" name="cbDrive_QCK0_A">
+          <property name="toolTip">
+           <string>Byte 245</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Light</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Moderate</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Strong</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Weak</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="labelQCK1_A">
+          <property name="text">
+           <string>QCK1 ch. A</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QCheckBox" name="cbEnabled_QCK1_A">
+          <property name="text">
+           <string></string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 244: output enabled</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="2">
+         <widget class="QComboBox" name="cbDrive_QCK1_A">
+          <property name="toolTip">
+           <string>Byte 245</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Light</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Moderate</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Strong</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Weak</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="labelQCK0_B">
+          <property name="text">
+           <string>QCK0 ch. B</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QCheckBox" name="cbEnabled_QCK0_B">
+          <property name="text">
+           <string></string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 244: output enabled</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="2">
+         <widget class="QComboBox" name="cbDrive_QCK0_B">
+          <property name="toolTip">
+           <string>Byte 245</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Light</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Moderate</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Strong</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Weak</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="labelQCK1_B">
+          <property name="text">
+           <string>QCK1 ch. B</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="1">
+         <widget class="QCheckBox" name="cbEnabled_QCK1_B">
+          <property name="text">
+           <string></string>
+          </property>
+          <property name="toolTip">
+           <string>Byte 244: output enabled</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="2">
+         <widget class="QComboBox" name="cbDrive_QCK1_B">
+          <property name="toolTip">
+           <string>Byte 245</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Light</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Moderate</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Strong</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Weak</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="5" column="0" colspan="2">
+         <widget class="QLabel" name="labelSlewRateA">
+          <property name="text">
+           <string>Slew rate ch. A</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="2">
+         <widget class="QComboBox" name="cbSlewRate_A">
+          <property name="toolTip">
+           <string>Byte 246 bits 1-0</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Moderate</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Fast</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="6" column="0" colspan="2">
+         <widget class="QLabel" name="labelSlewRateB">
+          <property name="text">
+           <string>Slew rate ch. B</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="2">
+         <widget class="QComboBox" name="cbSlewRate_B">
+          <property name="toolTip">
+           <string>Byte 246 bits 5-4</string>
+          </property>
+          <item>
+           <property name="text">
+            <string>Moderate</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Fast</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item row="7" column="0" colspan="3">
+         <widget class="QLabel" name="labelClockDriverNote">
+          <property name="text">
+           <string>Only CUDIMM and CSODIMM modules have a clock driver.</string>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <spacer name="rightColumnSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

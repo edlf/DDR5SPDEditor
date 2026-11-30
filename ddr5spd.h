@@ -2,10 +2,35 @@
 #define DDR5SPD_H
 
 #include <QByteArray>
+#include <string>
+#include <vector>
 
 #include "ddr5spd_structs.h"
 #include "expo.h"
 #include "xmp3.h"
+
+// SPD revision values for JESD400-5D (Release 1.4).
+constexpr unsigned char latestBaseRevision = 0x14;            // byte 1
+constexpr unsigned char latestUnbufferedModuleRevision = 0x12;  // byte 192, Annex A.2
+
+// "1.4" for 0x14; revisions are coded as major.minor nibbles.
+std::string revisionToString(unsigned char revision);
+
+// A support device listed in bytes 194-213 (SPD hub, PMICs, thermal
+// sensors) or 240-243 (clock driver).
+struct DeviceInfo {
+  bool installed;          // device type bit 7 (thermal sensors: TS0)
+  bool secondInstalled;    // thermal sensors only: TS1 (bit 6)
+  unsigned char type;      // device type bits 3-0
+  unsigned short manufacturer;  // JEP106 ID code
+  unsigned char revision;  // BCD major.minor, e.g. 0x32 = 3.2
+};
+
+// Part names for the device type codes, or "" for a reserved code.
+std::string spdHubTypeName(unsigned char type);
+std::string pmicTypeName(unsigned char type);
+std::string thermalSensorTypeName(unsigned char type);
+std::string clockDriverTypeName(unsigned char type);
 
 class DDR5SPD {
  public:
@@ -179,6 +204,82 @@ class DDR5SPD {
   const bool isXMPPresent();
   const bool isEXPOPresent();
   const bool isCRCValid();
+
+  // Byte 0: SPD device size in bytes (0 if undefined) and beta level.
+  const unsigned short getSPDDeviceSize();
+  const unsigned char getBetaLevel();
+
+  // Byte 1 and 192: SPD revisions of the base and module-specific sections.
+  const unsigned char getBaseRevision();
+  void setBaseRevision(const unsigned char);
+  const unsigned char getModuleRevision();
+  void setModuleRevision(const unsigned char);
+
+  // Byte 3 bits 7-4
+  const HybridMedia getHybridMedia();
+  void setHybridMedia(const HybridMedia);
+
+  // Byte 4 bits 7-5
+  const DiesPerPackage getDiesPerPackage();
+  void setDiesPerPackage(const DiesPerPackage);
+
+  // Byte 12-14: SDRAM features
+  const bool isSPPRPerBank();  // false: one repair element per bank group
+  void setSPPRPerBank(const bool);
+  const bool isSPPRUndoLockSupported();
+  void setSPPRUndoLockSupported(const bool);
+  const bool isBL32Supported();
+  void setBL32Supported(const bool);
+  const bool isMBISTPPRSupported();
+  void setMBISTPPRSupported(const bool);
+  const bool isPASRSupported();
+  void setPASRSupported(const bool);
+  const DCAType getDCAType();
+  void setDCAType(const DCAType);
+  const bool isPRACSupported();
+  void setPRACSupported(const bool);
+  const bool isWideTemperatureSenseSupported();
+  void setWideTemperatureSenseSupported(const bool);
+  const bool isWritebackSuppressionSupported();
+  void setWritebackSuppressionSupported(const bool);
+  const bool isWritebackSuppressionInMR15();  // false: MR9
+  void setWritebackSuppressionInMR15(const bool);
+  const bool isBoundedFaultSupported();
+  void setBoundedFaultSupported(const bool);
+
+  // Bytes 194-213 and 240-243
+  const DeviceInfo getSPDHub();
+  const DeviceInfo getPMIC(const unsigned int index);  // 0-2
+  const DeviceInfo getThermalSensors();
+  const DeviceInfo getClockDriver();
+
+  // Byte 229 (JESD400-5C)
+  const bool isVinBulkFuseInstalled();
+  void setVinBulkFuseInstalled(const bool);
+  const bool isVinBulkTVSInstalled();
+  void setVinBulkTVSInstalled(const bool);
+  const bool isVinMgmtTVSInstalled();
+  void setVinMgmtTVSInstalled(const bool);
+
+  // Byte 233
+  const OperatingTemperatureRange getOperatingTemperatureRange();
+  void setOperatingTemperatureRange(const OperatingTemperatureRange);
+  const bool hasHeatSpreader();
+  void setHeatSpreader(const bool);
+  const unsigned short getDRAMRows();  // 1-4, or 0 if undefined
+  void setDRAMRows(const unsigned short);
+
+  // Bytes 244-246: CUDIMM/CSODIMM clock driver output settings
+  const bool isQCKOutputEnabled(const QCKOutput);
+  void setQCKOutputEnabled(const QCKOutput, const bool);
+  const QCKDriveStrength getQCKDriveStrength(const QCKOutput);
+  void setQCKDriveStrength(const QCKOutput, const QCKDriveStrength);
+  const QCKSlewRate getQCKSlewRate(const bool channelB);
+  void setQCKSlewRate(const bool channelB, const QCKSlewRate);
+
+  // BIOS error logs (JESD400-5 section 21) in the end-user bytes 640-1023,
+  // which XMP and EXPO also use. Returns the byte offset of each valid log.
+  const std::vector<size_t> findErrorLogs();
 
   // Static methods
   static bool isXMPPresentStatic(const SPD_Struct &);

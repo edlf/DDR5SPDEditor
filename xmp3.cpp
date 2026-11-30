@@ -696,7 +696,8 @@ void XMP3_Bundle::fixCRCs() {
     profile2.fixCRC();
   }
 
-  if (~!expoCoexistence) {
+  // With EXPO present, profile 3 and user profile 1 hold EXPO bytes instead.
+  if (!expoCoexistence) {
     if (isXMP3Enabled()) {
       profile3.fixCRC();
     }
