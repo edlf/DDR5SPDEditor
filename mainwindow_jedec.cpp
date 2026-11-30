@@ -3,15 +3,15 @@
 #include "./ui_mainwindow.h"
 #include "mainwindow.h"
 #include "profiletab.h"
+#include "timingedit.h"
 
 using namespace profiletab;
 
 namespace {
 
-// A JEDEC timing has three spin boxes: spinBox<name> (ps), spinBox<name>_Ticks
-// and, for some, spinBox<name>_LCLK (lower limit in clocks). Unlike the XMP
-// and EXPO tabs, ticks are editable here. setTick is null for the refresh
-// timings, whose tick count can't be edited yet.
+// Accessors behind one TimingEdit row (named timing_<name> in mainwindow.ui).
+// Unlike the XMP and EXPO tabs, ticks are editable here. setTick is null for
+// the refresh timings, whose tick count can't be edited yet.
 struct JEDECTiming {
   const char *name;
   const unsigned short (DDR5SPD::*get)();
@@ -51,6 +51,10 @@ const std::vector<JEDECTiming> jedecTimings = {
 #undef JEDEC_TIMING
 #undef JEDEC_TIMING_LCLK
 
+TimingEdit *timingEdit(QWidget *tab, const JEDECTiming &t) {
+  return findWidget<TimingEdit>(tab, QString("timing_%1").arg(t.name));
+}
+
 }  // namespace
 
 void MainWindow::setupJEDECTab() {
@@ -60,34 +64,32 @@ void MainWindow::setupJEDECTab() {
   connectVoltages(ui->tabJEDEC, jedec);
 
   for (const JEDECTiming &t : jedecTimings) {
-    auto *value = findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1").arg(t.name));
-    auto *ticks = findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1_Ticks").arg(t.name));
+    TimingEdit *edit = timingEdit(ui->tabJEDEC, t);
 
-    auto restore = [this, t, value, ticks] {
-      value->setValue((spd->*t.get)());
-      ticks->setValue((spd->*t.getTick)());
+    auto restore = [this, t, edit] {
+      edit->setTime((spd->*t.get)());
+      edit->setTicks((spd->*t.getTick)());
     };
 
-    connect(value, &QSpinBox::valueChanged, this, [this, t, ticks](int v) {
+    connect(edit, &TimingEdit::timeChanged, this, [this, t, edit](int v) {
       (spd->*t.set)(v);
-      ticks->setValue((spd->*t.getTick)());
+      edit->setTicks((spd->*t.getTick)());
     });
-    connect(ticks, &QSpinBox::valueChanged, this, [this, t, value](int v) {
-      // Also fires when the time box above updates the ticks; ignore that echo.
+    connect(edit, &TimingEdit::ticksChanged, this, [this, t, edit](int v) {
+      // Also fires when the time change above updates the ticks; ignore that echo.
       if (t.setTick == nullptr || v == (spd->*t.getTick)()) {
         return;
       }
       (spd->*t.setTick)(v);
-      value->setValue((spd->*t.get)());
+      edit->setTime((spd->*t.get)());
     });
-    connect(value, &QSpinBox::editingFinished, this, restore);
-    connect(ticks, &QSpinBox::editingFinished, this, restore);
+    connect(edit, &TimingEdit::timeEditingFinished, this, restore);
+    connect(edit, &TimingEdit::ticksEditingFinished, this, restore);
 
     if (t.getLowerLimit != nullptr) {
-      auto *lowerLimit = findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1_LCLK").arg(t.name));
-      connect(lowerLimit, &QSpinBox::valueChanged, this, [this, t](int v) { (spd->*t.setLowerLimit)(v); });
-      connect(lowerLimit, &QSpinBox::editingFinished, this,
-              [this, t, lowerLimit] { lowerLimit->setValue((spd->*t.getLowerLimit)()); });
+      connect(edit, &TimingEdit::lowerLimitChanged, this, [this, t](int v) { (spd->*t.setLowerLimit)(v); });
+      connect(edit, &TimingEdit::lowerLimitEditingFinished, this,
+              [this, t, edit] { edit->setLowerLimit((spd->*t.getLowerLimit)()); });
     }
   }
 }
@@ -105,10 +107,11 @@ void MainWindow::reloadJEDECTab() {
   reloadCASLatencies(ui->tabJEDEC, *spd);
 
   for (const JEDECTiming &t : jedecTimings) {
-    findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1").arg(t.name))->setValue((spd->*t.get)());
-    findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1_Ticks").arg(t.name))->setValue((spd->*t.getTick)());
+    TimingEdit *edit = timingEdit(ui->tabJEDEC, t);
+    edit->setTime((spd->*t.get)());
+    edit->setTicks((spd->*t.getTick)());
     if (t.getLowerLimit != nullptr) {
-      findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1_LCLK").arg(t.name))->setValue((spd->*t.getLowerLimit)());
+      edit->setLowerLimit((spd->*t.getLowerLimit)());
     }
   }
 

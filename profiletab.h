@@ -16,15 +16,12 @@
 #include <functional>
 #include <vector>
 
+#include "caslatencyedit.h"
 #include "ddr5spd.h"
 #include "expo.h"
 #include "xmp3.h"
 
 namespace profiletab {
-
-// Supported CAS latencies, one checkbox each (cbCL20, cbCL22, ... cbCL98).
-constexpr int minCL = 20;
-constexpr int maxCL = 98;
 
 // A missing widget means the .ui file and this code disagree on a name; fail
 // loudly at startup rather than crash later on a null pointer.
@@ -188,18 +185,19 @@ void reloadVoltages(QObject *root, P &profile) {
   }
 }
 
+// Each tab's CAS latency grid is a CASLatencyEdit named "casLatencies".
 template <class P>
 void connectCASLatencies(QObject *root, Accessor<P> profile) {
-  for (int cl = minCL; cl <= maxCL; cl += 2) {
-    auto *box = findWidget<QCheckBox>(root, QString("cbCL%1").arg(cl));
-    QObject::connect(box, &QCheckBox::toggled, root, [=](bool checked) { profile().setCLSupported(cl, checked); });
-  }
+  auto *latencies = findWidget<CASLatencyEdit>(root, "casLatencies");
+  QObject::connect(latencies, &CASLatencyEdit::supportedChanged, root,
+                   [=](int cl, bool supported) { profile().setCLSupported(cl, supported); });
 }
 
 template <class P>
 void reloadCASLatencies(QObject *root, P &profile) {
-  for (int cl = minCL; cl <= maxCL; cl += 2) {
-    findWidget<QCheckBox>(root, QString("cbCL%1").arg(cl))->setChecked(profile.getCLSupported(cl));
+  auto *latencies = findWidget<CASLatencyEdit>(root, "casLatencies");
+  for (int cl = CASLatencyEdit::minCL; cl <= CASLatencyEdit::maxCL; cl += 2) {
+    latencies->setSupported(cl, profile.getCLSupported(cl));
   }
 }
 
