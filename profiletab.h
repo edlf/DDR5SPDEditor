@@ -1,17 +1,18 @@
 #ifndef PROFILETAB_H
 #define PROFILETAB_H
 
-// Shared wiring for the per-profile editor tabs.
+// Shared wiring for the profile editor tabs.
 //
-// The JEDEC, XMP and EXPO tabs in mainwindow.ui reuse the same widget names,
-// with a per-tab suffix (e.g. "sbtAA_XMP1", "sbtAA_EXPO2"). Instead of one
-// hand-written slot per widget per tab, these helpers look the widgets up by
-// name and connect them to the matching getter/setter of the profile class.
+// Every XMP tab is an instance of xmpprofilewidget.ui and every EXPO tab an
+// instance of expoprofilewidget.ui, so widget names repeat from tab to tab.
+// These helpers look widgets up by name under one tab's root widget and
+// connect them to the matching getter/setter of the profile class.
 
 #include <QCheckBox>
 #include <QLabel>
 #include <QSpinBox>
 #include <QString>
+#include <QVBoxLayout>
 #include <functional>
 #include <vector>
 
@@ -25,16 +26,22 @@ namespace profiletab {
 constexpr int minCL = 20;
 constexpr int maxCL = 98;
 
-// "sbVDD" + "XMP1" -> "sbVDD_XMP1". The JEDEC tab has no suffix.
-inline QString widgetName(const QString &stem, const QString &suffix) {
-  return suffix.isEmpty() ? stem : stem + '_' + suffix;
-}
-
 // A missing widget means the .ui file and this code disagree on a name; fail
 // loudly at startup rather than crash later on a null pointer.
+// Fill a tab page with its own instance of a uic form, e.g.
+// Ui::XMPProfileWidget, and return the form's root widget.
+template <class Form>
+QWidget *addProfileForm(QWidget *page) {
+  auto *form = new QWidget(page);
+  Form().setupUi(form);
+  auto *layout = new QVBoxLayout(page);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(form);
+  return form;
+}
+
 template <class W>
-W *findWidget(QObject *root, const QString &stem, const QString &suffix) {
-  const QString name = widgetName(stem, suffix);
+W *findWidget(QObject *root, const QString &name) {
   W *widget = root->findChild<W *>(name);
   if (widget == nullptr) {
     qFatal("Widget not found: %s", qPrintable(name));
@@ -98,9 +105,9 @@ template <>
 inline const std::vector<Voltage<DDR5SPD>> &voltages<DDR5SPD>() {
   using P = DDR5SPD;
   static const std::vector<Voltage<P>> list = {
-      {"sbVDD", &P::getVDD, &P::setVDD},
-      {"sbVDDQ", &P::getVDDQ, &P::setVDDQ},
-      {"sbVPP", &P::getVPP, &P::setVPP},
+      {"sbVDD_JEDEC", &P::getVDD, &P::setVDD},
+      {"sbVDDQ_JEDEC", &P::getVDDQ, &P::setVDDQ},
+      {"sbVPP_JEDEC", &P::getVPP, &P::setVPP},
   };
   return list;
 }
@@ -166,49 +173,49 @@ using Accessor = std::function<P &()>;
 // Voltage spin boxes: write on change, snap back to the stored value when
 // editing finishes (the setter may round).
 template <class P>
-void connectVoltages(QObject *root, const QString &suffix, Accessor<P> profile) {
+void connectVoltages(QObject *root, Accessor<P> profile) {
   for (const auto &v : voltages<P>()) {
-    auto *box = findWidget<QSpinBox>(root, v.widget, suffix);
+    auto *box = findWidget<QSpinBox>(root, v.widget);
     QObject::connect(box, &QSpinBox::valueChanged, root, [=](int value) { (profile().*v.set)(value); });
     QObject::connect(box, &QSpinBox::editingFinished, root, [=] { box->setValue((profile().*v.get)()); });
   }
 }
 
 template <class P>
-void reloadVoltages(QObject *root, const QString &suffix, P &profile) {
+void reloadVoltages(QObject *root, P &profile) {
   for (const auto &v : voltages<P>()) {
-    findWidget<QSpinBox>(root, v.widget, suffix)->setValue((profile.*v.get)());
+    findWidget<QSpinBox>(root, v.widget)->setValue((profile.*v.get)());
   }
 }
 
 template <class P>
-void connectCASLatencies(QObject *root, const QString &suffix, Accessor<P> profile) {
+void connectCASLatencies(QObject *root, Accessor<P> profile) {
   for (int cl = minCL; cl <= maxCL; cl += 2) {
-    auto *box = findWidget<QCheckBox>(root, QString("cbCL%1").arg(cl), suffix);
+    auto *box = findWidget<QCheckBox>(root, QString("cbCL%1").arg(cl));
     QObject::connect(box, &QCheckBox::toggled, root, [=](bool checked) { profile().setCLSupported(cl, checked); });
   }
 }
 
 template <class P>
-void reloadCASLatencies(QObject *root, const QString &suffix, P &profile) {
+void reloadCASLatencies(QObject *root, P &profile) {
   for (int cl = minCL; cl <= maxCL; cl += 2) {
-    findWidget<QCheckBox>(root, QString("cbCL%1").arg(cl), suffix)->setChecked(profile.getCLSupported(cl));
+    findWidget<QCheckBox>(root, QString("cbCL%1").arg(cl))->setChecked(profile.getCLSupported(cl));
   }
 }
 
 // Tick labels depend on both the timing and the minimum cycle time.
 template <class P>
-void reloadTicks(QObject *root, const QString &suffix, P &profile) {
+void reloadTicks(QObject *root, P &profile) {
   for (const auto &t : timings<P>()) {
-    findWidget<QLabel>(root, QString("l%1_Ticks").arg(t.name), suffix)->setText(QString::number((profile.*t.tick)()));
+    findWidget<QLabel>(root, QString("l%1_Ticks").arg(t.name))->setText(QString::number((profile.*t.tick)()));
   }
 }
 
 template <class P>
-void connectTimings(QObject *root, const QString &suffix, Accessor<P> profile) {
+void connectTimings(QObject *root, Accessor<P> profile) {
   for (const auto &t : timings<P>()) {
-    auto *value = findWidget<QSpinBox>(root, QString("sb%1").arg(t.name), suffix);
-    auto *ticks = findWidget<QLabel>(root, QString("l%1_Ticks").arg(t.name), suffix);
+    auto *value = findWidget<QSpinBox>(root, QString("sb%1").arg(t.name));
+    auto *ticks = findWidget<QLabel>(root, QString("l%1_Ticks").arg(t.name));
     auto showTicks = [=] { ticks->setText(QString::number((profile().*t.tick)())); };
 
     QObject::connect(value, &QSpinBox::valueChanged, root, [=](int v) {
@@ -221,7 +228,7 @@ void connectTimings(QObject *root, const QString &suffix, Accessor<P> profile) {
     });
 
     if (t.getLowerLimit != nullptr) {
-      auto *lowerLimit = findWidget<QSpinBox>(root, QString("sb%1_LCLK").arg(t.name), suffix);
+      auto *lowerLimit = findWidget<QSpinBox>(root, QString("sb%1_LCLK").arg(t.name));
       QObject::connect(lowerLimit, &QSpinBox::valueChanged, root, [=](int v) { (profile().*t.setLowerLimit)(v); });
       QObject::connect(lowerLimit, &QSpinBox::editingFinished, root, [=] { lowerLimit->setValue((profile().*t.getLowerLimit)()); });
     }
@@ -229,46 +236,46 @@ void connectTimings(QObject *root, const QString &suffix, Accessor<P> profile) {
 }
 
 template <class P>
-void reloadTimings(QObject *root, const QString &suffix, P &profile) {
+void reloadTimings(QObject *root, P &profile) {
   for (const auto &t : timings<P>()) {
-    findWidget<QSpinBox>(root, QString("sb%1").arg(t.name), suffix)->setValue((profile.*t.get)());
+    findWidget<QSpinBox>(root, QString("sb%1").arg(t.name))->setValue((profile.*t.get)());
     if (t.getLowerLimit != nullptr) {
-      findWidget<QSpinBox>(root, QString("sb%1_LCLK").arg(t.name), suffix)->setValue((profile.*t.getLowerLimit)());
+      findWidget<QSpinBox>(root, QString("sb%1_LCLK").arg(t.name))->setValue((profile.*t.getLowerLimit)());
     }
   }
-  reloadTicks(root, suffix, profile);
+  reloadTicks(root, profile);
 }
 
 template <class P>
-void showFrequency(QObject *root, const QString &suffix, P &profile) {
-  findWidget<QLabel>(root, "lFrequencyValue", suffix)->setText(QString::number(profile.getFrequency()) + " MHz");
-  findWidget<QLabel>(root, "lMTValue", suffix)->setText(QString::number(profile.getMT()) + " MT/s");
+void showFrequency(QObject *root, P &profile) {
+  findWidget<QLabel>(root, "lFrequencyValue")->setText(QString::number(profile.getFrequency()) + " MHz");
+  findWidget<QLabel>(root, "lMTValue")->setText(QString::number(profile.getMT()) + " MT/s");
 }
 
 // Fields every XMP and EXPO profile has: cycle time, voltages and timings.
 template <class P>
-void connectProfile(QObject *root, const QString &suffix, Accessor<P> profile) {
-  auto *cycleTime = findWidget<QSpinBox>(root, "spinMinCycleTime", suffix);
+void connectProfile(QObject *root, Accessor<P> profile) {
+  auto *cycleTime = findWidget<QSpinBox>(root, "spinMinCycleTime");
   QObject::connect(cycleTime, &QSpinBox::valueChanged, root, [=](int value) {
     profile().setMinCycleTime(value);
-    showFrequency(root, suffix, profile());
-    reloadTicks(root, suffix, profile());
+    showFrequency(root, profile());
+    reloadTicks(root, profile());
   });
   QObject::connect(cycleTime, &QSpinBox::editingFinished, root, [=] {
     cycleTime->setValue(profile().getMinCycleTime());
-    showFrequency(root, suffix, profile());
+    showFrequency(root, profile());
   });
 
-  connectVoltages(root, suffix, profile);
-  connectTimings(root, suffix, profile);
+  connectVoltages(root, profile);
+  connectTimings(root, profile);
 }
 
 template <class P>
-void reloadProfile(QObject *root, const QString &suffix, P &profile) {
-  findWidget<QSpinBox>(root, "spinMinCycleTime", suffix)->setValue(profile.getMinCycleTime());
-  showFrequency(root, suffix, profile);
-  reloadVoltages(root, suffix, profile);
-  reloadTimings(root, suffix, profile);
+void reloadProfile(QObject *root, P &profile) {
+  findWidget<QSpinBox>(root, "spinMinCycleTime")->setValue(profile.getMinCycleTime());
+  showFrequency(root, profile);
+  reloadVoltages(root, profile);
+  reloadTimings(root, profile);
 }
 
 }  // namespace profiletab

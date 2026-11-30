@@ -25,7 +25,7 @@ jobs:
       matrix:
         sys:
           - { os: ubuntu-latest , shell: bash           , cxx: g++   , release_name: DDR5SPDEditor-linux-x86_64-qt6 }
-          - { os: ubuntu-latest , shell: 'alpine.sh {0}', cxx: g++   , release_name: DDR5SPDEditor-linux-x86_64-qt6-alpine }
+          - { os: ubuntu-24.04 , shell: 'alpine.sh {0}', cxx: g++   , release_name: DDR5SPDEditor-linux-x86_64-qt6-alpine }
           - { os: windows-latest, shell: 'msys2 {0}'    , cxx: g++   , release_name: DDR5SPDEditor-win-x86_64-qt6.zip }
         build_type: [Release]
 

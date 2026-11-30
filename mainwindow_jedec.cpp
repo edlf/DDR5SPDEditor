@@ -56,12 +56,12 @@ const std::vector<JEDECTiming> jedecTimings = {
 void MainWindow::setupJEDECTab() {
   Accessor<DDR5SPD> jedec = [this]() -> DDR5SPD & { return *spd; };
 
-  connectCASLatencies(this, "", jedec);
-  connectVoltages(this, "JEDEC", jedec);
+  connectCASLatencies(ui->tabJEDEC, jedec);
+  connectVoltages(ui->tabJEDEC, jedec);
 
   for (const JEDECTiming &t : jedecTimings) {
-    auto *value = findWidget<QSpinBox>(this, QString("spinBox%1").arg(t.name), "");
-    auto *ticks = findWidget<QSpinBox>(this, QString("spinBox%1_Ticks").arg(t.name), "");
+    auto *value = findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1").arg(t.name));
+    auto *ticks = findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1_Ticks").arg(t.name));
 
     auto restore = [this, t, value, ticks] {
       value->setValue((spd->*t.get)());
@@ -84,7 +84,7 @@ void MainWindow::setupJEDECTab() {
     connect(ticks, &QSpinBox::editingFinished, this, restore);
 
     if (t.getLowerLimit != nullptr) {
-      auto *lowerLimit = findWidget<QSpinBox>(this, QString("spinBox%1_LCLK").arg(t.name), "");
+      auto *lowerLimit = findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1_LCLK").arg(t.name));
       connect(lowerLimit, &QSpinBox::valueChanged, this, [this, t](int v) { (spd->*t.setLowerLimit)(v); });
       connect(lowerLimit, &QSpinBox::editingFinished, this,
               [this, t, lowerLimit] { lowerLimit->setValue((spd->*t.getLowerLimit)()); });
@@ -102,17 +102,17 @@ void MainWindow::reloadJEDECTab() {
   ui->labelFrequencyValue->setText(frequencyStr);
   ui->labelMTValue->setText(mtStr);
 
-  reloadCASLatencies(this, "", *spd);
+  reloadCASLatencies(ui->tabJEDEC, *spd);
 
   for (const JEDECTiming &t : jedecTimings) {
-    findWidget<QSpinBox>(this, QString("spinBox%1").arg(t.name), "")->setValue((spd->*t.get)());
-    findWidget<QSpinBox>(this, QString("spinBox%1_Ticks").arg(t.name), "")->setValue((spd->*t.getTick)());
+    findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1").arg(t.name))->setValue((spd->*t.get)());
+    findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1_Ticks").arg(t.name))->setValue((spd->*t.getTick)());
     if (t.getLowerLimit != nullptr) {
-      findWidget<QSpinBox>(this, QString("spinBox%1_LCLK").arg(t.name), "")->setValue((spd->*t.getLowerLimit)());
+      findWidget<QSpinBox>(ui->tabJEDEC, QString("spinBox%1_LCLK").arg(t.name))->setValue((spd->*t.getLowerLimit)());
     }
   }
 
-  reloadVoltages(this, "JEDEC", *spd);
+  reloadVoltages(ui->tabJEDEC, *spd);
 }
 
 void MainWindow::on_spinMinCycleTime_valueChanged(int value) {

@@ -1,6 +1,7 @@
 #include <QSignalBlocker>
 #include <vector>
 
+#include "./ui_expoprofilewidget.h"
 #include "./ui_mainwindow.h"
 #include "mainwindow.h"
 #include "profiletab.h"
@@ -10,21 +11,22 @@ using namespace profiletab;
 void MainWindow::setupEXPOTabs() {
   using B = EXPO_Bundle;
   expoTabs = {
-      {"EXPO1", &B::profile1, &B::isEXPO1Enabled, &B::setEXPO1Enabled, ui->tabEXPO1, ui->actionExportEXPOProfile1, ui->actionImportEXPOProfile1},
-      {"EXPO2", &B::profile2, &B::isEXPO2Enabled, &B::setEXPO2Enabled, ui->tabEXPO2, ui->actionExportEXPOProfile2, ui->actionImportEXPOProfile2},
+      {&B::profile1, &B::isEXPO1Enabled, &B::setEXPO1Enabled, ui->tabEXPO1, ui->actionExportEXPOProfile1, ui->actionImportEXPOProfile1},
+      {&B::profile2, &B::isEXPO2Enabled, &B::setEXPO2Enabled, ui->tabEXPO2, ui->actionExportEXPOProfile2, ui->actionImportEXPOProfile2},
   };
 
   for (size_t i = 0; i < expoTabs.size(); i++) {
-    const EXPOTab &tab = expoTabs[i];
+    EXPOTab &tab = expoTabs[i];
+    tab.form = addProfileForm<Ui::EXPOProfileWidget>(tab.tab);
     Accessor<EXPO_Profile> profile = [this, i]() -> EXPO_Profile & { return expoProfile(expoTabs[i]); };
 
     connect(tab.exportProfile, &QAction::triggered, this, [this, i] { exportEXPOProfile(expoTabs[i]); });
     connect(tab.importProfile, &QAction::triggered, this, [this, i] { importEXPOProfile(expoTabs[i]); });
 
-    connect(findWidget<QCheckBox>(this, "cbEnabled", tab.suffix), &QCheckBox::toggled, this,
+    connect(findWidget<QCheckBox>(tab.form, "cbEnabled"), &QCheckBox::toggled, this,
             [this, i](bool value) { (spd->expoBundle.*expoTabs[i].setEnabled)(value); });
 
-    connectProfile(this, tab.suffix, profile);
+    connectProfile(tab.form, profile);
   }
 
   // "Copy XMP profile to EXPO profile" actions
@@ -60,8 +62,8 @@ void MainWindow::reloadEXPOTabs() {
 
 void MainWindow::reloadEXPOTab(const EXPOTab &tab) {
   if (spd->isEXPOPresent()) {
-    findWidget<QCheckBox>(this, "cbEnabled", tab.suffix)->setChecked((spd->expoBundle.*tab.isEnabled)());
-    reloadProfile(this, tab.suffix, expoProfile(tab));
+    findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked((spd->expoBundle.*tab.isEnabled)());
+    reloadProfile(tab.form, expoProfile(tab));
     return;
   }
 
@@ -74,8 +76,8 @@ void MainWindow::reloadEXPOTab(const EXPOTab &tab) {
   }
 
   EXPO_Profile empty;
-  findWidget<QCheckBox>(this, "cbEnabled", tab.suffix)->setChecked(false);
-  reloadProfile(this, tab.suffix, empty);
+  findWidget<QCheckBox>(tab.form, "cbEnabled")->setChecked(false);
+  reloadProfile(tab.form, empty);
 }
 
 void MainWindow::importEXPOProfile(const EXPOTab &tab) {

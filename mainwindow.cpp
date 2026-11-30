@@ -426,7 +426,7 @@ void MainWindow::clearUI() {
 
   // CAS
   for (int cl = profiletab::minCL; cl <= profiletab::maxCL; cl += 2) {
-    profiletab::findWidget<QCheckBox>(this, QString("cbCL%1").arg(cl), "")->setChecked(false);
+    profiletab::findWidget<QCheckBox>(ui->tabJEDEC, QString("cbCL%1").arg(cl))->setChecked(false);
   }
 
   ui->spinBoxtAA->setValue(0);

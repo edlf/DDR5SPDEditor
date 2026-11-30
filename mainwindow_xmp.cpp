@@ -2,6 +2,7 @@
 #include <QLineEdit>
 
 #include "./ui_mainwindow.h"
+#include "./ui_xmpprofilewidget.h"
 #include "ddr5spd_structs.h"
 #include "mainwindow.h"
 #include "profiletab.h"
@@ -43,21 +44,22 @@ CommandRate indexToCommandRate(int index) {
 void MainWindow::setupXMPTabs() {
   using B = XMP3_Bundle;
   xmpTabs = {
-      {"XMP1", &B::profile1, false, &B::isXMP1Enabled, &B::setXMP1Enabled, &B::getXMP1ProfileName, &B::setXMP1ProfileName,
+      {&B::profile1, false, &B::isXMP1Enabled, &B::setXMP1Enabled, &B::getXMP1ProfileName, &B::setXMP1ProfileName, nullptr,
        ui->tabXMPP1, ui->actionWipeProfile1, ui->actionLoadSampleProfile1, ui->actionExportProfile1, ui->actionImportProfile1},
-      {"XMP2", &B::profile2, false, &B::isXMP2Enabled, &B::setXMP2Enabled, &B::getXMP2ProfileName, &B::setXMP2ProfileName,
+      {&B::profile2, false, &B::isXMP2Enabled, &B::setXMP2Enabled, &B::getXMP2ProfileName, &B::setXMP2ProfileName, nullptr,
        ui->tabXMPP2, ui->actionWipeProfile2, ui->actionLoadSampleProfile2, ui->actionExportProfile2, ui->actionImportProfile2},
-      {"XMP3", &B::profile3, true, &B::isXMP3Enabled, &B::setXMP3Enabled, &B::getXMP3ProfileName, &B::setXMP3ProfileName,
+      {&B::profile3, true, &B::isXMP3Enabled, &B::setXMP3Enabled, &B::getXMP3ProfileName, &B::setXMP3ProfileName, nullptr,
        ui->tabXMPP3, ui->actionWipeProfile3, ui->actionLoadSampleProfile3, ui->actionExportProfile3, ui->actionImportProfile3},
-      {"XMPU1", &B::profileUser1, true, nullptr, nullptr, nullptr, nullptr,
+      {&B::profileUser1, true, nullptr, nullptr, nullptr, nullptr, "User Profile 1",
        ui->tabXMPU1, ui->actionWipeProfileU1, ui->actionLoadSampleProfileU1, ui->actionExportUserProfile1, ui->actionImportUserProfile1},
-      {"XMPU2", &B::profileUser2, false, nullptr, nullptr, nullptr, nullptr,
+      {&B::profileUser2, false, nullptr, nullptr, nullptr, nullptr, "User Profile 2",
        ui->tabXMPU2, ui->actionWipeProfileU2, ui->actionLoadSampleProfileU2, ui->actionExportUserProfile2, ui->actionImportUserProfile2},
   };
 
   for (size_t i = 0; i < xmpTabs.size(); i++) {
-    const XMPTab &tab = xmpTabs[i];
-    const QString &suffix = tab.suffix;
+    XMPTab &tab = xmpTabs[i];
+    tab.form = addProfileForm<Ui::XMPProfileWidget>(tab.tab);
+    QWidget *form = tab.form;
     Accessor<XMP3_Profile> profile = [this, i]() -> XMP3_Profile & { return xmpProfile(xmpTabs[i]); };
 
     // Menu actions
@@ -66,24 +68,34 @@ void MainWindow::setupXMPTabs() {
     connect(tab.exportProfile, &QAction::triggered, this, [this, i] { exportXMPProfile(xmpTabs[i]); });
     connect(tab.importProfile, &QAction::triggered, this, [this, i] { importXMPProfile(xmpTabs[i]); });
 
-    // Header (profiles 1-3 only)
-    if (tab.setEnabled != nullptr) {
-      auto *enabled = findWidget<QCheckBox>(this, "cbEnabled", suffix);
+    // Header: profiles 1-3 have an editable name and an enable bit, user
+    // profiles have neither.
+    if (tab.fixedName != nullptr) {
+      findWidget<QCheckBox>(form, "cbEnabled")->hide();
+      // Without the Enabled column, keep the fields at their old width
+      // instead of stretching across the header.
+      auto *header = findWidget<QWidget>(form, "headerLayoutWidget");
+      header->resize(361, header->height());
+      auto *name = findWidget<QLineEdit>(form, "leProfileName");
+      name->setReadOnly(true);
+      name->setText(tab.fixedName);
+    } else {
+      auto *enabled = findWidget<QCheckBox>(form, "cbEnabled");
       connect(enabled, &QCheckBox::toggled, this, [this, i](bool value) { (spd->xmpBundle.*xmpTabs[i].setEnabled)(value); });
 
-      auto *name = findWidget<QLineEdit>(this, "leProfileName", suffix);
+      auto *name = findWidget<QLineEdit>(form, "leProfileName");
       connect(name, &QLineEdit::editingFinished, this, [this, i, name] { (spd->xmpBundle.*xmpTabs[i].setName)(name->text().toStdString()); });
     }
 
     // Profile
-    connectProfile(this, suffix, profile);
-    connectCASLatencies(this, suffix, profile);
+    connectProfile(form, profile);
+    connectCASLatencies(form, profile);
 
-    connect(findWidget<QCheckBox>(this, "cbDynamicMemBoost", suffix), &QCheckBox::toggled, this,
+    connect(findWidget<QCheckBox>(form, "cbDynamicMemBoost"), &QCheckBox::toggled, this,
             [profile](bool value) { profile().setIntelDynamicMemoryBoost(value); });
-    connect(findWidget<QCheckBox>(this, "cbRealTimeMemOC", suffix), &QCheckBox::toggled, this,
+    connect(findWidget<QCheckBox>(form, "cbRealTimeMemOC"), &QCheckBox::toggled, this,
             [profile](bool value) { profile().setRealTimeMemoryFrequencyOC(value); });
-    connect(findWidget<QComboBox>(this, "cbCommandRate", suffix), &QComboBox::currentIndexChanged, this,
+    connect(findWidget<QComboBox>(form, "cbCommandRate"), &QComboBox::currentIndexChanged, this,
             [profile](int index) { profile().setCommandRate(indexToCommandRate(index)); });
   }
 }
@@ -103,22 +115,22 @@ void MainWindow::reloadXMPTab(const XMPTab &tab) {
     return;
   }
 
-  const QString &suffix = tab.suffix;
+  QWidget *form = tab.form;
 
   // XMP Header
   if (tab.isEnabled != nullptr) {
-    findWidget<QLineEdit>(this, "leProfileName", suffix)->setText(QString::fromStdString((spd->xmpBundle.*tab.getName)()));
-    findWidget<QCheckBox>(this, "cbEnabled", suffix)->setChecked((spd->xmpBundle.*tab.isEnabled)());
+    findWidget<QLineEdit>(form, "leProfileName")->setText(QString::fromStdString((spd->xmpBundle.*tab.getName)()));
+    findWidget<QCheckBox>(form, "cbEnabled")->setChecked((spd->xmpBundle.*tab.isEnabled)());
   }
 
   // XMP Profile
   XMP3_Profile &profile = xmpProfile(tab);
-  reloadProfile(this, suffix, profile);
-  reloadCASLatencies(this, suffix, profile);
+  reloadProfile(form, profile);
+  reloadCASLatencies(form, profile);
 
-  findWidget<QCheckBox>(this, "cbDynamicMemBoost", suffix)->setChecked(profile.getIntelDynamicMemoryBoost());
-  findWidget<QCheckBox>(this, "cbRealTimeMemOC", suffix)->setChecked(profile.getRealTimeMemoryFrequencyOC());
-  findWidget<QComboBox>(this, "cbCommandRate", suffix)->setCurrentIndex(commandRateToIndex(profile.getCommandRate()));
+  findWidget<QCheckBox>(form, "cbDynamicMemBoost")->setChecked(profile.getIntelDynamicMemoryBoost());
+  findWidget<QCheckBox>(form, "cbRealTimeMemOC")->setChecked(profile.getRealTimeMemoryFrequencyOC());
+  findWidget<QComboBox>(form, "cbCommandRate")->setCurrentIndex(commandRateToIndex(profile.getCommandRate()));
 }
 
 void MainWindow::wipeXMPProfile(const XMPTab &tab) {
