@@ -68,6 +68,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
   setupXMPTabs();
   setupEXPOTabs();
   setupModuleTab();
+  setupSpeedBinMenus();
+  setupCopyEXPOToXMPMenu();
 
   disableUI();
 }
@@ -289,11 +291,13 @@ void MainWindow::toggleUI(const bool status) {
 }
 
 void MainWindow::toggleXMPUI(const bool xmpPresent, const bool expoPresent) {
+  // Its targets (XMP 1, XMP 2, user profile 2) never overlap the EXPO block.
+  copyEXPOToXMPMenu->menuAction()->setEnabled(xmpPresent && expoPresent);
   for (const XMPTab& tab : xmpTabs) {
     // Tabs that overlap the EXPO block are off while EXPO owns those bytes.
     const bool disabled = !xmpPresent || (expoPresent && tab.overlapsEXPO);
     tab.tab->setDisabled(disabled);
-    for (QAction* action : {tab.actions.wipe, tab.actions.loadSample, tab.actions.exportProfile, tab.actions.importProfile}) {
+    for (QAction* action : {tab.actions.wipe, tab.actions.loadSample, tab.actions.exportProfile, tab.actions.importProfile, tab.actions.loadSpeedBin}) {
       action->setDisabled(disabled);
     }
   }
@@ -308,6 +312,7 @@ void MainWindow::toggleEXPOUI(const bool status) {
     tab.tab->setDisabled(disabled);
     tab.exportProfile->setDisabled(disabled);
     tab.importProfile->setDisabled(disabled);
+    tab.loadSpeedBin->setDisabled(disabled);
   }
 
   ui->actionCopyXMP1ToExpo1->setDisabled(disabled);

@@ -184,8 +184,9 @@ class XMP3_Bundle {
 
 // Builds an XMP profile from an EXPO profile: voltages, cycle time and
 // timings are copied, VMEMCtrl is set to 1.1 V, the CL that tAA rounds to (made
-// even) is marked supported, and the lower clock limits get typical values.
-// Not wired to any UI action yet.
+// even) is marked supported, the command rate is 2N and the lower clock limits
+// get typical values. Throws std::invalid_argument for an empty profile (no
+// cycle time) or if that CL is outside CL20-98, which XMP can't mark.
 ddr5_structs::XMP_ProfileStruct xmpProfileFromEXPO(const ddr5_structs::EXPO_ProfileStruct& expo);
 
 #endif  // XMP3_H

@@ -75,13 +75,13 @@ unsigned short TicksToNanosecondsDDR5(const unsigned int ticks, const unsigned i
 
 void SetCLSupportedDDR5(ddr5_structs::CAS& clSupported, unsigned short cl, bool supported) {
   // All valid CAS latencies are even numbers between 20 and 98
-  if ((cl < 20) || (cl > 98) || (cl % 2 != 0)) {
+  if ((cl < ddr5_structs::minCASLatency) || (cl > ddr5_structs::maxCASLatency) || (cl % 2 != 0)) {
     return;
   }
 
   unsigned int mask[] = {1, 2, 4, 8, 16, 32, 64, 128};
 
-  const int offset = 20;
+  const int offset = ddr5_structs::minCASLatency;
   int       bit = (cl - offset) / 2;
 
   if (cl >= 20 && cl <= 34) {
@@ -126,11 +126,11 @@ bool IsCLSupportedDDR5(const ddr5_structs::CAS& clSupported, unsigned short cl) 
   unsigned int mask[] = {1, 2, 4, 8, 16, 32, 64, 128};
 
   // All valid CAS latencies are even numbers between 20 and 98
-  if (cl < 20 || cl > 98 || (cl % 2 != 0)) {
+  if (cl < ddr5_structs::minCASLatency || cl > ddr5_structs::maxCASLatency || (cl % 2 != 0)) {
     return false;
   }
 
-  const int offset = 20;
+  const int offset = ddr5_structs::minCASLatency;
   int       bit = (cl - offset) / 2;
 
   if (cl >= 20 && cl <= 34) {

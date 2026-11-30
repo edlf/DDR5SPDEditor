@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -237,6 +238,88 @@ TEST(ApplySpeedBin, EveryBinLoadsWithConsistentTicks)
     // The JEDEC limit on tFAW is 32 clocks (1K page).
     EXPECT_EQ(spd->gettFAW_lowerLimit(), 32) << bin.name;
   }
+}
+
+// Loading a bin into an XMP or EXPO profile. The sample is a x8, 16 Gb module.
+class SpeedBinIntoProfile : public testing::Test {
+ protected:
+  std::unique_ptr<DDR5SPD> module = loadSample("Sample DDR5 5600 - XMP Only.spd");
+  const SpeedBin&          bin = findBin("6400B", SpeedBinPackage::Monolithic);
+  XMP3_Profile&            xmp = module->xmpBundle.profile2;
+  EXPO_ProfileStruct       expoBytes{};
+  EXPO_Profile             expo{expoBytes};
+};
+
+TEST_F(SpeedBinIntoProfile, XMPGetsTheBinsTimings) {
+  applySpeedBin(xmp, bin, *module);
+  EXPECT_EQ(xmp.getMinCycleTime(), bin.tCKmin);
+  EXPECT_EQ(xmp.gettAA(), bin.tAA);
+  EXPECT_EQ(xmp.gettRC(), bin.tRC);
+  EXPECT_EQ(xmp.gettWR(), bin.tWR);
+}
+
+TEST_F(SpeedBinIntoProfile, XMPGetsTheBinsCASLatencies) {
+  applySpeedBin(xmp, bin, *module);
+  const CAS binLatencies{bin.casLatencies[0], bin.casLatencies[1], bin.casLatencies[2], bin.casLatencies[3], bin.casLatencies[4]};
+  for (unsigned short cl = minCASLatency; cl <= maxCASLatency; cl += 2) {
+    EXPECT_EQ(xmp.getCLSupported(cl), utilities::IsCLSupportedDDR5(binLatencies, cl)) << "CL" << cl;
+  }
+}
+
+TEST_F(SpeedBinIntoProfile, XMPGetsTheGradesLowerLimits) {
+  applySpeedBin(xmp, bin, *module);
+  const LowerLimitTimings* lower = findLowerLimitTimings(bin.grade, bin.package);
+  ASSERT_NE(lower, nullptr);
+  EXPECT_EQ(xmp.gettRRD_L(), lower->tRRD_L_1K.ps);  // x8: 1K page
+  EXPECT_EQ(xmp.gettRRD_L_lowerLimit(), lower->tRRD_L_1K.nCK);
+  EXPECT_EQ(xmp.gettRTP(), lower->tRTP.ps);
+  EXPECT_EQ(xmp.gettRTP_lowerLimit(), lower->tRTP.nCK);
+}
+
+TEST_F(SpeedBinIntoProfile, XMPGetsTheModulesRefreshTimes) {
+  const SpeedBinResult  result = applySpeedBin(xmp, bin, *module);
+  const RefreshTimings* refresh = findRefreshTimings(16, bin.package);
+  ASSERT_NE(refresh, nullptr);
+  EXPECT_TRUE(result.refreshTimingsSet);
+  EXPECT_EQ(xmp.gettRFC1(), refresh->tRFC1_slr);
+  EXPECT_EQ(xmp.gettRFC(), refresh->tRFCsb_slr);
+}
+
+TEST_F(SpeedBinIntoProfile, XMPGetsJEDECVoltages) {
+  applySpeedBin(xmp, bin, *module);
+  EXPECT_EQ(xmp.getVDD(), 110);
+  EXPECT_EQ(xmp.getVDDQ(), 110);
+  EXPECT_EQ(xmp.getVPP(), 180);
+  EXPECT_EQ(xmp.getVMEMCtrl(), 110);
+}
+
+TEST_F(SpeedBinIntoProfile, XMPKeepsItsCommandRate) {
+  xmp.setCommandRate(CommandRate::_1n);
+  applySpeedBin(xmp, bin, *module);
+  EXPECT_EQ(xmp.getCommandRate(), CommandRate::_1n);
+}
+
+TEST_F(SpeedBinIntoProfile, EXPOGetsTheBinsTimings) {
+  applySpeedBin(expo, bin, *module);
+  const LowerLimitTimings* lower = findLowerLimitTimings(bin.grade, bin.package);
+  ASSERT_NE(lower, nullptr);
+  EXPECT_EQ(expo.getMinCycleTime(), bin.tCKmin);
+  EXPECT_EQ(expo.gettAA(), bin.tAA);
+  EXPECT_EQ(expo.gettFAW(), lower->tFAW_1K.ps);
+  EXPECT_EQ(expo.gettRFC2(), findRefreshTimings(16, bin.package)->tRFC2_slr);
+}
+
+TEST_F(SpeedBinIntoProfile, EXPOGetsJEDECVoltages) {
+  applySpeedBin(expo, bin, *module);
+  EXPECT_EQ(expo.getVDD(), 110);
+  EXPECT_EQ(expo.getVDDQ(), 110);
+  EXPECT_EQ(expo.getVPP(), 180);
+}
+
+TEST_F(SpeedBinIntoProfile, LeavesTheJEDECSectionAlone) {
+  const std::vector<unsigned char> before(bytesOf(*module), bytesOf(*module) + 448);
+  applySpeedBin(xmp, bin, *module);
+  EXPECT_EQ(std::memcmp(before.data(), bytesOf(*module), before.size()), 0);
 }
 
 }  // namespace

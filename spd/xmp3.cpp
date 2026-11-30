@@ -1,6 +1,8 @@
 #include "xmp3.h"
 
 #include <cstring>
+#include <stdexcept>
+#include <string>
 
 #include "utilities.h"
 
@@ -573,12 +575,20 @@ XMP_ProfileStruct xmpProfileFromEXPO(const EXPO_ProfileStruct& expo) {
   result.vmemctrl = utilities::ConvertVoltageToByteDDR5(110);
   result.minCycleTime = expo.minCycleTime;
 
+  if (expo.minCycleTime == 0) {
+    throw std::invalid_argument("The EXPO profile is empty: it has no cycle time");
+  }
   // CAS latencies are even, so round tAA's tick count up to an even CL.
   unsigned short cl = utilities::TimeToTicksDDR5(expo.tAA, expo.minCycleTime);
-  if (cl % 2 != 0) {
-    cl++;
+  cl += cl % 2;
+  if (cl < minCASLatency || cl > maxCASLatency) {
+    throw std::invalid_argument("The EXPO profile's tAA (" + std::to_string(expo.tAA) + " ps at " + std::to_string(expo.minCycleTime) + " ps) is CL" +
+                                std::to_string(cl) + ", outside the CL" + std::to_string(minCASLatency) + "-" + std::to_string(maxCASLatency) +
+                                " an XMP profile can mark");
   }
   utilities::SetCLSupportedDDR5(result.clSupported, cl, true);
+  // EXPO has no command rate; use the XMP sample profile's.
+  XMP3_Profile(result).setCommandRate(CommandRate::_2n);
 
   result.tAA = expo.tAA;
   result.tRCD = expo.tRCD;

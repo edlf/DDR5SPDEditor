@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <stdexcept>
 
 #include "utilities.h"
 
@@ -814,6 +815,9 @@ DeviceInfo DDR5SPD::getThermalSensors() const {
 }
 
 DeviceInfo DDR5SPD::getClockDriver() const {
+  if (!usesUnbufferedAnnex()) {
+    return {};
+  }
   return deviceInfo(spdStruct.clockDriver);
 }
 
@@ -902,12 +906,33 @@ void DDR5SPD::setDRAMRows(const unsigned short rows) {
   setBits(spdStruct.dimmAttributes, 0, 2, code & 0x3);
 }
 
+// Byte 3: the overlay schemas in JESD400-5D section 4.
+bool DDR5SPD::usesUnbufferedAnnex() const {
+  const FormFactor formFactor = getFormFactor();
+  const bool       unbuffered = formFactor == FormFactor::UDIMM || formFactor == FormFactor::SODIMM || hasClockDriver();
+  return unbuffered && getHybridMedia() == HybridMedia::None;
+}
+
+bool DDR5SPD::hasClockDriver() const {
+  const FormFactor formFactor = getFormFactor();
+  const bool       clocked = formFactor == FormFactor::CUDIMM || formFactor == FormFactor::CSODIMM;
+  return clocked && getHybridMedia() == HybridMedia::None;
+}
+
+void DDR5SPD::requireClockDriver(const char* field) const {
+  if (!hasClockDriver()) {
+    throw std::logic_error(std::string(field) + " only exists on CUDIMM and CSODIMM modules; module type code is " +
+                           std::to_string(spdStruct.moduleType & 0xF) + ", hybrid code " + std::to_string(spdStruct.moduleType >> 4));
+  }
+}
+
 // Bytes 244-246. In byte 244 a set bit disables the output.
 bool DDR5SPD::isQCKOutputEnabled(const QCKOutput output) const {
   return !utilities::GetBit(spdStruct.ckdConfiguration, 4 + qckIndex(output));
 }
 
 void DDR5SPD::setQCKOutputEnabled(const QCKOutput output, const bool enabled) {
+  requireClockDriver("QCK output enable (byte 244)");
   utilities::SetBit(spdStruct.ckdConfiguration, 4 + qckIndex(output), !enabled);
 }
 
@@ -916,6 +941,7 @@ QCKDriveStrength DDR5SPD::getQCKDriveStrength(const QCKOutput output) const {
 }
 
 void DDR5SPD::setQCKDriveStrength(const QCKOutput output, const QCKDriveStrength value) {
+  requireClockDriver("QCK drive strength (byte 245)");
   setBits(spdStruct.ckdQckDriveStrength, 2 * qckIndex(output), 2, static_cast<unsigned int>(value));
 }
 
@@ -925,6 +951,7 @@ QCKSlewRate DDR5SPD::getQCKSlewRate(const bool channelB) const {
 }
 
 void DDR5SPD::setQCKSlewRate(const bool channelB, const QCKSlewRate value) {
+  requireClockDriver("QCK slew rate (byte 246)");
   if (value != QCKSlewRate::Reserved) {
     setBits(spdStruct.ckdQckSlewRate, channelB ? 4 : 0, 2, static_cast<unsigned int>(value));
   }

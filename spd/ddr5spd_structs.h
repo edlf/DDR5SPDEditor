@@ -18,6 +18,9 @@ constexpr size_t jedecBlockSize = 0x200;
 constexpr size_t XMPHeaderSize = 0x40;
 constexpr size_t XMPProfileSize = 0x40;
 constexpr size_t maxXmpProfileName = 16;
+// The CAS latencies the 5-byte CL masks (JEDEC and XMP) can mark, even values only.
+constexpr unsigned short minCASLatency = 20;
+constexpr unsigned short maxCASLatency = 98;
 
 constexpr char         XMPHeaderMagic[] = {0x0C, 0x4A};
 constexpr char         XMPHeaderVersion = 0x30;

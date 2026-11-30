@@ -98,16 +98,6 @@ int comboIndex(E value, E reserved) {
   return value == reserved ? -1 : static_cast<int>(value);
 }
 
-// Bytes 240-447 follow the unbuffered annex (A.2) for these module types;
-// only the clocked ones have a clock driver.
-bool usesUnbufferedAnnex(FormFactor formFactor) {
-  return formFactor == FormFactor::UDIMM || formFactor == FormFactor::SODIMM || formFactor == FormFactor::CUDIMM || formFactor == FormFactor::CSODIMM;
-}
-
-bool hasClockDriver(FormFactor formFactor) {
-  return formFactor == FormFactor::CUDIMM || formFactor == FormFactor::CSODIMM;
-}
-
 // Manufacturer ID bytes in SPD order (JEP106: continuation count, then code).
 QString manufacturerText(unsigned short id) {
   return QString("%1 %2").arg(id & 0xFF, 2, 16, QChar('0')).arg(id >> 8, 2, 16, QChar('0')).toUpper();
@@ -151,7 +141,12 @@ void MainWindow::setupModuleTab() {
     if (index < 0 || index >= static_cast<int>(formFactorComboItems.size())) {
       return;
     }
+    const FormFactor previous = spd->getFormFactor();
+    const bool       wasUnbuffered = spd->usesUnbufferedAnnex();
     spd->setFormFactor(formFactorComboItems[index]);
+    if (!confirmModuleAnnexChange(wasUnbuffered)) {
+      spd->setFormFactor(previous);
+    }
     refreshCombo(formFactor, indexOf(formFactorComboItems, spd->getFormFactor()));
     updateModuleTypeDependentFields();
   });
@@ -206,8 +201,19 @@ void MainWindow::setupModuleTab() {
   connect(findWidget<QComboBox>(moduleForm, "cbDCAType"), &QComboBox::currentIndexChanged, this, [this](int index) {
     if (index >= 0) spd->setDCAType(static_cast<DCAType>(index));
   });
-  connect(findWidget<QComboBox>(moduleForm, "cbHybridMedia"), &QComboBox::currentIndexChanged, this, [this](int index) {
-    if (index >= 0) spd->setHybridMedia(static_cast<HybridMedia>(index));
+  auto* hybridMedia = findWidget<QComboBox>(moduleForm, "cbHybridMedia");
+  connect(hybridMedia, &QComboBox::currentIndexChanged, this, [this, hybridMedia, refreshCombo](int index) {
+    if (index < 0) {
+      return;
+    }
+    const HybridMedia previous = spd->getHybridMedia();
+    const bool        wasUnbuffered = spd->usesUnbufferedAnnex();
+    spd->setHybridMedia(static_cast<HybridMedia>(index));
+    if (!confirmModuleAnnexChange(wasUnbuffered)) {
+      spd->setHybridMedia(previous);
+    }
+    refreshCombo(hybridMedia, comboIndex(spd->getHybridMedia(), HybridMedia::Reserved));
+    updateModuleTypeDependentFields();
   });
   connect(findWidget<QComboBox>(moduleForm, "cbTemperatureRange"), &QComboBox::currentIndexChanged, this, [this](int index) {
     if (index >= 0 && index < static_cast<int>(operatingTemperatureRangeMap.size())) {
@@ -266,13 +272,6 @@ void MainWindow::reloadModuleTab() {
       ->setCurrentIndex(comboIndex(spd->getOperatingTemperatureRange(), OperatingTemperatureRange::Reserved));
   findWidget<QComboBox>(moduleForm, "cbDRAMRows")->setCurrentIndex(static_cast<int>(spd->getDRAMRows()) - 1);  // 0 rows (undefined) -> -1
 
-  for (const QCKOutputWidgets& qck : qckOutputs) {
-    findWidget<QCheckBox>(moduleForm, QString("cbEnabled_%1").arg(qck.suffix))->setChecked(spd->isQCKOutputEnabled(qck.output));
-    findWidget<QComboBox>(moduleForm, QString("cbDrive_%1").arg(qck.suffix))->setCurrentIndex(static_cast<int>(spd->getQCKDriveStrength(qck.output)));
-  }
-  findWidget<QComboBox>(moduleForm, "cbSlewRate_A")->setCurrentIndex(comboIndex(spd->getQCKSlewRate(false), QCKSlewRate::Reserved));
-  findWidget<QComboBox>(moduleForm, "cbSlewRate_B")->setCurrentIndex(comboIndex(spd->getQCKSlewRate(true), QCKSlewRate::Reserved));
-
   // Support devices (read-only): part, revision and JEP106 manufacturer ID bytes.
   const DeviceInfo hub = spd->getSPDHub();
   findWidget<QLabel>(moduleForm, "lSPDHubValue")->setText(deviceText(hub, spdHubTypeName, hub.installed));
@@ -293,9 +292,38 @@ void MainWindow::reloadModuleTab() {
 // Bytes 240-447 mean different things per module type (e.g. RCD settings on
 // an RDIMM), so the clock driver fields only apply to unbuffered annex types.
 void MainWindow::updateModuleTypeDependentFields() {
-  const FormFactor formFactor = spd->getFormFactor();
   const DeviceInfo ckd = spd->getClockDriver();
   findWidget<QLabel>(moduleForm, "lClockDriverValue")
-      ->setText(usesUnbufferedAnnex(formFactor) ? deviceText(ckd, clockDriverTypeName, ckd.installed) : tr("Not applicable to this module type"));
-  findWidget<QGroupBox>(moduleForm, "groupBoxClockDriver")->setEnabled(hasClockDriver(formFactor));
+      ->setText(spd->usesUnbufferedAnnex() ? deviceText(ckd, clockDriverTypeName, ckd.installed) : tr("Not applicable to this module type"));
+  auto* clockDriverGroup = findWidget<QGroupBox>(moduleForm, "groupBoxClockDriver");
+  clockDriverGroup->setEnabled(spd->hasClockDriver());
+  showQCKSettings(clockDriverGroup);
+}
+
+// Without a clock driver, bytes 244-246 aren't QCK settings, so the controls
+// are left blank instead of showing another annex's bytes.
+void MainWindow::showQCKSettings(QGroupBox* clockDriverGroup) {
+  const auto blocked = blockSignalsIn(clockDriverGroup);
+  const bool known = spd->hasClockDriver();
+  for (const QCKOutputWidgets& qck : qckOutputs) {
+    findWidget<QCheckBox>(moduleForm, QString("cbEnabled_%1").arg(qck.suffix))->setChecked(known && spd->isQCKOutputEnabled(qck.output));
+    findWidget<QComboBox>(moduleForm, QString("cbDrive_%1").arg(qck.suffix))
+        ->setCurrentIndex(known ? static_cast<int>(spd->getQCKDriveStrength(qck.output)) : -1);
+  }
+  findWidget<QComboBox>(moduleForm, "cbSlewRate_A")->setCurrentIndex(known ? comboIndex(spd->getQCKSlewRate(false), QCKSlewRate::Reserved) : -1);
+  findWidget<QComboBox>(moduleForm, "cbSlewRate_B")->setCurrentIndex(known ? comboIndex(spd->getQCKSlewRate(true), QCKSlewRate::Reserved) : -1);
+}
+
+// Bytes 240-447 aren't converted when byte 3 changes, so moving between the
+// unbuffered annex and another one reinterprets them. Returns false to cancel.
+bool MainWindow::confirmModuleAnnexChange(const bool wasUnbuffered) {
+  if (spd->usesUnbufferedAnnex() == wasUnbuffered) {
+    return true;
+  }
+  const QMessageBox::StandardButton answer = QMessageBox::question(
+      this, tr("Change module type"),
+      tr("Bytes 240-447 hold settings specific to the module type (for example RDIMM register and data buffer settings) and are not converted.\n"
+         "After this change they will be read with a different layout. Change the module type anyway?"),
+      QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+  return answer == QMessageBox::Yes;
 }

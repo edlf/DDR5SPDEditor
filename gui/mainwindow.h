@@ -5,6 +5,7 @@
 #include <QMainWindow>
 #include <QMessageBox>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -12,6 +13,8 @@
 
 #include "ddr5spd.h"
 #include "speedbins.h"
+
+class QGroupBox;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -71,6 +74,7 @@ class MainWindow : public QMainWindow {
     QAction* loadSample;
     QAction* exportProfile;
     QAction* importProfile;
+    QAction* loadSpeedBin = nullptr;  // its submenu, created in setupSpeedBinMenus()
   };
 
   struct XMPTab {
@@ -95,17 +99,28 @@ class MainWindow : public QMainWindow {
     QWidget* tab;
     QAction* exportProfile;
     QAction* importProfile;
-    QWidget* form = nullptr;  // created in setupEXPOTabs()
+    QAction* loadSpeedBin = nullptr;  // its submenu, created in setupSpeedBinMenus()
+    QWidget* form = nullptr;          // created in setupEXPOTabs()
   };
 
   void setupJEDECTab();
-  void setupSpeedBinMenu();
-  void loadSpeedBin(const ddr5_speedbins::SpeedBin&);
-  void setupXMPTabs();
-  void setupEXPOTabs();
-  void setupModuleTab();
-  void reloadModuleTab();
-  void updateModuleTypeDependentFields();
+  using SpeedBinLoader = std::function<void(const ddr5_speedbins::SpeedBin&)>;
+  void    setupSpeedBinMenus();
+  void    addSpeedBinMenu(QMenu* menu, const SpeedBinLoader& load);
+  void    loadSpeedBin(const ddr5_speedbins::SpeedBin&);
+  void    loadSpeedBinIntoXMP(const XMPTab&, const ddr5_speedbins::SpeedBin&);
+  void    loadSpeedBinIntoEXPO(const EXPOTab&, const ddr5_speedbins::SpeedBin&);
+  void    showSpeedBinResult(const ddr5_speedbins::SpeedBin&, const ddr5_speedbins::SpeedBinResult&);
+  void    setupCopyEXPOToXMPMenu();
+  void    copyEXPOToXMP(const XMPTab& target, EXPO_Profile EXPO_Bundle::*source);
+  QString tabTitle(const QWidget* tab) const;
+  void    setupXMPTabs();
+  void    setupEXPOTabs();
+  void    setupModuleTab();
+  void    reloadModuleTab();
+  void    updateModuleTypeDependentFields();
+  void    showQCKSettings(QGroupBox* clockDriverGroup);
+  bool    confirmModuleAnnexChange(const bool wasUnbuffered);
 
   XMP3_Profile& xmpProfile(const XMPTab&);
   EXPO_Profile& expoProfile(const EXPOTab&);
@@ -144,8 +159,9 @@ class MainWindow : public QMainWindow {
 
   std::vector<XMPTab>  xmpTabs;
   std::vector<EXPOTab> expoTabs;
-  QWidget*             moduleForm = nullptr;
-  QMenu*               jedecMenu = nullptr;  // "JEDEC" menu with the speed bin presets  // moduledetailswidget.ui, created in setupModuleTab()
+  QWidget*             moduleForm = nullptr;         // moduledetailswidget.ui, created in setupModuleTab()
+  QMenu*               jedecMenu = nullptr;          // "JEDEC" menu with the speed bin presets
+  QMenu*               copyEXPOToXMPMenu = nullptr;  // XMP > Copy EXPO profile to XMP
 
   std::unique_ptr<DDR5SPD> spd;  // the open file; empty when none is open
   Ui::MainWindow*          ui;

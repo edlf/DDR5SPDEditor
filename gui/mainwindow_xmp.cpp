@@ -1,5 +1,6 @@
 #include <QComboBox>
 #include <QLineEdit>
+#include <stdexcept>
 
 #include "./ui_mainwindow.h"
 #include "./ui_xmpprofilewidget.h"
@@ -182,4 +183,37 @@ void MainWindow::exportXMPProfile(const XMPTab& tab) {
   }
 
   writeXMPProfileFile(xmpProfile(tab).getCopy());
+}
+
+// XMP > Copy EXPO profile to XMP > "EXPO <n> to <XMP tab>", for the XMP
+// profiles that never share their bytes with the EXPO block.
+void MainWindow::setupCopyEXPOToXMPMenu() {
+  copyEXPOToXMPMenu = new QMenu(tr("Copy EXPO profile to XMP"), ui->menuXMP);
+  ui->menuXMP->addSeparator();
+  ui->menuXMP->addMenu(copyEXPOToXMPMenu);
+  for (size_t targetIndex = 0; targetIndex < xmpTabs.size(); targetIndex++) {
+    if (xmpTabs[targetIndex].overlapsEXPO) {
+      continue;
+    }
+    for (const EXPOTab& source : expoTabs) {
+      QAction*     action = copyEXPOToXMPMenu->addAction(tr("%1 to %2").arg(tabTitle(source.tab), tabTitle(xmpTabs[targetIndex].tab)));
+      EXPO_Profile EXPO_Bundle::*profile = source.profile;
+      connect(action, &QAction::triggered, this, [this, targetIndex, profile] { copyEXPOToXMP(xmpTabs[targetIndex], profile); });
+    }
+    copyEXPOToXMPMenu->addSeparator();
+  }
+}
+
+void MainWindow::copyEXPOToXMP(const XMPTab& target, EXPO_Profile EXPO_Bundle::*source) {
+  if (spd == nullptr || !checkEXPOPresent()) {
+    return;
+  }
+
+  try {
+    xmpProfile(target).import(xmpProfileFromEXPO((spd->expoBundle.*source).getCopy()));
+  } catch (const std::invalid_argument& error) {
+    showError(tr("Couldn't copy the EXPO profile."), error);
+    return;
+  }
+  reloadUI();
 }

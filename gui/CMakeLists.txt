@@ -13,6 +13,7 @@ qt_add_executable(DDR5SPDEditor
     mainwindow_xmp.cpp
     mainwindow_expo.cpp
     mainwindow_module.cpp
+    mainwindow_speedbins.cpp
     profiletab.h
     timingedit.h timingedit.cpp
     caslatencyedit.h caslatencyedit.cpp

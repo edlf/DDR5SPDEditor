@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,28 @@ using namespace ddr5_structs;
 using namespace test_helpers;
 
 namespace {
+
+std::unique_ptr<DDR5SPD> moduleSPD(FormFactor formFactor) {
+  auto spd = emptySPD();
+  spd->setFormFactor(formFactor);
+  return spd;
+}
+
+// Annex A.3 bytes 240-256 of an RDIMM: RCD and data buffer IDs, RCD-RW08~0F
+// and DB-RW86, all non-zero so any overwrite shows.
+std::unique_ptr<DDR5SPD> rdimmWithRegisterBytes() {
+  auto           spd = moduleSPD(FormFactor::RDIMM);
+  unsigned char* b = bytesOf(*spd);
+  for (size_t offset = 240; offset <= 256; offset++) {
+    b[offset] = static_cast<unsigned char>(0xA0 + offset - 240);
+  }
+  return spd;
+}
+
+std::vector<unsigned char> moduleSpecificBytes(const DDR5SPD& spd) {
+  const unsigned char* b = bytesOf(spd);
+  return {b + 240, b + 448};
+}
 
 // ---------------------------------------------------------------------------
 // Layout of the bytes that used to be reserved in the struct.
@@ -308,7 +331,7 @@ TEST(SpecDevices, TypeNames)
 
 TEST(SpecDevices, ClockDriver)
 {
-  auto           spd = emptySPD();
+  auto           spd = moduleSPD(FormFactor::CUDIMM);
   unsigned char* b = bytesOf(*spd);
   b[240] = 0x86;
   b[241] = 0x32;
@@ -386,7 +409,7 @@ TEST(SpecClockDriver, OutputEnableBits)
   // Byte 244 bits 4-7: QCK0_A, QCK1_A, QCK0_B, QCK1_B; a set bit disables.
   const QCKOutput outputs[] = {QCKOutput::QCK0_A, QCKOutput::QCK1_A, QCKOutput::QCK0_B, QCKOutput::QCK1_B};
   for (int outputIndex = 0; outputIndex < 4; outputIndex++) {
-    auto spd = emptySPD();
+    auto spd = moduleSPD(FormFactor::CUDIMM);
     EXPECT_TRUE(spd->isQCKOutputEnabled(outputs[outputIndex]));
     spd->setQCKOutputEnabled(outputs[outputIndex], false);
     EXPECT_EQ(bytesOf(*spd)[244], 1 << (4 + outputIndex));
@@ -399,7 +422,7 @@ TEST(SpecClockDriver, OutputEnableBits)
 TEST(SpecClockDriver, DriveStrengthPerOutput)
 {
   // Byte 245: bits 1-0 QCK0_A, 3-2 QCK1_A, 5-4 QCK0_B, 7-6 QCK1_B.
-  auto spd = emptySPD();
+  auto spd = moduleSPD(FormFactor::CSODIMM);
   spd->setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Moderate);
   spd->setQCKDriveStrength(QCKOutput::QCK1_A, QCKDriveStrength::Strong);
   spd->setQCKDriveStrength(QCKOutput::QCK0_B, QCKDriveStrength::Weak);
@@ -412,7 +435,7 @@ TEST(SpecClockDriver, DriveStrengthPerOutput)
 TEST(SpecClockDriver, SlewRatePerChannel)
 {
   // Byte 246: bits 1-0 channel A, bits 5-4 channel B; codes 2-3 reserved.
-  auto spd = emptySPD();
+  auto spd = moduleSPD(FormFactor::CUDIMM);
   spd->setQCKSlewRate(false, QCKSlewRate::Fast);
   EXPECT_EQ(bytesOf(*spd)[246], 0x01);
   spd->setQCKSlewRate(true, QCKSlewRate::Fast);
@@ -424,6 +447,84 @@ TEST(SpecClockDriver, SlewRatePerChannel)
   EXPECT_EQ(spd->getQCKSlewRate(false), QCKSlewRate::Reserved);
   spd->setQCKSlewRate(false, QCKSlewRate::Reserved);  // ignored
   EXPECT_EQ(bytesOf(*spd)[246], 0x02);
+}
+
+// ---------------------------------------------------------------------------
+// Section 4 overlay schemas: bytes 240-447 only hold clock driver settings on
+// CUDIMM/CSODIMM, so other module types keep their own annex bytes intact.
+// ---------------------------------------------------------------------------
+
+TEST(SpecModuleAnnex, UnbufferedTypesUseAnnexA2)
+{
+  for (const FormFactor formFactor : {FormFactor::UDIMM, FormFactor::SODIMM, FormFactor::CUDIMM, FormFactor::CSODIMM}) {
+    EXPECT_TRUE(moduleSPD(formFactor)->usesUnbufferedAnnex());
+  }
+}
+
+TEST(SpecModuleAnnex, RegisteredAndOtherTypesDoNotUseAnnexA2)
+{
+  for (const FormFactor formFactor :
+       {FormFactor::RDIMM, FormFactor::LRDIMM, FormFactor::MRDIMM, FormFactor::DDIMM, FormFactor::CAMM2, FormFactor::Solder_down, FormFactor::Reserved}) {
+    EXPECT_FALSE(moduleSPD(formFactor)->usesUnbufferedAnnex());
+  }
+}
+
+TEST(SpecModuleAnnex, OnlyClockedUnbufferedTypesHaveClockDriver)
+{
+  EXPECT_TRUE(moduleSPD(FormFactor::CUDIMM)->hasClockDriver());
+  EXPECT_TRUE(moduleSPD(FormFactor::CSODIMM)->hasClockDriver());
+  EXPECT_FALSE(moduleSPD(FormFactor::UDIMM)->hasClockDriver());
+  EXPECT_FALSE(moduleSPD(FormFactor::RDIMM)->hasClockDriver());
+}
+
+TEST(SpecModuleAnnex, HybridCUDIMMUsesHybridAnnex)
+{
+  auto spd = moduleSPD(FormFactor::CUDIMM);
+  spd->setHybridMedia(HybridMedia::NVDIMM_N);
+  EXPECT_FALSE(spd->usesUnbufferedAnnex());
+  EXPECT_FALSE(spd->hasClockDriver());
+}
+
+TEST(SpecModuleAnnex, RDIMMRegisterIsNotReportedAsClockDriver)
+{
+  auto spd = rdimmWithRegisterBytes();
+  bytesOf(*spd)[242] = 0x80;  // RCD device type, installed
+  EXPECT_FALSE(spd->getClockDriver().installed);
+}
+
+TEST(SpecModuleAnnex, QCKSettersThrowOnRDIMM)
+{
+  auto spd = rdimmWithRegisterBytes();
+  EXPECT_THROW(spd->setQCKOutputEnabled(QCKOutput::QCK0_A, false), std::logic_error);
+  EXPECT_THROW(spd->setQCKDriveStrength(QCKOutput::QCK1_B, QCKDriveStrength::Strong), std::logic_error);
+  EXPECT_THROW(spd->setQCKSlewRate(true, QCKSlewRate::Fast), std::logic_error);
+}
+
+TEST(SpecModuleAnnex, RejectedQCKWritesLeaveRDIMMBytesUnchanged)
+{
+  auto                             spd = rdimmWithRegisterBytes();
+  const std::vector<unsigned char> before = moduleSpecificBytes(*spd);
+  EXPECT_ANY_THROW(spd->setQCKOutputEnabled(QCKOutput::QCK0_A, false));
+  EXPECT_ANY_THROW(spd->setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Weak));
+  EXPECT_ANY_THROW(spd->setQCKSlewRate(false, QCKSlewRate::Fast));
+  EXPECT_EQ(moduleSpecificBytes(*spd), before);
+}
+
+TEST(SpecModuleAnnex, QCKSettersThrowOnPlainUDIMM)
+{
+  auto spd = moduleSPD(FormFactor::UDIMM);
+  EXPECT_THROW(spd->setQCKDriveStrength(QCKOutput::QCK0_A, QCKDriveStrength::Moderate), std::logic_error);
+}
+
+TEST(SpecModuleAnnex, RDIMMBytesSurviveSaveAndReload)
+{
+  auto                             spd = rdimmWithRegisterBytes();
+  const std::vector<unsigned char> before = moduleSpecificBytes(*spd);
+  SPDLoadError                     error = SPDLoadError::None;
+  bytesOf(*spd)[2] = 0x12;  // DDR5, so the bytes load back
+  const auto reloaded = DDR5SPD::fromBytes(spd->getBytes(), error);
+  ASSERT_NE(reloaded, nullptr);
+  EXPECT_EQ(moduleSpecificBytes(*reloaded), before);
 }
 
 // ---------------------------------------------------------------------------

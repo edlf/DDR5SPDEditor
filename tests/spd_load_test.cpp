@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
+
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -134,10 +136,32 @@ TEST(XMPProfileFromEXPO, MarksTheRoundedCLSupported)
 TEST(XMPProfileFromEXPO, LeavesOtherBytesZero)
 {
   // The result starts zeroed, so bytes EXPO has no value for aren't garbage.
-  const XMP_ProfileStruct xmp = xmpProfileFromEXPO(EXPO_ProfileStruct{});
+  EXPO_ProfileStruct expo{};
+  expo.minCycleTime = 357;
+  expo.tAA = 16428;
+  const XMP_ProfileStruct xmp = xmpProfileFromEXPO(expo);
   EXPECT_EQ(xmp.unknown_03, 0);
-  EXPECT_EQ(xmp.commandRate, 0);
   EXPECT_EQ(xmp.checksum, 0);
+}
+
+TEST(XMPProfileFromEXPO, UsesTwoNCommandRate)
+{
+  EXPO_ProfileStruct expo{};
+  expo.minCycleTime = 357;
+  expo.tAA = 16428;
+  XMP_ProfileStruct xmp = xmpProfileFromEXPO(expo);
+  EXPECT_EQ(XMP3_Profile(xmp).getCommandRate(), CommandRate::_2n);
+}
+
+TEST(XMPProfileFromEXPO, RejectsAnEmptyProfile)
+{ EXPECT_THROW(xmpProfileFromEXPO(EXPO_ProfileStruct{}), std::invalid_argument); }
+
+TEST(XMPProfileFromEXPO, RejectsACLAbove98)
+{
+  EXPO_ProfileStruct expo{};
+  expo.minCycleTime = 250;
+  expo.tAA = 30000;  // 120 clocks
+  EXPECT_THROW(xmpProfileFromEXPO(expo), std::invalid_argument);
 }
 
 }  // namespace

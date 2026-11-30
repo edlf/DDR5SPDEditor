@@ -215,7 +215,15 @@ class DDR5SPD {
   bool                  isBoundedFaultSupported() const;
   void                  setBoundedFaultSupported(const bool);
 
-  // Bytes 194-213 and 240-243
+  // Byte 3 picks the annex that defines bytes 240-447. Only the unbuffered
+  // annex (A.2: UDIMM, SODIMM, CUDIMM, CSODIMM without hybrid media) puts a
+  // clock driver there; on an RDIMM the same bytes hold register and data
+  // buffer settings.
+  bool usesUnbufferedAnnex() const;
+  bool hasClockDriver() const;  // CUDIMM or CSODIMM
+
+  // Bytes 194-213 and 240-243. The clock driver reads as not installed unless
+  // the module uses the unbuffered annex.
   DeviceInfo getSPDHub() const;
   DeviceInfo getPMIC(const unsigned int index) const;  // 0-2
   DeviceInfo getThermalSensors() const;
@@ -237,7 +245,9 @@ class DDR5SPD {
   unsigned short                          getDRAMRows() const;  // 1-4, or 0 if undefined
   void                                    setDRAMRows(const unsigned short);
 
-  // Bytes 244-246: CUDIMM/CSODIMM clock driver output settings
+  // Bytes 244-246: CUDIMM/CSODIMM clock driver output settings. The setters
+  // throw std::logic_error on other module types, where these bytes belong to
+  // a different annex.
   bool                           isQCKOutputEnabled(const ddr5_structs::QCKOutput) const;
   void                           setQCKOutputEnabled(const ddr5_structs::QCKOutput, const bool);
   ddr5_structs::QCKDriveStrength getQCKDriveStrength(const ddr5_structs::QCKOutput) const;
@@ -267,6 +277,9 @@ class DDR5SPD {
   XMP3_Bundle xmpBundle;
 
   QByteArray extraBytes;
+
+ private:
+  void requireClockDriver(const char* field) const;
 };
 
 #endif  // DDR5SPD_H

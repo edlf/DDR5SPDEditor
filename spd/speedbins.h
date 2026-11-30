@@ -3,7 +3,8 @@
 
 // JEDEC DDR5 speed bins: the example SPD codes of JESD400-5D section 9 for
 // every standard bin (DDR5-3200 to DDR5-9200; AN, B, BN, C; monolithic and
-// 3DS packages), and a way to load one into the JEDEC section of an SPD.
+// 3DS packages), and a way to load one into the JEDEC section of an SPD or
+// into an XMP or EXPO profile.
 
 #include <array>
 #include <vector>
@@ -73,6 +74,14 @@ struct SpeedBinResult {
 // SPD's density, and marks the timings as standard (byte 19). Everything else
 // (density, organization, XMP, EXPO, ...) is left alone.
 SpeedBinResult applySpeedBin(DDR5SPD& spd, const SpeedBin& bin);
+
+// Loads a bin into an XMP or EXPO profile: cycle time, core timings, the
+// timings with lower limits (XMP also gets the limits and the CAS latency
+// mask), tRFC for the module's density, and the JEDEC voltages the bins are
+// defined at (1.1 V VDD/VDDQ/VMEMCTRL, 1.8 V VPP). module supplies the
+// organization and density; the profile's other fields are left alone.
+SpeedBinResult applySpeedBin(XMP3_Profile& profile, const SpeedBin& bin, const DDR5SPD& module);
+SpeedBinResult applySpeedBin(EXPO_Profile& profile, const SpeedBin& bin, const DDR5SPD& module);
 
 }  // namespace ddr5_speedbins
 
